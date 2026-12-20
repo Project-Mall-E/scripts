@@ -6,11 +6,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 from urllib.parse import urldefrag
 
-from ..discovery.stores_links import StoreLink
+from ..models import Product, StoreLink
 from ..summary import ScrapeStats
 from ..utils.browser import BrowserPool
 from ..utils.logger import get_logger
-from .product import Product
 from .scrapers import get_scraper_for_store
 from .structured import StructuredScraper
 

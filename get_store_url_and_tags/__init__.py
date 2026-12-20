@@ -9,7 +9,6 @@ from .config import Config, load_config
 from .models import DiscoveredURL, Product, StoreDefinition, StoreLink
 from .orchestrator import DiscoveryOrchestrator
 
-# Backward compat: StoreLink was previously from discovery.stores_links
 __all__ = [
     "Config",
     "DiscoveredURL",

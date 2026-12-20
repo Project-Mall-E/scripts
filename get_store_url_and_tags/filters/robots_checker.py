@@ -144,7 +144,3 @@ class RobotsChecker:
         """
         results = await asyncio.gather(*[self.is_allowed(url) for url in urls])
         return [url for url, allowed in zip(urls, results, strict=False) if allowed]
-
-    def clear_cache(self) -> None:
-        """Clear the robots.txt cache."""
-        self._parsers.clear()

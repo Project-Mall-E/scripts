@@ -123,9 +123,8 @@ def test_write_summary_json(tmp_path) -> None:
     assert data["stores"][0]["products"] == 7
 
 
-def test_pipeline_result_success_follows_summaries() -> None:
-    assert PipelineResult(entries=[], products=None).success is True
-    assert PipelineResult(summaries=_rows()).success is False
+def test_pipeline_result_exit_code_follows_summaries() -> None:
+    assert PipelineResult(entries=[], products=None).exit_code == 0
     assert PipelineResult(summaries=_rows()).exit_code == 2
 
 

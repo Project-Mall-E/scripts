@@ -47,15 +47,3 @@ class RateLimiter:
                 await asyncio.sleep(wait_time)
 
             self._last_request_time[domain] = time.monotonic()
-
-    def reset(self, domain: str | None = None) -> None:
-        """
-        Reset rate limit tracking.
-
-        Args:
-            domain: Specific domain to reset, or None to reset all
-        """
-        if domain:
-            self._last_request_time[domain] = 0
-        else:
-            self._last_request_time.clear()

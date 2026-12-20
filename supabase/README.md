@@ -5,7 +5,7 @@ SQL lives under [`schemas/`](schemas/) for reference and diffs; use [`migrations
 ## Apply order (declarative)
 
 1. [`schemas/users.sql`](schemas/users.sql) — `profiles` + auth trigger  
-2. [`schemas/stores.sql`](schemas/stores.sql) — `stores`, `store_favorites` (requires `profiles`; defines `set_updated_at` so triggers work)  
+2. [`schemas/stores.sql`](schemas/stores.sql) — `stores`, `store_favorites` (requires `profiles`; defines `set_updated_at`, the only copy; `products.sql` reuses it)  
 3. [`schemas/products.sql`](schemas/products.sql) — catalog tables, `products_with_tags`, **`upsert_product_from_json`** (references `public.stores`)
 
 If you apply `products.sql` before `stores.sql`, creating `upsert_product_from_json` will fail because the function references `public.stores`.

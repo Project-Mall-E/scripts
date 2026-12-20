@@ -5,6 +5,7 @@ from typing import ClassVar
 from bs4 import BeautifulSoup
 from bs4.element import Tag
 
+from ..models import Product
 from ..utils.urls import abs_url
 from .base import BaseScraper
 from .card_descriptions import (
@@ -13,7 +14,6 @@ from .card_descriptions import (
     unique_words_from_texts,
 )
 from .parsing import collect_image_urls, first_match, parse_price
-from .product import Product
 
 
 class CardScraper(BaseScraper):

@@ -86,10 +86,6 @@ class PipelineResult:
         """0 when every store with a parser returned products, 2 otherwise."""
         return exit_code_for(self.summaries)
 
-    @property
-    def success(self) -> bool:
-        return self.exit_code == 0  # Crashes still raise; the caller maps them to exit code 1
-
 
 async def run_pipeline(
     config: Config,

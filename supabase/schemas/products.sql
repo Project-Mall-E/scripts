@@ -82,17 +82,7 @@ create table if not exists public.product_tags (
 create index if not exists idx_product_tags_product on public.product_tags (product_id);
 create index if not exists idx_product_tags_tag on public.product_tags (tag_id);
 
--- 4) updated_at trigger
-create or replace function public.set_updated_at()
-returns trigger
-language plpgsql
-as $body$
-begin
-  new.updated_at = now();
-  return new;
-end;
-$body$;
-
+-- 4) updated_at trigger (public.set_updated_at() is defined in stores.sql, applied first)
 drop trigger if exists trg_products_set_updated_at on public.products;
 
 create trigger trg_products_set_updated_at

@@ -8,7 +8,6 @@ import pytest
 
 from get_store_url_and_tags.app import (
     PipelineOptions,
-    PipelineResult,
     _get_storage_provider,
     run_pipeline,
 )
@@ -35,11 +34,6 @@ def test_pipeline_options_defaults() -> None:
     assert opts.category is None
     assert opts.store_in_database is False
     assert opts.delete_stale_items_days is None
-
-
-def test_pipeline_result_success() -> None:
-    r = PipelineResult(entries=[], products=None)
-    assert r.success is True
 
 
 def test_get_storage_provider_returns_supabase_by_default() -> None:

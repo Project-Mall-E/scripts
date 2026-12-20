@@ -9,24 +9,17 @@ from get_store_url_and_tags.models import Product
 from get_store_url_and_tags.storage.common import item_to_dict
 from get_store_url_and_tags.storage.firestore_provider import (
     FirestoreStorageProvider,
-    _document_id_to_url,
     _url_to_document_id,
 )
 
 
-def test_url_to_document_id_roundtrip() -> None:
+def test_url_to_document_id_is_ascii_and_stable() -> None:
     url = "https://example.com/p/product-1"
     doc_id = _url_to_document_id(url)
     assert isinstance(doc_id, str)
     assert doc_id.isascii()
-    decoded = _document_id_to_url(doc_id)
-    assert decoded == url
-
-
-def test_document_id_to_url() -> None:
-    url = "https://test.com/a"
-    doc_id = _url_to_document_id(url)
-    assert _document_id_to_url(doc_id) == url
+    assert "=" not in doc_id
+    assert _url_to_document_id(url) == doc_id
 
 
 def test_item_to_dict_dataclass(sample_product: Product) -> None:

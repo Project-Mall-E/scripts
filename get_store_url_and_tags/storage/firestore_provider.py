@@ -15,14 +15,6 @@ def _url_to_document_id(url: str) -> str:
     return encoded.decode("ascii")
 
 
-def _document_id_to_url(doc_id: str) -> str:
-    """Decode document ID back to URL."""
-    padding = 4 - (len(doc_id) % 4)
-    if padding != 4:
-        doc_id += "=" * padding
-    return base64.urlsafe_b64decode(doc_id.encode("ascii")).decode("utf-8")
-
-
 class FirestoreStorageProvider(StorageProvider):
     """Persist items to Firestore collection store-items."""
 

@@ -1,6 +1,6 @@
 -- Declarative schema: supported stores + per-user favorites.
 -- Apply after users.sql (public.profiles). Apply before products.sql so public.upsert_product_from_json
--- can reference public.stores (duplicate set_updated_at here matches products.sql for a self-contained apply order).
+-- can reference public.stores (this file is the only definition of public.set_updated_at(); products.sql reuses it).
 
 create or replace function public.set_updated_at()
 returns trigger

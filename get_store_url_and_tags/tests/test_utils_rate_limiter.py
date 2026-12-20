@@ -46,17 +46,3 @@ async def test_acquire_waits_when_elapsed_less_than_delay() -> None:
         assert len(slept) == 1
         assert slept[0] == 1.0
 
-
-def test_reset_domain() -> None:
-    r = RateLimiter()
-    r._last_request_time["a.com"] = 100.0
-    r.reset("a.com")
-    assert r._last_request_time["a.com"] == 0
-
-
-def test_reset_all() -> None:
-    r = RateLimiter()
-    r._last_request_time["a.com"] = 100.0
-    r._last_request_time["b.com"] = 200.0
-    r.reset(None)
-    assert len(r._last_request_time) == 0

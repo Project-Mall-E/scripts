@@ -11,8 +11,8 @@ from bs4 import BeautifulSoup
 from playwright.async_api import Page
 
 from ..fixtures import dump_file_name, write_text_safely
+from ..models import Product
 from ..utils.logger import get_logger
-from .product import Product
 
 logger = get_logger(__name__)
 

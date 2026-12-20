@@ -1,11 +1,12 @@
 """Tests for tagging.rules."""
 
-from get_store_url_and_tags.tagging.rules import TAG_RULES, TagExtractor
+from get_store_url_and_tags.tagging.rules import TagExtractor
+from get_store_url_and_tags.tagging.vocabulary import TAG_VOCABULARY
 
 
 def test_tag_extractor_default_rules() -> None:
     extractor = TagExtractor()
-    assert extractor.rules is TAG_RULES
+    assert extractor.rules is TAG_VOCABULARY
     assert extractor._compiled_patterns
 
 

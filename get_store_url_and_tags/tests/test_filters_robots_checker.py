@@ -175,9 +175,3 @@ async def test_filter_allowed() -> None:
         result = await c.filter_allowed(urls)
         assert result == ["https://a.com/1", "https://a.com/3"]
 
-
-def test_clear_cache() -> None:
-    c = RobotsChecker()
-    c._parsers["example.com"] = MagicMock()
-    c.clear_cache()
-    assert len(c._parsers) == 0
