@@ -13,7 +13,8 @@ from .card_descriptions import (
     merge_unique_word_lists,
     unique_words_from_texts,
 )
-from .parsing import collect_image_urls, first_match, parse_price
+from .images import DEFAULT_ATTRS, collect_image_urls
+from .parsing import first_match, parse_price
 
 
 class CardScraper(BaseScraper):
@@ -41,7 +42,7 @@ class CardScraper(BaseScraper):
     price_selectors: ClassVar[list[str]] = []
     link_selectors: ClassVar[list[str]] = ["a"]
     ready_selector: ClassVar[str | None] = None
-    image_attrs: ClassVar[tuple[str, ...]] = ("src", "data-src", "srcset")
+    image_attrs: ClassVar[tuple[str, ...]] = DEFAULT_ATTRS
     image_keep: ClassVar = None
     title_noise_words: ClassVar[frozenset[str]] = frozenset()
 
@@ -80,7 +81,9 @@ class CardScraper(BaseScraper):
 
     def extract_descriptions(self, card: Tag, name: str) -> list[str]:
         words = collect_item_descriptions_from_card(card, name)
-        title_words = [w for w in unique_words_from_texts([name]) if w not in self.title_noise_words]
+        title_words = [
+            w for w in unique_words_from_texts([name]) if w not in self.title_noise_words
+        ]
         return merge_unique_word_lists(words, title_words)
 
     def parse_html(self, soup: BeautifulSoup, tags: list[str]) -> list[Product]:

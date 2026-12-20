@@ -1,13 +1,10 @@
 """Shared parsing helpers for product cards: selectors, image URLs, prices."""
 
 import re
-from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
 from bs4.element import Tag
-
-from ..utils.urls import abs_url
 
 _CURRENCY_SYMBOLS = {"$": "USD", "€": "EUR", "£": "GBP", "¥": "JPY"}
 _CURRENCY_CODES = ("USD", "EUR", "GBP", "JPY", "CAD", "AUD")
@@ -51,41 +48,6 @@ def first_match(card, selectors: list[str]) -> Tag | None:
         if element is not None:
             return element
     return None
-
-
-def _srcset_urls(value: str) -> list[str]:
-    """URLs from a srcset value: 'a.jpg 1x, b.jpg 2x' -> ['a.jpg', 'b.jpg']."""
-    urls = []
-    for candidate in value.split(","):
-        parts = candidate.split()
-        if parts:
-            urls.append(parts[0])
-    return urls
-
-
-def collect_image_urls(
-    card,
-    base_url: str,
-    attrs: Iterable[str] = ("src", "data-src", "srcset"),
-    keep: Callable[[str], bool] | None = None,
-) -> list[str]:
-    """Absolute image URLs from the card's <img> tags, in DOM order, without duplicates.
-
-    Drops empty values and `data:` placeholders. `keep` is an optional store rule: a URL is
-    returned only when keep(url) is true.
-    """
-    urls: list[str] = []
-    for img in card.find_all("img"):
-        for attr in attrs:
-            raw_value = img.get(attr)
-            if not raw_value or not isinstance(raw_value, str):
-                continue
-            candidates = _srcset_urls(raw_value) if attr == "srcset" else [raw_value]
-            for candidate in candidates:
-                url = abs_url(candidate, base_url)
-                if url and (keep is None or keep(url)):
-                    urls.append(url)
-    return list(dict.fromkeys(urls))
 
 
 def _to_decimal(num: str) -> Decimal | None:

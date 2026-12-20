@@ -74,7 +74,6 @@ class AbercrombieScraper(CardScraper):
     name_selectors = ['[data-testid="catalog-product-card-name"]', "h2", '[class*="product-name"]']
     price_selectors = ['[data-testid="product-price"]']
     link_selectors = ['a[class*="link" i]', "a"]
-    image_attrs = ("src",)
     image_keep = _is_usable_abercrombie_cdn_image
 
     def extract_name(self, card):

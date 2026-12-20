@@ -8,7 +8,6 @@ from bs4 import BeautifulSoup
 from get_store_url_and_tags.scraping.parsing import (
     Price,
     class_contains,
-    collect_image_urls,
     first_match,
     parse_price,
 )
@@ -39,44 +38,6 @@ def test_class_contains_forms() -> None:
     assert class_contains(None, "x") is False
     assert class_contains("LINK-btn", "link", case_sensitive=False) is True
     assert class_contains("LINK-btn", "link") is False
-
-
-def test_collect_image_urls_makes_urls_absolute() -> None:
-    card = _card(
-        '<img src="//cdn.example/a.jpg"><img src="/b.jpg"><img src="https://x.example/c.jpg">'
-    )
-    assert collect_image_urls(card, BASE) == [
-        "https://cdn.example/a.jpg",
-        "https://www.shop.example/b.jpg",
-        "https://x.example/c.jpg",
-    ]
-
-
-def test_collect_image_urls_drops_data_and_empty_and_dedupes() -> None:
-    card = _card(
-        '<img src="data:image/gif;base64,AAAA"><img src=""><img>'
-        '<img src="/a.jpg"><img src="/a.jpg"><img src="/b.jpg">'
-    )
-    assert collect_image_urls(card, BASE) == [BASE + "/a.jpg", BASE + "/b.jpg"]
-
-
-def test_collect_image_urls_reads_srcset_and_data_src_in_dom_order() -> None:
-    card = _card(
-        '<img src="/s.jpg" data-src="/d.jpg" srcset="/one.jpg 1x, //cdn.example/two.jpg 2x">'
-    )
-    assert collect_image_urls(card, BASE) == [
-        BASE + "/s.jpg",
-        BASE + "/d.jpg",
-        BASE + "/one.jpg",
-        "https://cdn.example/two.jpg",
-    ]
-
-
-def test_collect_image_urls_attrs_limit_and_keep_filter() -> None:
-    card = _card('<img src="/a_sw.jpg" data-src="/lazy.jpg"><img src="/b.jpg">')
-    assert collect_image_urls(card, BASE, attrs=("src",), keep=lambda u: "_sw" not in u) == [
-        BASE + "/b.jpg"
-    ]
 
 
 @pytest.mark.parametrize(

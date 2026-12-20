@@ -20,7 +20,6 @@ class AmericanEagleScraper(CardScraper):
         'span[class*="price" i]',
         'div[class*="price" i]',
     ]
-    image_attrs = ("src",)
     # Strip from title tokenization only; listing tiles often have no color/fit nodes.
     title_noise_words = frozenset({"ae", "aerie"})
 
