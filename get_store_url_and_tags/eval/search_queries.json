@@ -1,0 +1,155 @@
+{
+  "_doc": "Fixed search eval set. expected_links: product links (item_link) a good result must include in the first 20. Fill each list by hand from the live catalogue; a query with an empty list is skipped and reported as unlabelled.",
+  "queries": [
+    {
+      "query": "hoodie",
+      "category": "single word",
+      "expected_links": []
+    },
+    {
+      "query": "jeans",
+      "category": "single word",
+      "expected_links": []
+    },
+    {
+      "query": "dress",
+      "category": "single word",
+      "expected_links": []
+    },
+    {
+      "query": "cardigan",
+      "category": "single word",
+      "expected_links": []
+    },
+    {
+      "query": "shorts",
+      "category": "single word",
+      "expected_links": []
+    },
+    {
+      "query": "sweater",
+      "category": "single word",
+      "expected_links": []
+    },
+    {
+      "query": "green hoodie",
+      "category": "colour + item",
+      "expected_links": []
+    },
+    {
+      "query": "black jeans",
+      "category": "colour + item",
+      "expected_links": []
+    },
+    {
+      "query": "red dress",
+      "category": "colour + item",
+      "expected_links": []
+    },
+    {
+      "query": "white t shirt",
+      "category": "colour + item",
+      "expected_links": []
+    },
+    {
+      "query": "blue jacket",
+      "category": "colour + item",
+      "expected_links": []
+    },
+    {
+      "query": "mens jeans",
+      "category": "gender",
+      "expected_links": []
+    },
+    {
+      "query": "womens dress",
+      "category": "gender",
+      "expected_links": []
+    },
+    {
+      "query": "mens shorts",
+      "category": "gender",
+      "expected_links": []
+    },
+    {
+      "query": "womens jacket",
+      "category": "gender",
+      "expected_links": []
+    },
+    {
+      "query": "men",
+      "category": "gender",
+      "expected_links": []
+    },
+    {
+      "query": "linen",
+      "category": "material",
+      "expected_links": []
+    },
+    {
+      "query": "cotton shirt",
+      "category": "material",
+      "expected_links": []
+    },
+    {
+      "query": "leather jacket",
+      "category": "material",
+      "expected_links": []
+    },
+    {
+      "query": "denim jacket",
+      "category": "material",
+      "expected_links": []
+    },
+    {
+      "query": "wool sweater",
+      "category": "material",
+      "expected_links": []
+    },
+    {
+      "query": "cardign",
+      "category": "typo",
+      "expected_links": []
+    },
+    {
+      "query": "hoody",
+      "category": "typo",
+      "expected_links": []
+    },
+    {
+      "query": "jaket",
+      "category": "typo",
+      "expected_links": []
+    },
+    {
+      "query": "sweter",
+      "category": "typo",
+      "expected_links": []
+    },
+    {
+      "query": "sweatshirt",
+      "category": "synonym",
+      "expected_links": []
+    },
+    {
+      "query": "pullover",
+      "category": "synonym",
+      "expected_links": []
+    },
+    {
+      "query": "trousers",
+      "category": "synonym",
+      "expected_links": []
+    },
+    {
+      "query": "tee",
+      "category": "synonym",
+      "expected_links": []
+    },
+    {
+      "query": "sneakers",
+      "category": "synonym",
+      "expected_links": []
+    }
+  ]
+}
