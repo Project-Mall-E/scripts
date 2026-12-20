@@ -40,6 +40,7 @@ class StoreDefinition:
     max_pages: int = DEFAULT_MAX_PAGES  # pages / load-more steps read per category
     daily_page_budget: int | None = None  # page loads per day for this store; None = global default
     disabled_reason: str | None = None  # when set, the store is skipped with one log line
+    gallery: dict | None = None  # image-server gallery (see scraping/scene7.py); None = none
 
     def is_own_site(self, url: str) -> bool:
         """True when url is on the store's domain, a subdomain, or an extra domain."""

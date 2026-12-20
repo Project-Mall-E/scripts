@@ -92,6 +92,7 @@ def load_config(config_path: str | None = None) -> Config:
             max_pages=s.get("max_pages", DEFAULT_MAX_PAGES),
             daily_page_budget=s.get("daily_page_budget"),
             disabled_reason=s.get("disabled_reason"),
+            gallery=s.get("gallery"),
         )
         for s in data.get("stores", [])
     ]
@@ -145,6 +146,7 @@ def save_config(config: Config, config_path: str) -> None:
                 "max_path_depth": s.max_path_depth,
                 "max_pages": s.max_pages,
                 **({"daily_page_budget": s.daily_page_budget} if s.daily_page_budget else {}),
+                **({"gallery": s.gallery} if s.gallery else {}),
             }
             for s in config.stores
         ],

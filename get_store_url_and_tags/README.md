@@ -63,6 +63,15 @@ mall-e-scrape --enrich-pdp --pdp-refresh-days 14 --store-in-database
 
 A product is due when it is new, was never read, or was read more than `pdp_refresh_days` days ago. The stage reads the schema.org `Product` JSON-LD (also inside `@graph`) and fills `description`, `brand`, `sku`, `color_name`, `material`, `list_price`, `sale_price`, `in_stock`, `pdp_fetched_at` and the `product_images` table. `sale_price` is what the shopper pays now; `list_price` is set only when the page shows a higher struck-through price. A page that fails (block, timeout, no JSON-LD) is skipped, leaves `pdp_fetched_at` empty, and is tried again on the next run. Every page load goes through the crawl guard (pacing, block stop, daily budget). Without `--store-in-database` nothing records the read time, so every product is due and only the guard's recent-page memory skips pages. Apply `supabase/migrations/20261219150000_product_page_facts.sql` before using `--store-in-database` with this flag.
 
+### Gallery images from an image server (`--gallery`)
+
+```bash
+# After the listings (and product pages), save every gallery view of each product
+mall-e-scrape --stores AmericanEagle --gallery --store-in-database
+```
+
+A store with a `gallery` block in `config/stores.json` (American Eagle, on Scene7) gets its product photos from the image server, without loading the product page. For each product the stage takes the SKU from the last part of the product URL and asks `<host>/is/image/<company>/<sku>_<view>?req=exists,json` for every view in the block's `views` list. Views that answer `"catalogRecord.exists":"1"` are saved to `product_images`, in the order of the list, at `wid=<width>` (default 1200), with the view name. Add a view by editing the list; no code change. Checks use the image-server pacing (`image_delay_min_seconds`, `image_delay_max_seconds`) and the block backoff of the crawl guard. A product checked within `refresh_days` (default 7) is skipped. If one view gets no usable answer, the product keeps its earlier photos and is tried again on the next run. The stage runs after `--enrich-pdp`, so its photos replace the single page image. Apply `supabase/migrations/20261220090000_gallery_images_without_page.sql` first: before it, `product_images` was only written after a product page read.
+
 ### Verify stores with debug options
 
 ```bash

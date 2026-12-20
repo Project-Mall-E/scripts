@@ -35,6 +35,9 @@ class ScrapeStats:
     stopped_reason: str | None = None  # why the store stopped early (block or budget)
     pdp_fetched: int = 0  # product pages read by --enrich-pdp
     pdp_failed: int = 0  # product pages that failed; tried again on a later run
+    gallery_checked: int = 0  # products whose gallery views were looked up (--gallery)
+    gallery_images: int = 0  # gallery views saved
+    gallery_failed: int = 0  # products whose gallery lookup failed; tried again on a later run
 
 
 @dataclass

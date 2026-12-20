@@ -162,6 +162,14 @@ Examples:
         ),
     )
     parser.add_argument(
+        "--gallery",
+        action="store_true",
+        help=(
+            "After the listings (and product pages), ask the store's image server which views "
+            "each product has (stores with a gallery block in stores.json) and save them all."
+        ),
+    )
+    parser.add_argument(
         "--pdp-refresh-days",
         type=_positive_int,
         metavar="DAYS",
@@ -204,6 +212,7 @@ def args_to_options(args: argparse.Namespace) -> PipelineOptions:
         store_in_database=args.store_in_database,
         delete_stale_items_days=args.delete_stale_items,
         enrich_pdp=args.enrich_pdp,
+        gallery=args.gallery,
         pdp_refresh_days=args.pdp_refresh_days,
         summary_json=args.summary_json,
         debug_dir=Path(__file__).resolve().parent / "debug",

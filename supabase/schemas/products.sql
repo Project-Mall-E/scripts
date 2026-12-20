@@ -199,6 +199,7 @@ declare
   v_store_name text;
   v_pdp_fetched timestamptz;
   v_has_pdp boolean;
+  v_has_images boolean;
   v_image jsonb;
   v_in_stock boolean;
 begin
@@ -256,6 +257,8 @@ begin
   -- upsert sends pdp_fetched_at null and must not blank earlier page facts or their photos.
   v_pdp_fetched := nullif(trim(coalesce(p ->> 'pdp_fetched_at', '')), '')::timestamptz;
   v_has_pdp := v_pdp_fetched is not null;
+  -- A gallery (scraping/scene7.py) sends product_images without a product page read.
+  v_has_images := coalesce(jsonb_typeof(p -> 'product_images') = 'array' and jsonb_array_length(p -> 'product_images') > 0, false);
 
   v_primary_image := nullif(trim(p ->> 'item_image_link'), '');
   if v_primary_image is null and cardinality(v_image_links) > 0 then
@@ -297,12 +300,12 @@ begin
     item_name = excluded.item_name,
     -- item_image_links stays filled from product_images until the app reads that table
     item_image_link = case
-      when not v_has_pdp and exists (select 1 from public.product_images i where i.product_id = public.products.id)
+      when not v_has_pdp and not v_has_images and exists (select 1 from public.product_images i where i.product_id = public.products.id)
         then public.products.item_image_link
       else excluded.item_image_link
     end,
     item_image_links = case
-      when not v_has_pdp and exists (select 1 from public.product_images i where i.product_id = public.products.id)
+      when not v_has_pdp and not v_has_images and exists (select 1 from public.product_images i where i.product_id = public.products.id)
         then public.products.item_image_links
       else excluded.item_image_links
     end,
@@ -328,27 +331,27 @@ begin
       in_stock = v_in_stock,
       pdp_fetched_at = v_pdp_fetched
     where id = v_product_id;
+  end if;
 
-    -- The page's photos replace the earlier set, in page order.
-    if jsonb_typeof(p -> 'product_images') = 'array' and jsonb_array_length(p -> 'product_images') > 0 then
-      delete from public.product_images where product_id = v_product_id;
-      for v_image in select * from jsonb_array_elements(p -> 'product_images')
-      loop
-        if nullif(trim(coalesce(v_image ->> 'url', '')), '') is null then
-          continue;
-        end if;
-        insert into public.product_images (product_id, url, view, width, position)
-        values (
-          v_product_id,
-          trim(v_image ->> 'url'),
-          nullif(trim(coalesce(v_image ->> 'view', '')), ''),
-          nullif(v_image ->> 'width', '')::integer,
-          coalesce(nullif(v_image ->> 'position', '')::integer, 1)
-        )
-        on conflict (product_id, url) do update
-          set view = excluded.view, width = excluded.width, position = excluded.position;
-      end loop;
-    end if;
+  -- The photos (page or gallery) replace the earlier set, in order.
+  if jsonb_typeof(p -> 'product_images') = 'array' and jsonb_array_length(p -> 'product_images') > 0 then
+    delete from public.product_images where product_id = v_product_id;
+    for v_image in select * from jsonb_array_elements(p -> 'product_images')
+    loop
+      if nullif(trim(coalesce(v_image ->> 'url', '')), '') is null then
+        continue;
+      end if;
+      insert into public.product_images (product_id, url, view, width, position)
+      values (
+        v_product_id,
+        trim(v_image ->> 'url'),
+        nullif(trim(coalesce(v_image ->> 'view', '')), ''),
+        nullif(v_image ->> 'width', '')::integer,
+        coalesce(nullif(v_image ->> 'position', '')::integer, 1)
+      )
+      on conflict (product_id, url) do update
+        set view = excluded.view, width = excluded.width, position = excluded.position;
+    end loop;
   end if;
 
   -- Tags only accumulate: a product seen on several category pages, or in several runs,

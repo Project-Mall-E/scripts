@@ -12,6 +12,7 @@ from ..utils.browser import BrowserPool
 from ..utils.crawl_guard import CrawlGuard
 from ..utils.logger import get_logger
 from .pdp import PdpEnricher
+from .scene7 import GalleryConfig, Scene7Gallery
 from .scrapers import get_scraper_for_store
 from .structured import StructuredScraper
 
@@ -93,6 +94,7 @@ class ScrapingOrchestrator:
         guard: CrawlGuard | None = None,
         enrich_pdp: bool = False,
         pdp_select: Callable[[list[Product]], list[Product]] | None = None,
+        galleries: dict[str, GalleryConfig] | None = None,
     ):
         self.headless = headless
         self.dump_item_html = dump_item_html
@@ -104,6 +106,7 @@ class ScrapingOrchestrator:
         self.max_concurrent_stores = max_concurrent_stores
         self.enrich_pdp = enrich_pdp  # --enrich-pdp: read each product page after the listings
         self.pdp_select = pdp_select  # picks the products whose page is due; None = all
+        self.galleries = galleries or {}  # --gallery: store name -> image-server gallery config
         self.guard = guard or self._build_guard(settings, budgets, crawl_state_path)
         self._owns_pool = pool is None
         self.pool = pool or BrowserPool(headless=headless)
@@ -210,6 +213,8 @@ class ScrapingOrchestrator:
         stats.products = len(products)
         if self.enrich_pdp and products:
             await self._enrich_store(page, store_name, products, stats, timeout_s)
+        if store_name in self.galleries and products:
+            await self._gallery_store(store_name, products, stats)
         logger.info(
             "[%s] Merged %d duplicate products (same link on several pages); %d unique products",
             store_name,
@@ -247,6 +252,18 @@ class ScrapingOrchestrator:
                 stats.pages_skipped = counts.skipped
                 stats.blocks = counts.blocks
                 stats.stopped_reason = counts.stopped_reason
+
+    async def _gallery_store(
+        self, store_name: str, products: list[Product], stats: ScrapeStats
+    ) -> None:
+        """Gallery stage: every view the image server has, after the product pages."""
+        gallery = Scene7Gallery(store_name, self.galleries[store_name], self.guard)
+        try:
+            await gallery.run(products)
+        finally:
+            stats.gallery_checked = gallery.stats.checked
+            stats.gallery_images = gallery.stats.images
+            stats.gallery_failed = gallery.stats.failed
 
     async def run(
         self,

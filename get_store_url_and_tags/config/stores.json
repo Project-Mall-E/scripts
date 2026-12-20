@@ -6,7 +6,15 @@
       "domain": "ae.com",
       "discovery_strategy": "auto",
       "max_path_depth": 6,
-      "max_pages": 5
+      "max_pages": 5,
+      "gallery": {
+        "type": "scene7",
+        "host": "s7d2.scene7.com",
+        "company": "aeo",
+        "views": ["of", "os", "ob", "f", "b", "s", "d1", "d2", "d3", "l1", "l2"],
+        "width": 1200,
+        "refresh_days": 7
+      }
     },
     {
       "name": "Abercrombie",

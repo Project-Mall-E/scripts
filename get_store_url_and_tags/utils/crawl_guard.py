@@ -191,9 +191,11 @@ class CrawlGuard:
     def _key(url: str) -> str:
         return urldefrag(url.strip())[0].rstrip("/")
 
-    def recently_fetched(self, url: str) -> bool:
+    def recently_fetched(self, url: str, days: float | None = None) -> bool:
+        """True when `url` was marked within `days` (default: recent_days)."""
         fetched = self._state["fetched_at"].get(self._key(url))
-        return fetched is not None and time.time() - fetched < self.recent_days * 86400
+        window = self.recent_days if days is None else days
+        return fetched is not None and time.time() - fetched < window * 86400
 
     def should_skip(self, store: str, url: str) -> bool:
         """True (and counted as skipped) when the page was fetched within recent_days."""

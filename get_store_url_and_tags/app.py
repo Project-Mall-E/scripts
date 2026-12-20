@@ -69,6 +69,7 @@ class PipelineOptions:
     summary_json: Path | None = (
         None  # --summary-json: write the per-store summary here (main.py writes it)
     )
+    gallery: bool = False  # --gallery: save every image-server view of each product
     enrich_pdp: bool = False  # --enrich-pdp: read each due product page (JSON-LD) after the listings
     pdp_refresh_days: float | None = None  # --pdp-refresh-days: None = the config setting
     debug_dir: Path | None = None  # where to write dump_store_urls / dump_item_html
@@ -175,6 +176,7 @@ async def _run_pipeline(
             },
             crawl_state_path=options.debug_dir / "crawl_state.json",
             enrich_pdp=options.enrich_pdp,
+            galleries=_galleries(config.stores) if options.gallery else None,
             pdp_select=_pdp_selector(options, config.settings) if options.enrich_pdp else None,
         )
         products = await scraping_orchestrator.run(
@@ -251,6 +253,21 @@ def pdp_due(fetched_at: str | None, refresh_days: float, now: datetime | None = 
     if when.tzinfo is None:
         when = when.replace(tzinfo=UTC)
     return (now or datetime.now(UTC)) - when > timedelta(days=refresh_days)
+
+
+def _galleries(stores) -> dict:
+    """Gallery configs of the stores that set one (a store with a bad block is skipped, logged)."""
+    from .scraping.scene7 import GalleryConfig
+
+    result = {}
+    for store in stores:
+        if not store.gallery:
+            continue
+        try:
+            result[store.name] = GalleryConfig.from_dict(store.gallery)
+        except (ValueError, TypeError) as e:
+            logger.error("[%s] Gallery config ignored: %s", store.name, e)
+    return result
 
 
 def _pdp_selector(options: PipelineOptions, settings) -> Callable[[list[Product]], list[Product]]:
