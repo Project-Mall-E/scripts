@@ -336,5 +336,5 @@ class TagExtractor:
             tags = all_matches.get(dimension, set())
             result.extend(sorted(tags))
 
-        logger.debug(f"Extracted tags from {url}: {result}")
+        logger.debug("Extracted tags from %s: %s", url, result)
         return result

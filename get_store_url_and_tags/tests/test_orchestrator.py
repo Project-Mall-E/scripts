@@ -44,13 +44,12 @@ async def test_run_returns_entries_from_pipeline() -> None:
             "get_store_url_and_tags.orchestrator.pipeline_process", new_callable=AsyncMock
         ) as mock_pipeline:
             mock_pipeline.return_value = [expected_link]
-            with patch("get_store_url_and_tags.orchestrator.setup_logging"):
-                orch = DiscoveryOrchestrator(config=config)
-                orch._sitemap_discovery.close = AsyncMock()
-                orch._nav_discovery.close = AsyncMock()
-                orch._link_discovery.close = AsyncMock()
-                entries = await orch.run(stores=None)
-                await orch.close()
+            orch = DiscoveryOrchestrator(config=config)
+            orch._sitemap_discovery.close = AsyncMock()
+            orch._nav_discovery.close = AsyncMock()
+            orch._link_discovery.close = AsyncMock()
+            entries = await orch.run(stores=None)
+            await orch.close()
     assert len(entries) == 1
     assert entries[0].url == expected_link.url
     assert entries[0].tags == expected_link.tags
@@ -69,26 +68,24 @@ async def test_run_stores_filter() -> None:
             new_callable=AsyncMock,
             return_value=[],
         ):
-            with patch("get_store_url_and_tags.orchestrator.setup_logging"):
-                orch = DiscoveryOrchestrator(config=config)
-                orch._sitemap_discovery.close = AsyncMock()
-                orch._nav_discovery.close = AsyncMock()
-                orch._link_discovery.close = AsyncMock()
-                entries = await orch.run(stores=["TestStore"])
-                await orch.close()
+            orch = DiscoveryOrchestrator(config=config)
+            orch._sitemap_discovery.close = AsyncMock()
+            orch._nav_discovery.close = AsyncMock()
+            orch._link_discovery.close = AsyncMock()
+            entries = await orch.run(stores=["TestStore"])
+            await orch.close()
     assert entries == []
 
 
 @pytest.mark.asyncio
 async def test_run_empty_stores_list() -> None:
     config = _make_config()
-    with patch("get_store_url_and_tags.orchestrator.setup_logging"):
-        orch = DiscoveryOrchestrator(config=config)
-        orch._sitemap_discovery.close = AsyncMock()
-        orch._nav_discovery.close = AsyncMock()
-        orch._link_discovery.close = AsyncMock()
-        entries = await orch.run(stores=["NonExistentStore"])
-        await orch.close()
+    orch = DiscoveryOrchestrator(config=config)
+    orch._sitemap_discovery.close = AsyncMock()
+    orch._nav_discovery.close = AsyncMock()
+    orch._link_discovery.close = AsyncMock()
+    entries = await orch.run(stores=["NonExistentStore"])
+    await orch.close()
     assert entries == []
 
 

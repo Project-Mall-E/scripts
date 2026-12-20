@@ -1,24 +1,37 @@
 import logging
+import os
 import sys
 from datetime import datetime
 from pathlib import Path
 
+LOG_DIR_ENV = "MALL_E_LOG_DIR"
+DEFAULT_LOG_DIR = "logs"
+
+
+def resolve_log_dir(log_dir: str | None = None) -> Path:
+    """Pick the log directory: argument, then MALL_E_LOG_DIR, then ./logs (outside the package)."""
+    return Path(log_dir or os.environ.get(LOG_DIR_ENV) or DEFAULT_LOG_DIR)
+
 
 def setup_logging(
-    log_file: str | None = None, level: int = logging.INFO, include_console: bool = True
+    log_file: str | None = None,
+    level: int = logging.INFO,
+    include_console: bool = True,
+    log_dir: str | None = None,
 ) -> None:
     """
     Configure logging for the discovery system.
 
     Args:
-        log_file: Path to log file. If None, uses 'discovery_{date}.log'
+        log_file: Path to log file. If None, uses 'discovery_{date}.log' in log_dir
+        log_dir: Directory for the default log file (see resolve_log_dir)
         level: Logging level
         include_console: Whether to also log to console
     """
     if log_file is None:
-        log_dir = Path(__file__).parent.parent / "logs"
-        log_dir.mkdir(exist_ok=True)
-        log_file = str(log_dir / f"discovery_{datetime.now():%Y%m%d}.log")
+        directory = resolve_log_dir(log_dir)
+        directory.mkdir(parents=True, exist_ok=True)
+        log_file = str(directory / f"discovery_{datetime.now():%Y%m%d}.log")
 
     handlers = []
 
@@ -37,7 +50,13 @@ def setup_logging(
         console_handler.setFormatter(console_formatter)
         handlers.append(console_handler)
 
-    logging.basicConfig(level=level, handlers=handlers, force=True)
+    root = logging.getLogger()
+    for old in list(root.handlers):
+        root.removeHandler(old)
+        old.close()
+    for handler in handlers:
+        root.addHandler(handler)
+    root.setLevel(level)
 
 
 def get_logger(name: str) -> logging.Logger:

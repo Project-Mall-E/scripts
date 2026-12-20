@@ -288,7 +288,7 @@ class TagNormalizer:
                     best_match = canonical
 
         if best_ratio >= self.fuzzy_threshold:
-            logger.debug(f"Fuzzy matched '{tag}' -> '{best_match}' (ratio={best_ratio:.2f})")
+            logger.debug("Fuzzy matched '%s' -> '%s' (ratio=%.2f)", tag, best_match, best_ratio)
             return best_match
 
         return None
@@ -319,7 +319,7 @@ class TagNormalizer:
         if fuzzy_result:
             return fuzzy_result
 
-        logger.warning(f"Unknown tag '{tag}' could not be normalized")
+        logger.warning("Unknown tag '%s' could not be normalized", tag)
         return None
 
     def normalize(self, tags: list[str]) -> list[str]:
@@ -351,7 +351,7 @@ class TagNormalizer:
 
         result = sorted(seen_order, key=lambda t: (self.hierarchy.get(t, 50), t))
 
-        logger.debug(f"Normalized tags {tags} -> {result}")
+        logger.debug("Normalized tags %s -> %s", tags, result)
         return result
 
     def add_synonym(self, canonical: str, synonym: str) -> None:
@@ -368,7 +368,7 @@ class TagNormalizer:
         if synonym.lower() not in [s.lower() for s in self.synonyms[canonical]]:
             self.synonyms[canonical].append(synonym)
             self._synonym_lookup[synonym.lower()] = canonical
-            logger.info(f"Added synonym: '{synonym}' -> '{canonical}'")
+            logger.info("Added synonym: '%s' -> '%s'", synonym, canonical)
 
     def get_all_canonical_tags(self) -> list[str]:
         """Get all canonical tag names, sorted by hierarchy."""

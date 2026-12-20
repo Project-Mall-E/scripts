@@ -42,14 +42,20 @@ def retry_with_backoff(
 
                     if attempt == max_retries:
                         logger.error(
-                            f"{func.__name__} failed after {max_retries + 1} attempts: {e}"
+                            "%s failed after %s attempts: %s",
+                            func.__name__,
+                            max_retries + 1,
+                            e,
                         )
                         raise
 
                     delay = min(base_delay * (2**attempt), max_delay)
                     logger.warning(
-                        f"{func.__name__} attempt {attempt + 1} failed: {e}. "
-                        f"Retrying in {delay:.1f}s..."
+                        "%s attempt %s failed: %s. Retrying in %.1fs...",
+                        func.__name__,
+                        attempt + 1,
+                        e,
+                        delay,
                     )
                     await asyncio.sleep(delay)
 
@@ -94,7 +100,7 @@ async def retry_async(
                 raise
 
             delay = base_delay * (2**attempt)
-            logger.warning(f"Attempt {attempt + 1} failed: {e}. Retrying in {delay:.1f}s...")
+            logger.warning("Attempt %s failed: %s. Retrying in %.1fs...", attempt + 1, e, delay)
             await asyncio.sleep(delay)
 
     raise last_exception

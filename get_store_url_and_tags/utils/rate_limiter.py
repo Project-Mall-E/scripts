@@ -43,7 +43,7 @@ class RateLimiter:
                 wait_time = max(0.0, wait_time + jitter)
 
             if wait_time > 0:
-                logger.debug(f"Rate limiting {domain}: waiting {wait_time:.2f}s")
+                logger.debug("Rate limiting %s: waiting %.2fs", domain, wait_time)
                 await asyncio.sleep(wait_time)
 
             self._last_request_time[domain] = time.monotonic()

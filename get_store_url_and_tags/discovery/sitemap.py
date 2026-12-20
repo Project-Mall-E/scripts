@@ -51,10 +51,10 @@ class SitemapDiscovery(DiscoveryStrategy):
             async with session.get(url) as response:
                 if response.status == 200:
                     return await response.text()
-                logger.debug(f"Sitemap not found at {url} (status {response.status})")
+                logger.debug("Sitemap not found at %s (status %s)", url, response.status)
                 return None
         except Exception as e:
-            logger.warning(f"Failed to fetch sitemap {url}: {e}")
+            logger.warning("Failed to fetch sitemap %s: %s", url, e)
             return None
 
     def _parse_sitemap_index(self, content: str) -> list[str]:
@@ -74,7 +74,7 @@ class SitemapDiscovery(DiscoveryStrategy):
 
             return urls[: self.max_sitemaps]
         except ET.ParseError as e:
-            logger.warning(f"Failed to parse sitemap index: {e}")
+            logger.warning("Failed to parse sitemap index: %s", e)
             return []
 
     def _parse_sitemap_urls(self, content: str) -> list[str]:
@@ -94,7 +94,7 @@ class SitemapDiscovery(DiscoveryStrategy):
 
             return urls
         except ET.ParseError as e:
-            logger.warning(f"Failed to parse sitemap: {e}")
+            logger.warning("Failed to parse sitemap: %s", e)
             return []
 
     def _is_sitemap_index(self, content: str) -> bool:
@@ -111,7 +111,7 @@ class SitemapDiscovery(DiscoveryStrategy):
         Returns:
             List of discovered category URLs
         """
-        logger.info(f"[{store.name}] Starting sitemap discovery")
+        logger.info("[%s] Starting sitemap discovery", store.name)
 
         parsed = urlparse(store.homepage)
         base_url = f"{parsed.scheme}://{parsed.netloc}"
@@ -130,11 +130,13 @@ class SitemapDiscovery(DiscoveryStrategy):
             if not content:
                 continue
 
-            logger.info(f"[{store.name}] Found sitemap at {sitemap_url}")
+            logger.info("[%s] Found sitemap at %s", store.name, sitemap_url)
 
             if self._is_sitemap_index(content):
                 child_sitemaps = self._parse_sitemap_index(content)
-                logger.info(f"[{store.name}] Sitemap index contains {len(child_sitemaps)} sitemaps")
+                logger.info(
+                    "[%s] Sitemap index contains %s sitemaps", store.name, len(child_sitemaps)
+                )
 
                 for child_url in child_sitemaps:
                     child_content = await self._fetch_sitemap(child_url)
@@ -148,10 +150,10 @@ class SitemapDiscovery(DiscoveryStrategy):
             break
 
         if not all_page_urls:
-            logger.info(f"[{store.name}] No URLs found in sitemaps")
+            logger.info("[%s] No URLs found in sitemaps", store.name)
             return []
 
-        logger.info(f"[{store.name}] Found {len(all_page_urls)} total URLs in sitemap")
+        logger.info("[%s] Found %s total URLs in sitemap", store.name, len(all_page_urls))
 
         classifier = URLClassifier(
             extra_category_patterns=store.extra_category_patterns,
@@ -165,5 +167,5 @@ class SitemapDiscovery(DiscoveryStrategy):
             for url in category_urls
         ]
 
-        logger.info(f"[{store.name}] Sitemap discovery found {len(discovered)} category URLs")
+        logger.info("[%s] Sitemap discovery found %s category URLs", store.name, len(discovered))
         return discovered

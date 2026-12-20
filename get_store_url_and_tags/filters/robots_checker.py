@@ -56,11 +56,12 @@ class RobotsChecker:
                             if response.status == 200:
                                 content = await response.text()
                                 parser.parse(content.splitlines())
-                                logger.debug(f"Loaded robots.txt for {domain}")
+                                logger.debug("Loaded robots.txt for %s", domain)
                             else:
                                 logger.debug(
-                                    f"No robots.txt for {domain} (status {response.status}), "
-                                    "allowing all URLs"
+                                    "No robots.txt for %s (status %s), allowing all URLs",
+                                    domain,
+                                    response.status,
                                 )
                                 parser = None
                     else:
@@ -68,15 +69,16 @@ class RobotsChecker:
                         if response.status == 200:
                             content = await response.text()
                             parser.parse(content.splitlines())
-                            logger.debug(f"Loaded robots.txt for {domain}")
+                            logger.debug("Loaded robots.txt for %s", domain)
                         else:
                             logger.debug(
-                                f"No robots.txt for {domain} (status {response.status}), "
-                                "allowing all URLs"
+                                "No robots.txt for %s (status %s), allowing all URLs",
+                                domain,
+                                response.status,
                             )
                             parser = None
             except Exception as e:
-                logger.warning(f"Failed to fetch robots.txt for {domain}: {e}")
+                logger.warning("Failed to fetch robots.txt for %s: %s", domain, e)
                 parser = None
 
             self._parsers[domain] = parser
@@ -102,7 +104,7 @@ class RobotsChecker:
 
         allowed = parser.can_fetch(self.USER_AGENT, url)
         if not allowed:
-            logger.info(f"URL blocked by robots.txt: {url}")
+            logger.info("URL blocked by robots.txt: %s", url)
 
         return allowed
 

@@ -107,7 +107,7 @@ class NavigationDiscovery(DiscoveryStrategy):
                     continue
 
         except Exception as e:
-            logger.warning(f"[{store.name}] Failed to extract nav links: {e}")
+            logger.warning("[%s] Failed to extract nav links: %s", store.name, e)
 
         return links
 
@@ -150,7 +150,7 @@ class NavigationDiscovery(DiscoveryStrategy):
         Returns:
             List of discovered category URLs with nav text
         """
-        logger.info(f"[{store.name}] Starting navigation discovery")
+        logger.info("[%s] Starting navigation discovery", store.name)
 
         page = await self._create_page()
 
@@ -163,7 +163,7 @@ class NavigationDiscovery(DiscoveryStrategy):
             await asyncio.sleep(self.post_hover_seconds)
 
             links = await self._extract_nav_links(page, store)
-            logger.info(f"[{store.name}] Extracted {len(links)} navigation links")
+            logger.info("[%s] Extracted %s navigation links", store.name, len(links))
 
             classifier = URLClassifier(
                 extra_category_patterns=store.extra_category_patterns,
@@ -192,12 +192,14 @@ class NavigationDiscovery(DiscoveryStrategy):
                     )
 
             logger.info(
-                f"[{store.name}] Navigation discovery found {len(discovered)} category URLs"
+                "[%s] Navigation discovery found %s category URLs",
+                store.name,
+                len(discovered),
             )
             return discovered
 
         except Exception as e:
-            logger.error(f"[{store.name}] Navigation discovery failed: {e}")
+            logger.error("[%s] Navigation discovery failed: %s", store.name, e)
             return []
         finally:
             await page.context.close()

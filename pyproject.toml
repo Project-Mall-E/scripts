@@ -46,8 +46,7 @@ line-length = 100
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "G", "ASYNC"]
 # E501: ruff format wraps code; long strings and comments are left alone.
-# G004: about 50 f-string logger calls; converting them is a separate cleanup.
-ignore = ["E501", "G004"]
+ignore = ["E501"]
 
 [tool.mypy]
 python_version = "3.11"

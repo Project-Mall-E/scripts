@@ -11,7 +11,7 @@ from .filters.robots_checker import RobotsChecker
 from .models import DiscoveredURL, StoreDefinition, StoreLink
 from .tagging.normalizer import TagNormalizer
 from .tagging.rules import TagExtractor
-from .utils.logger import get_logger, setup_logging
+from .utils.logger import get_logger
 from .utils.rate_limiter import RateLimiter
 
 logger = get_logger(__name__)
@@ -164,8 +164,6 @@ class DiscoveryOrchestrator:
         Returns:
             List of discovered and tagged StoreLinks (no dump; caller handles output).
         """
-        setup_logging()
-
         stores_to_process = self.config.stores
         if stores:
             stores_to_process = [s for s in stores_to_process if s.name in stores]

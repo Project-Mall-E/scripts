@@ -53,12 +53,13 @@ class BaseScraper:
         Navigate to the category URL, wait for content, then parse HTML into Product list.
         If dump_html is True, saves HTML to debug/<safe_url>-dump.html for parser development.
         """
-        logger.info(f"[{self.store_name}] Navigating to {url} ...")
+        logger.info("[%s] Navigating to %s ...", self.store_name, url)
 
         try:
             await page.goto(url, wait_until="domcontentloaded", timeout=30000)
             logger.info(
-                f"[{self.store_name}] Page loaded. Waiting for any bot checks to complete..."
+                "[%s] Page loaded. Waiting for any bot checks to complete...",
+                self.store_name,
             )
             await asyncio.sleep(page_wait_seconds)
             # Wait for product grid if scraper defines a selector (e.g. JS-rendered catalog)
@@ -66,22 +67,26 @@ class BaseScraper:
             if ready_selector:
                 try:
                     logger.info(
-                        f"[{self.store_name}] Waiting for content selector: {ready_selector!r}"
+                        "[%s] Waiting for content selector: %r",
+                        self.store_name,
+                        ready_selector,
                     )
                     await page.wait_for_selector(ready_selector, timeout=15000)
                 except Exception as e:
                     logger.warning(
-                        f"[{self.store_name}] Timeout or error waiting for selector: {e}"
+                        "[%s] Timeout or error waiting for selector: %s",
+                        self.store_name,
+                        e,
                     )
             # Add some scrolling to seem human
             for _ in range(scroll_count):
                 await page.mouse.wheel(0, 500)
                 await asyncio.sleep(scroll_delay_seconds)
 
-            logger.info(f"[{self.store_name}] Fetching page content ...")
+            logger.info("[%s] Fetching page content ...", self.store_name)
             html = await page.content()
             logger.info(
-                f"[{self.store_name}] Content received (%d bytes), parsing HTML ...", len(html)
+                "[%s] Content received (%d bytes), parsing HTML ...", self.store_name, len(html)
             )
 
             if dump_html:
@@ -93,15 +98,15 @@ class BaseScraper:
                 safe_url = urllib.parse.quote_plus(url)
                 dump_path = debug_dir / f"{safe_url}-dump.html"
                 dump_path.write_text(html, encoding="utf-8")
-                logger.info(f"[{self.store_name}] Dumped HTML to {dump_path}")
+                logger.info("[%s] Dumped HTML to %s", self.store_name, dump_path)
 
             soup = BeautifulSoup(html, "html.parser")
-            logger.info(f"[{self.store_name}] Calling parse_html ...")
+            logger.info("[%s] Calling parse_html ...", self.store_name)
             products = self.parse_html(soup, tags)
-            logger.info(f"[{self.store_name}] parse_html returned %d products", len(products))
+            logger.info("[%s] parse_html returned %d products", self.store_name, len(products))
             return self._drop_incomplete(products, url)
         except Exception as e:
-            logger.error(f"[{self.store_name}] Failed to scrape {url}: {e}")
+            logger.error("[%s] Failed to scrape %s: %s", self.store_name, url, e)
             return []
 
     def _drop_incomplete(self, products: list[Product], url: str) -> list[Product]:
@@ -118,8 +123,10 @@ class BaseScraper:
         if drops:
             detail = ", ".join(f"{n} {r}" for r, n in drops.items())
             logger.warning(
-                f"[{self.store_name}] Dropped %d incomplete cards on {url} (%s)",
+                "[%s] Dropped %d incomplete cards on %s (%s)",
+                self.store_name,
                 sum(drops.values()),
+                url,
                 detail,
             )
         return kept

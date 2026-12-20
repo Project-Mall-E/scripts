@@ -162,18 +162,21 @@ class URLClassifier:
             url_parsed = urlparse(url)
             base_path_prefix = base_parsed.path.rstrip("/")
             if base_path_prefix and not url_parsed.path.startswith(base_path_prefix):
-                logger.debug(f"URL excluded by path prefix mismatch: {url}")
+                logger.debug("URL excluded by path prefix mismatch: %s", url)
                 return False
             if self._max_path_depth is not None:
                 url_segments = [s for s in url_parsed.path.strip("/").split("/") if s]
                 if len(url_segments) > self._max_path_depth:
                     logger.debug(
-                        f"URL excluded by depth ({len(url_segments)} > {self._max_path_depth}): {url}"
+                        "URL excluded by depth (%s > %s): %s",
+                        len(url_segments),
+                        self._max_path_depth,
+                        url,
                     )
                     return False
 
         if self._exclude_regex.search(url):
-            logger.debug(f"URL excluded by pattern: {url}")
+            logger.debug("URL excluded by pattern: %s", url)
             return False
 
         if self._category_regex.search(url):
@@ -205,5 +208,5 @@ class URLClassifier:
             if self.is_category_url(url, base_url):
                 result.append(url)
 
-        logger.info(f"Filtered {len(urls)} URLs to {len(result)} category URLs")
+        logger.info("Filtered %s URLs to %s category URLs", len(urls), len(result))
         return result

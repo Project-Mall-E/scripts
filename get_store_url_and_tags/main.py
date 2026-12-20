@@ -140,6 +140,12 @@ Examples:
         "--verbose", "-v", action="store_true", help="Enable verbose (DEBUG) logging"
     )
     parser.add_argument(
+        "--log-dir",
+        metavar="DIR",
+        default=None,
+        help="Directory for log files (default: $MALL_E_LOG_DIR, else ./logs)",
+    )
+    parser.add_argument(
         "--store-in-database",
         action="store_true",
         help="Persist scraped products to storage backend (default: Supabase)",
@@ -188,7 +194,7 @@ async def main() -> int:
     args = parse_args()
 
     log_level = logging.DEBUG if args.verbose else logging.INFO
-    setup_logging(level=log_level)
+    setup_logging(level=log_level, log_dir=args.log_dir)
 
     logger.info("=" * 60)
     logger.info("Store Category URL Discovery System")

@@ -17,3 +17,7 @@ uv run mypy
 uv run pytest
 uv run pre-commit install   # run ruff on every commit
 ```
+
+## Logging
+
+Only `main.py` configures logging. Logs go to stderr, so `--json` output on stdout stays valid JSON. Use `-v` for DEBUG. The log file goes to `./logs` by default; change it with `--log-dir DIR` or the `MALL_E_LOG_DIR` environment variable.

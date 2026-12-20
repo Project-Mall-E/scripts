@@ -111,7 +111,7 @@ class LinkCrawlerDiscovery(DiscoveryStrategy):
                 except Exception:
                     continue
         except Exception as e:
-            logger.warning(f"[{store.name}] Failed to extract links: {e}")
+            logger.warning("[%s] Failed to extract links: %s", store.name, e)
 
         return links
 
@@ -156,7 +156,9 @@ class LinkCrawlerDiscovery(DiscoveryStrategy):
         Returns:
             List of discovered category URLs
         """
-        logger.info(f"[{store.name}] Starting link crawler discovery (max_depth={self.max_depth})")
+        logger.info(
+            "[%s] Starting link crawler discovery (max_depth=%s)", store.name, self.max_depth
+        )
 
         page = await self._create_page()
 
@@ -185,7 +187,7 @@ class LinkCrawlerDiscovery(DiscoveryStrategy):
                 await self.rate_limiter.acquire(store.domain)
 
                 try:
-                    logger.debug(f"[{store.name}] Crawling (depth={depth}): {url}")
+                    logger.debug("[%s] Crawling (depth=%s): %s", store.name, depth, url)
 
                     await page.goto(url, wait_until="domcontentloaded", timeout=self.timeout)
 
@@ -218,12 +220,14 @@ class LinkCrawlerDiscovery(DiscoveryStrategy):
                                 queue.append((link["url"], depth + 1, link["text"]))
 
                 except Exception as e:
-                    logger.warning(f"[{store.name}] Failed to crawl {url}: {e}")
+                    logger.warning("[%s] Failed to crawl %s: %s", store.name, url, e)
                     continue
 
             logger.info(
-                f"[{store.name}] Link crawler crawled {pages_crawled} pages, "
-                f"found {len(discovered)} category URLs"
+                "[%s] Link crawler crawled %s pages, found %s category URLs",
+                store.name,
+                pages_crawled,
+                len(discovered),
             )
             return discovered
 
