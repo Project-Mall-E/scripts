@@ -68,6 +68,7 @@ def load_config(config_path: str | None = None) -> Config:
             sitemap_urls=s.get("sitemap_urls", []),
             seed_urls=s.get("seed_urls", []),
             extra_domains=s.get("extra_domains", []),
+            parser=s.get("parser"),
             disabled_reason=s.get("disabled_reason"),
         )
         for s in data.get("stores", [])

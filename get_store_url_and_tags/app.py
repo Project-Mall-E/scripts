@@ -155,6 +155,7 @@ async def _run_pipeline(
     scrape_stats: dict[str, ScrapeStats] | None = None
     if entries and not options.disable_fetch_clothing_items:
         from .scraping.orchestrator import ScrapingOrchestrator
+        from .scraping.structured import PARSER_STRUCTURED
 
         logger.info(
             "Scraping phase starting (%s) ...",
@@ -165,6 +166,7 @@ async def _run_pipeline(
             dump_item_html=options.dump_item_html,
             settings=config.settings,
             pool=pool,
+            structured_stores=[st.name for st in config.stores if st.parser == PARSER_STRUCTURED],
         )
         products = await scraping_orchestrator.run(
             entries,
@@ -197,6 +199,7 @@ async def _run_pipeline(
             )
 
     from .scraping.scrapers import get_registered_store_names
+    from .scraping.structured import PARSER_STRUCTURED
 
     in_scope = [
         st for st in config.stores if not options.stores_filter or st.name in options.stores_filter
@@ -215,7 +218,12 @@ async def _run_pipeline(
         strategies=strategies if isinstance(strategies, dict) else {},
         entries=entries,
         scrape_stats=scrape_stats,
-        parser_stores=get_registered_store_names(),
+        parser_stores=[
+            *get_registered_store_names(),
+            *(st.name for st in config.stores if st.parser == PARSER_STRUCTURED),
+            # a store with no parser that still gave products through the JSON-LD fallback
+            *(name for name, st in (scrape_stats or {}).items() if st.products),
+        ],
         disabled_stores=[st.name for st in in_scope if st.disabled_reason],
         scraped=not options.disable_fetch_clothing_items,
     )

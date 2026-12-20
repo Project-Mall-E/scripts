@@ -144,6 +144,7 @@ mall-e-scrape --stores Abercrombie --store-in-database --delete-stale-items 14
 | `extra_category_patterns` | no | Regex list; URLs matching are kept as category pages |
 | `extra_exclude_patterns` | no | Regex list; URLs matching are excluded |
 | `max_path_depth` | no | Max path segments (e.g. 3 = `/a/b/c`); deeper URLs dropped |
+| `parser` | no | `"structured"` = read only the JSON-LD `Product`/`ItemList`/`@graph` data on the page (`scraping/structured.py`), ignoring any registered scraper. Without it, a store with no registered scraper still tries JSON-LD and logs "no parser and no structured data" when it finds none. An `ItemList` with only URLs gives nothing (product pages are not fetched). |
 
 **Discovery strategies:**
 

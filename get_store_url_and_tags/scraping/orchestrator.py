@@ -1,5 +1,6 @@
 import asyncio
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import replace
 from typing import TYPE_CHECKING, Optional
 from urllib.parse import urldefrag
@@ -10,6 +11,7 @@ from ..utils.browser import BrowserPool
 from ..utils.logger import get_logger
 from .product import Product
 from .scrapers import get_scraper_for_store
+from .structured import StructuredScraper
 
 if TYPE_CHECKING:
     from ..config import Settings
@@ -78,10 +80,12 @@ class ScrapingOrchestrator:
         settings: Optional["Settings"] = None,
         max_concurrent_stores: int = MAX_CONCURRENT_STORES,
         pool: BrowserPool | None = None,
+        structured_stores: Iterable[str] = (),
     ):
         self.headless = headless
         self.dump_item_html = dump_item_html
         self.settings = settings
+        self.structured_stores = set(structured_stores)  # stores set to "parser": "structured"
         self.max_concurrent_stores = max_concurrent_stores
         self._owns_pool = pool is None
         self.pool = pool or BrowserPool(headless=headless)
@@ -105,15 +109,16 @@ class ScrapingOrchestrator:
         products: list[Product] = []
         stats = self.store_stats.setdefault(store_name, ScrapeStats())
         scraper = None
+        is_fallback = False
         try:
-            scraper = get_scraper_for_store(store_name)
-            if not scraper:
-                logger.warning(
-                    "No scraper available for store: %s, skipping %d URLs",
-                    store_name,
-                    len(store_entries),
-                )
-                return products
+            if store_name in self.structured_stores:
+                scraper = StructuredScraper(store_name)
+            else:
+                scraper = get_scraper_for_store(store_name)
+                if not scraper:
+                    # No registered parser: try the structured data on the page.
+                    scraper = StructuredScraper(store_name)
+                    is_fallback = True
             page_wait = (
                 getattr(self.settings, "scrape_page_wait_seconds", 2.5) if self.settings else 2.5
             )
@@ -145,6 +150,12 @@ class ScrapingOrchestrator:
         finally:
             dropped = getattr(scraper, "cards_dropped", 0)
             stats.cards_dropped = dropped if isinstance(dropped, int) else 0
+        if is_fallback and not products:
+            logger.warning(
+                "No scraper available for store: %s, no parser and no structured data (%d URLs)",
+                store_name,
+                len(store_entries),
+            )
         products, merged_count = merge_duplicate_products(products)
         stats.products = len(products)
         logger.info(

@@ -32,6 +32,9 @@ class StoreDefinition:
     extra_domains: list[str] = field(
         default_factory=list
     )  # other hosts the store legitimately uses (e.g. a redirect domain)
+    parser: str | None = (
+        None  # "structured" = read JSON-LD only; None = registered parser, else JSON-LD fallback
+    )
     disabled_reason: str | None = None  # when set, the store is skipped with one log line
 
     def is_own_site(self, url: str) -> bool:
