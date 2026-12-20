@@ -2,9 +2,9 @@
 
 from bs4 import BeautifulSoup
 
+from get_store_url_and_tags.scraping.parsing import class_contains
 from get_store_url_and_tags.scraping.scrapers.abercrombie import (
     AbercrombieScraper,
-    _class_contains,
     _is_usable_abercrombie_cdn_image,
     _product_name_only,
 )
@@ -52,19 +52,19 @@ def test_abercrombie_parse_html_skips_xsmall_and_swatch_cdn_urls() -> None:
     ]
 
 
-def test_class_contains_list() -> None:
-    assert _class_contains(["productCard-module__productCard"], "productCard") is True
-    assert _class_contains(["other"], "productCard") is False
-    assert _class_contains([], "x") is False
+def testclass_contains_list() -> None:
+    assert class_contains(["productCard-module__productCard"], "productCard") is True
+    assert class_contains(["other"], "productCard") is False
+    assert class_contains([], "x") is False
 
 
-def test_class_contains_str() -> None:
-    assert _class_contains("link-button", "link") is True
-    assert _class_contains("link-button", "link", case_sensitive=False) is True
+def testclass_contains_str() -> None:
+    assert class_contains("link-button", "link") is True
+    assert class_contains("link-button", "link", case_sensitive=False) is True
 
 
-def test_class_contains_case_insensitive() -> None:
-    assert _class_contains("LINK", "link", case_sensitive=False) is True
+def testclass_contains_case_insensitive() -> None:
+    assert class_contains("LINK", "link", case_sensitive=False) is True
 
 
 def test_product_name_only_empty() -> None:

@@ -160,3 +160,16 @@ def test_american_eagle_parse_html_fallback_product_tile() -> None:
     assert len(products) == 1
     assert "Tile" in products[0].item_name
     assert products[0].item_descriptions == ["tile", "item"]
+
+
+def test_american_eagle_parse_html_relative_image_made_absolute() -> None:
+    html = """
+    <div data-qa="product-card">
+      <h3>Item</h3>
+      <div data-qa="price">$10</div>
+      <a href="/p/1">L</a>
+      <img src="/img/rel.jpg" />
+    </div>
+    """
+    products = AmericanEagleScraper().parse_html(BeautifulSoup(html, "html.parser"), [])
+    assert products[0].item_image_links == ["https://www.ae.com/img/rel.jpg"]

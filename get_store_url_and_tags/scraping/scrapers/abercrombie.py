@@ -4,20 +4,10 @@ from bs4 import BeautifulSoup
 
 from ..base import BaseScraper
 from ..card_descriptions import collect_item_descriptions_from_card
+from ..parsing import class_contains, collect_image_urls, first_match
 from ..product import Product
 
 STORE_NAME = "Abercrombie"
-
-# Common 1x1 tracking pixel used by some sites in <img src="...">.
-# Keeping it would later fail any "valid image" check/downloader.
-_PLACEHOLDER_1X1_GIF_DATA_URI_BASE64 = "R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw"
-
-
-def _is_placeholder_1x1_gif_data_uri(src: str) -> bool:
-    if not src:
-        return False
-    s = src.strip()
-    return s.startswith("data:image/gif;base64,") and _PLACEHOLDER_1X1_GIF_DATA_URI_BASE64 in s
 
 
 def _is_usable_abercrombie_cdn_image(url: str) -> bool:
@@ -34,23 +24,6 @@ def _is_usable_abercrombie_cdn_image(url: str) -> bool:
     if asset.endswith("_sw"):
         return False
     return True
-
-
-def _normalize_image_src(src: str, *, base_url: str) -> str | None:
-    """
-    Normalize image URL.
-    Returns None when the URL is unusable (placeholder, empty, etc.).
-    """
-    if not src:
-        return None
-    s = src.strip()
-    if _is_placeholder_1x1_gif_data_uri(s):
-        return None
-    if s.startswith("//"):
-        return "https:" + s
-    if s.startswith("/"):
-        return base_url + s
-    return s
 
 
 def _image_url_from_intlkic(intlkic: str) -> str | None:
@@ -71,19 +44,6 @@ def _image_url_from_intlkic(intlkic: str) -> str | None:
     else:
         image_id = f"{kic}_prod1"
     return f"https://img.abercrombie.com/is/image/anf/{image_id}?policy=product-medium"
-
-
-def _class_contains(classes, substring: str, case_sensitive: bool = True) -> bool:
-    """Match when any class token contains substring (handles BS4 class as list or str)."""
-    if not classes:
-        return False
-    sub = substring if case_sensitive else substring.lower()
-    if isinstance(classes, list):
-        return any(
-            (sub in (c or "")) if case_sensitive else (sub in (c or "").lower()) for c in classes
-        )
-    s = classes or ""
-    return sub in s if case_sensitive else sub in s.lower()
 
 
 def _product_name_only(raw: str) -> str:
@@ -114,17 +74,15 @@ class AbercrombieScraper(BaseScraper):
         cards = soup.find_all(attrs={"data-testid": "catalog-product-card"})
         if not cards:
             cards = soup.find_all(
-                "li", class_=lambda c: _class_contains(c, "productCard-module__productCard")
+                "li", class_=lambda c: class_contains(c, "productCard-module__productCard")
             )
 
         for card in cards:
             name = None
             # Prefer data-testid (stable); then h2; then class product-name
-            name_el = (
-                card.find(attrs={"data-testid": "catalog-product-card-name"})
-                or card.find("h2")
-                or card.find(class_=lambda c: _class_contains(c, "product-name"))
-            )
+            name_el = first_match(
+                card, ['[data-testid="catalog-product-card-name"]', "h2"]
+            ) or card.find(class_=lambda c: class_contains(c, "product-name"))
             if name_el:
                 name = name_el.get_text(strip=True)
             # Reject accessibility/screen-reader placeholder text from any source
@@ -139,7 +97,7 @@ class AbercrombieScraper(BaseScraper):
             # Fallback: use the product link's text (one get_text instead of iterating all <a>).
             if not name:
                 _link = card.find(
-                    "a", class_=lambda c: _class_contains(c, "link", case_sensitive=False)
+                    "a", class_=lambda c: class_contains(c, "link", case_sensitive=False)
                 ) or card.find("a")
                 if _link:
                     _raw = _product_name_only(_link.get_text())
@@ -150,14 +108,14 @@ class AbercrombieScraper(BaseScraper):
             if name:
                 name = name.replace("New!", "")
 
-            price_elem = card.find(attrs={"data-testid": "product-price"})
+            price_elem = first_match(card, ['[data-testid="product-price"]'])
             if not price_elem:
                 price_elem = card.find(
                     "span",
                     class_=lambda c: (
-                        _class_contains(c, "price", case_sensitive=False)
-                        and not _class_contains(c, "original")
-                        and not _class_contains(c, "discount")
+                        class_contains(c, "price", case_sensitive=False)
+                        and not class_contains(c, "original")
+                        and not class_contains(c, "discount")
                     ),
                 )
             if not price_elem:
@@ -168,18 +126,10 @@ class AbercrombieScraper(BaseScraper):
                 )
 
             link_elem = card.find(
-                "a", class_=lambda c: _class_contains(c, "link", case_sensitive=False)
+                "a", class_=lambda c: class_contains(c, "link", case_sensitive=False)
             )
             if not link_elem:
                 link_elem = card.find("a")
-
-            # Image sources: some pages include placeholder tracking pixels (1x1 GIF data URIs)
-            # before the real product image. We collect every non-placeholder <img> URL in DOM
-            # order, then dedupe.
-            img_candidates: list[str] = []
-            for img_tag in card.find_all("img"):
-                if img_tag.has_attr("src"):
-                    img_candidates.append(img_tag["src"])
 
             price = price_elem.text.strip() if price_elem else None
             if price and "$" in price and len(price) > 3:
@@ -188,12 +138,13 @@ class AbercrombieScraper(BaseScraper):
                     price = f"${parts[1]}"
 
             link = link_elem["href"] if link_elem and link_elem.has_attr("href") else None
-            collected: list[str] = []
-            for candidate in img_candidates:
-                normalized = _normalize_image_src(candidate, base_url=self.base_url)
-                if normalized and _is_usable_abercrombie_cdn_image(normalized):
-                    collected.append(normalized)
-            item_image_links = list(dict.fromkeys(collected))
+            # Placeholder data: URIs are dropped; store rules (swatches, thumbnails) via `keep`.
+            item_image_links = collect_image_urls(
+                card,
+                self.base_url,
+                attrs=("src",),
+                keep=_is_usable_abercrombie_cdn_image,
+            )
 
             # Some pages render only a 1x1 placeholder in <img src="..."> and
             # rely on JS to resolve real imagery. In that case, use the card's

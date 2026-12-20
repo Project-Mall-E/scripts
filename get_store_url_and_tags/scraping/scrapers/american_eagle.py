@@ -8,6 +8,7 @@ from ..card_descriptions import (
     merge_unique_word_lists,
     unique_words_from_texts,
 )
+from ..parsing import collect_image_urls, first_match
 from ..product import Product
 
 STORE_NAME = "AmericanEagle"
@@ -26,21 +27,6 @@ def _american_eagle_item_descriptions(card, name: str) -> list[str]:
     return merge_unique_word_lists(dom_words, name_words)
 
 
-def _collect_image_links(card) -> list[str]:
-    """Normalize and dedupe image URLs from the card, DOM order preserved."""
-    urls: list[str] = []
-    for img_elem in card.find_all("img"):
-        if not img_elem.has_attr("src"):
-            continue
-        src = (img_elem["src"] or "").strip()
-        if not src:
-            continue
-        if src.startswith("//"):
-            src = "https:" + src
-        urls.append(src)
-    return list(dict.fromkeys(urls))
-
-
 class AmericanEagleScraper(BaseScraper):
     def __init__(self):
         super().__init__(STORE_NAME)
@@ -53,21 +39,18 @@ class AmericanEagleScraper(BaseScraper):
             cards = soup.find_all("div", class_=lambda c: c and "product-tile" in c.lower())
 
         for card in cards:
-            name_elem = (
-                card.find("h3")
-                or card.find("h2")
-                or card.find("div", class_=lambda c: c and "name" in c.lower())
-            )
+            name_elem = first_match(card, ["h3", "h2", 'div[class*="name" i]'])
 
-            price_elem = card.find("div", attrs={"data-qa": "price"})
-            if not price_elem:
-                price_elem = card.find(attrs={"data-testid": "sale-price"})
-            if not price_elem:
-                price_elem = card.find(attrs={"data-testid": "list-price"})
-            if not price_elem:
-                price_elem = card.find("span", class_=lambda c: c and "price" in c.lower())
-            if not price_elem:
-                price_elem = card.find("div", class_=lambda c: c and "price" in c.lower())
+            price_elem = first_match(
+                card,
+                [
+                    'div[data-qa="price"]',
+                    '[data-testid="sale-price"]',
+                    '[data-testid="list-price"]',
+                    'span[class*="price" i]',
+                    'div[class*="price" i]',
+                ],
+            )
 
             link_elem = card.find("a")
 
@@ -75,7 +58,7 @@ class AmericanEagleScraper(BaseScraper):
             price = price_elem.text.strip() if price_elem else None
 
             link = link_elem["href"] if link_elem and link_elem.has_attr("href") else None
-            item_image_links = _collect_image_links(card)
+            item_image_links = collect_image_urls(card, self.base_url, attrs=("src",))
 
             if link and link.startswith("/"):
                 link = self.base_url + link
