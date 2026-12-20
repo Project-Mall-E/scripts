@@ -6,6 +6,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 from urllib.parse import urldefrag
 
+from bs4 import BeautifulSoup
+
 from ..models import Product, StoreLink
 from ..summary import ScrapeStats
 from ..utils.browser import BrowserPool
@@ -212,7 +214,9 @@ class ScrapingOrchestrator:
         products, merged_count = merge_duplicate_products(products)
         stats.products = len(products)
         if self.enrich_pdp and products:
-            await self._enrich_store(page, store_name, products, stats, timeout_s)
+            await self._enrich_store(
+                page, store_name, products, stats, timeout_s, getattr(scraper, "gallery_images", None)
+            )
         if store_name in self.galleries and products:
             await self._gallery_store(store_name, products, stats)
         logger.info(
@@ -224,7 +228,13 @@ class ScrapingOrchestrator:
         return products
 
     async def _enrich_store(
-        self, page, store_name: str, products: list[Product], stats: ScrapeStats, timeout_s: float
+        self,
+        page,
+        store_name: str,
+        products: list[Product],
+        stats: ScrapeStats,
+        timeout_s: float,
+        gallery: Callable[[BeautifulSoup], list[dict]] | None = None,
     ) -> None:
         """Product page stage: same page (browser context) and same guard as the listings."""
         due = await asyncio.to_thread(self.pdp_select, products) if self.pdp_select else products
@@ -240,6 +250,7 @@ class ScrapingOrchestrator:
             page_wait_seconds=page_wait,
             timeout_ms=timeout_s * 1000,
             html_sink=self.html_sink,
+            gallery=gallery,
         )
         try:
             await enricher.enrich(page, due)

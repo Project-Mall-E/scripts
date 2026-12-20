@@ -193,12 +193,14 @@ class PdpEnricher:
         page_wait_seconds: float = 2.5,
         timeout_ms: float = 30000,
         html_sink: Callable[[str, str], None] | None = None,
+        gallery: Callable[[BeautifulSoup], list[dict]] | None = None,
     ):
         self.store_name = store_name
         self.guard = guard
         self.page_wait_seconds = page_wait_seconds
         self.timeout_ms = timeout_ms
         self.html_sink = html_sink
+        self.gallery = gallery  # the store's gallery_images(soup); None keeps the JSON-LD images
         self.stats = PdpStats()
 
     async def enrich(
@@ -245,7 +247,8 @@ class PdpEnricher:
                 return False
             if self.html_sink is not None:
                 self.html_sink(link, html)
-            title = BeautifulSoup(html, "html.parser").title
+            soup = BeautifulSoup(html, "html.parser")
+            title = soup.title
             reason = block_reason(
                 getattr(response, "status", None), title.get_text() if title else None
             )
@@ -258,6 +261,10 @@ class PdpEnricher:
             if not facts:
                 logger.warning("[%s] No product JSON-LD on %s", self.store_name, link)
                 return False
+            if self.gallery is not None:
+                gallery = self.gallery(soup)
+                if gallery:  # the store's own gallery beats the JSON-LD image list
+                    facts["images"] = gallery
             apply_pdp(product, facts)
             self.guard.mark_fetched(link)
             return True

@@ -69,6 +69,12 @@ class BaseScraper:
         """Optional: CSS selector to wait for before capturing HTML. Override in subclasses if content is JS-rendered."""
         return None
 
+    def gallery_images(self, soup: BeautifulSoup) -> list[dict]:
+        """Optional: every gallery image of a product page, in page order, as dicts with
+        url, view, width and position. An empty list keeps the images from the page's JSON-LD.
+        Override in a store scraper whose JSON-LD lists only one image."""
+        return []
+
     def next_page_url(self, soup: BeautifulSoup, current_url: str) -> str | None:
         """Optional: URL of the next page of this category, or None when paging is not by URL.
         Override in a store scraper whose category pages take a URL parameter."""

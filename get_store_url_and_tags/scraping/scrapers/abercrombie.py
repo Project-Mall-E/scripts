@@ -1,5 +1,6 @@
 """Abercrombie product listing scraper."""
 
+import re
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from ..card_descriptions import collect_item_descriptions_from_card
@@ -56,6 +57,39 @@ def _product_name_only(raw: str) -> str:
         if idx != -1:
             first_line = first_line[:idx]
     return first_line.strip()
+
+
+GALLERY_IMAGE_BASE = "https://img.abercrombie.com/is/image/anf/"
+GALLERY_POLICY = "product-large"
+_GALLERY_ID_RE = re.compile(r"/is/image/anf/(KIC_[^/?#]+?_([a-z]+\d+))(?:[?#]|$)")
+
+
+def gallery_from_page(soup) -> list[dict]:
+    """Gallery photos in the page's image section, in page order, one per image id.
+
+    The section also holds the zoom layer and may repeat an id at another size, so images are
+    deduped by id. Swatches (`_sw`) are not in the pattern, so they are never taken. Each
+    image is rebuilt at the large size: the page serves a medium one.
+    """
+    section = soup.select_one('[data-testid="product-image-section"]')
+    if section is None:
+        return []
+    images: list[dict] = []
+    seen: set[str] = set()
+    for img in section.find_all("img"):
+        match = _GALLERY_ID_RE.search(img.get("src") or "")
+        if not match or match.group(1) in seen:
+            continue
+        seen.add(match.group(1))
+        images.append(
+            {
+                "url": f"{GALLERY_IMAGE_BASE}{match.group(1)}?policy={GALLERY_POLICY}",
+                "view": match.group(2),
+                "width": None,
+                "position": len(images) + 1,
+            }
+        )
+    return images
 
 
 PAGE_SIZE = 90  # products per Abercrombie category page
@@ -124,6 +158,9 @@ class AbercrombieScraper(CardScraper):
 
     def extract_descriptions(self, card, name):
         return collect_item_descriptions_from_card(card, name)
+
+    def gallery_images(self, soup):
+        return gallery_from_page(soup)
 
     def next_page_url(self, soup, current_url):
         """Abercrombie pages by the `start` offset in the query string, 90 products a page."""

@@ -63,6 +63,8 @@ mall-e-scrape --enrich-pdp --pdp-refresh-days 14 --store-in-database
 
 A product is due when it is new, was never read, or was read more than `pdp_refresh_days` days ago. The stage reads the schema.org `Product` JSON-LD (also inside `@graph`) and fills `description`, `brand`, `sku`, `color_name`, `material`, `list_price`, `sale_price`, `in_stock`, `pdp_fetched_at` and the `product_images` table. `sale_price` is what the shopper pays now; `list_price` is set only when the page shows a higher struck-through price. A page that fails (block, timeout, no JSON-LD) is skipped, leaves `pdp_fetched_at` empty, and is tried again on the next run. Every page load goes through the crawl guard (pacing, block stop, daily budget). Without `--store-in-database` nothing records the read time, so every product is due and only the guard's recent-page memory skips pages. Apply `supabase/migrations/20261219150000_product_page_facts.sql` before using `--store-in-database` with this flag.
 
+A store whose JSON-LD lists only one photo can give the stage its own gallery reader: override `gallery_images(soup)` on the store's scraper. Abercrombie does: it reads every photo in the page's image section (`model1`, `prod1`, `life1` ...), dedupes by image id, and saves each at `policy=product-large` with its view name. Its image host ignores the Scene7 `req=exists` check, so the page is the only source. Run it with `--headless=false`: headless gets the bot check on the first page, and even headed Abercrombie answers "Client Challenge" after a few pages in one session. The crawl guard then backs off and stops the store for the run; the other stores go on.
+
 ### Gallery images from an image server (`--gallery`)
 
 ```bash
