@@ -2,60 +2,24 @@
 
 Discovers category URLs from clothing store websites and scrapes product listings. Tags are auto-generated from navigation/breadcrumbs for use downstream.
 
-## Setup (clean install)
+## Setup
 
-You need **Python 3.8+**, a **virtualenv**, the packages in `requirements.txt`, and **Chromium** via Playwright. Create the environment as **`get_store_url_and_tags/.venv`** (matches the path used in examples below). Steps differ slightly by OS; pick your platform below.
-
-### 1. Create a virtualenv and install Python dependencies
-
-**macOS Linux (Ubuntu / Debian)**
+You need Python 3.11 to 3.14 and [uv](https://docs.astral.sh/uv/). Dependencies are pinned in `uv.lock` at the repo root.
 
 ```bash
-cd /path/to/mall-e/scripts/get_store_url_and_tags
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+cd /path/to/mall-e/scripts
+uv sync                                # creates .venv and installs the pinned versions
+uv run playwright install chromium     # on Linux use: uv run playwright install --with-deps chromium
+uv run mall-e-scrape --stores AmericanEagle --max-urls-per-shop 1
 ```
 
-(If your Mac only has `python`, use `python` instead of `python3`; ensure it’s 3.8+ with `python3 --version` or `python --version`.)
+`python -m get_store_url_and_tags` works too, and so does the `mall-e-scrape` command with the venv activated.
 
-### 2. Install Chromium for Playwright
+**After you upgrade Playwright, run `playwright install chromium` again.** Each Playwright version needs the browser build it was released with. Skipping this gives a "browser executable not found" error on the first run.
 
-With the virtualenv activated, install Playwright’s Chromium (required once per environment):
+The Firestore storage backend needs an extra: `uv sync --extra firestore`. Supabase and the default backend need nothing more.
 
-**Linux (Ubuntu)**  
-Chromium needs system libraries (fonts, GPU, etc.). Install browser and deps in one step (may prompt for `sudo`):
-
-```bash
-playwright install --with-deps chromium
-```
-
-If you already ran `playwright install chromium` and then see missing-library errors when launching, run:
-
-```bash
-sudo playwright install-deps chromium
-```
-
-**macOS**  
-No system deps needed. Just:
-
-```bash
-playwright install chromium
-```
-
-### 3. Run the script
-
-Use the **repo root** so `scripts` is on `PYTHONPATH`:
-
-**Linux / macOS**
-
-```bash
-cd /path/to/mall-e
-source scripts/get_store_url_and_tags/.venv/bin/activate
-PYTHONPATH=scripts python -m get_store_url_and_tags --stores Abercrombie
-```
-
-Alternatively, run from inside the script directory (Linux/macOS: `PYTHONPATH=. python -m get_store_url_and_tags ...`; 
+To change a dependency, edit `pyproject.toml`, run `uv lock`, and commit `uv.lock`.
 
 **VS Code / Cursor:** The repo includes `.vscode/launch.json` with run configurations: default (parallel), **sequential** (`--sequential`), and single-store. Use the Run and Debug panel to start with or without the sequential flag.
 
@@ -65,40 +29,40 @@ Alternatively, run from inside the script directory (Linux/macOS: `PYTHONPATH=. 
 
 ### Run from repo root (recommended)
 
-From the repo root with virtualenv activated. **Linux/macOS:** set `PYTHONPATH=scripts` in the same line as the command. 
+After `uv sync`, run from the repo root with `uv run mall-e-scrape ...`, or activate `.venv` and drop the `uv run` prefix.
 
 ```bash
 # Process all stores in config (discovery + scraping)
-PYTHONPATH=scripts python -m get_store_url_and_tags
+mall-e-scrape
 
 # Process only specific stores (comma-separated)
-PYTHONPATH=scripts python -m get_store_url_and_tags --stores Abercrombie
-PYTHONPATH=scripts python -m get_store_url_and_tags --stores "AmericanEagle,Abercrombie"
+mall-e-scrape --stores Abercrombie
+mall-e-scrape --stores "AmericanEagle,Abercrombie"
 
 # Discovery only (no product scraping)
-PYTHONPATH=scripts python -m get_store_url_and_tags --disable-fetch-clothing-items
+mall-e-scrape --disable-fetch-clothing-items
 
 # Output products as JSON
-PYTHONPATH=scripts python -m get_store_url_and_tags --json
+mall-e-scrape --json
 
 # Run browser with window visible (useful when sites use bot checks)
-PYTHONPATH=scripts python -m get_store_url_and_tags --headless=false
+mall-e-scrape --headless=false
 
 # Use a custom config file
-PYTHONPATH=scripts python -m get_store_url_and_tags --config ./my-stores.json
+mall-e-scrape --config ./my-stores.json
 ```
 
 ### Verify stores with debug options
 
 ```bash
 # Dump discovered category URLs to debug/ (see section 5)
-PYTHONPATH=scripts python -m get_store_url_and_tags --dump-store-urls --disable-fetch-clothing-items
+mall-e-scrape --dump-store-urls --disable-fetch-clothing-items
 
 # Limit how many category URLs are scraped per store (quick smoke test)
-PYTHONPATH=scripts python -m get_store_url_and_tags --max-urls-per-shop 2
+mall-e-scrape --max-urls-per-shop 2
 
 # Dump product page HTML to debug/ for building new parsers
-PYTHONPATH=scripts python -m get_store_url_and_tags --dump-item-html --max-urls-per-shop 1 --stores AmericanEagle
+mall-e-scrape --dump-item-html --max-urls-per-shop 1 --stores AmericanEagle
 ```
 
 ---
@@ -155,7 +119,7 @@ After discovery/scrape (and after upserts when `--store-in-database` is enabled)
 Example:
 
 ```bash
-PYTHONPATH=scripts python -m get_store_url_and_tags --stores Abercrombie --store-in-database --delete-stale-items 14
+mall-e-scrape --stores Abercrombie --store-in-database --delete-stale-items 14
 ```
 
 **Database setup:** Apply schemas from this repo’s [`../supabase/`](../supabase/README.md) in order: [`users.sql`](../supabase/schemas/users.sql) → [`stores.sql`](../supabase/schemas/stores.sql) → [`products.sql`](../supabase/schemas/products.sql), or run migrations from [`../supabase/migrations/`](../supabase/migrations/). That defines:
@@ -222,7 +186,7 @@ Product listing pages are parsed by **per-store scrapers** in `scraping/scrapers
 
 1. **Dump sample HTML** for the store’s category page:
    ```bash
-   PYTHONPATH=scripts python -m get_store_url_and_tags --dump-item-html --max-urls-per-shop 1 --stores YourStore
+   mall-e-scrape --dump-item-html --max-urls-per-shop 1 --stores YourStore
    ```
    Inspect `debug/<safe_url>-dump.html` to find selectors for product cards, name, price, link, image.
 
@@ -257,7 +221,7 @@ Stores in config but not in `_REGISTRY` will be discovered (URLs + tags) but the
 
 2. **Run discovery** (and optionally dump URLs to verify):
    ```bash
-   PYTHONPATH=scripts python -m get_store_url_and_tags --stores NewStore --dump-store-urls --disable-fetch-clothing-items
+   mall-e-scrape --stores NewStore --dump-store-urls --disable-fetch-clothing-items
    ```
    Check `debug/newstore_urls_<timestamp>.json` for discovered category URLs and tags.
 
@@ -270,33 +234,33 @@ Stores in config but not in `_REGISTRY` will be discovered (URLs + tags) but the
 - **Discovery only + dump URLs**  
   Confirms that category URLs and tags are found:
   ```bash
-  PYTHONPATH=scripts python -m get_store_url_and_tags --dump-store-urls --disable-fetch-clothing-items
+  mall-e-scrape --dump-store-urls --disable-fetch-clothing-items
   ```
   Output: `debug/<store>_urls_<timestamp>.json` per store.
 
 - **Limit category URLs per store**  
   Quick check that scraping runs without processing every category:
   ```bash
-  PYTHONPATH=scripts python -m get_store_url_and_tags --max-urls-per-shop 2
+  mall-e-scrape --max-urls-per-shop 2
   ```
   Only the first 2 discovered URLs per store are scraped.
 
 - **Single store, verbose**  
   Debug one store with detailed logs:
   ```bash
-  PYTHONPATH=scripts python -m get_store_url_and_tags --stores Abercrombie -v
+  mall-e-scrape --stores Abercrombie -v
   ```
 
 - **Sequential (one store at a time)**  
   Run discovery and scraping without parallel stores (e.g. for debugging or low memory):
   ```bash
-  PYTHONPATH=scripts python -m get_store_url_and_tags --sequential
+  mall-e-scrape --sequential
   ```
 
 - **Dump product page HTML**  
   Use when writing or fixing a parser:
   ```bash
-  PYTHONPATH=scripts python -m get_store_url_and_tags --dump-item-html --max-urls-per-shop 1 --stores YourStore
+  mall-e-scrape --dump-item-html --max-urls-per-shop 1 --stores YourStore
   ```
   Saves HTML to `debug/<safe_url>-dump.html` for inspection.
 
@@ -310,45 +274,22 @@ The project includes a full unit test suite under `tests/`, using pytest with fa
 
 ### Install test dependencies
 
-With the same virtualenv you use for the script (or a dedicated one), install the test packages:
+`uv sync` installs the test packages too (the `dev` group). From the repo root:
 
 ```bash
-cd /path/to/mall-e/scripts/get_store_url_and_tags
-source .venv/bin/activate
-pip install -r requirements-test.txt
+uv run python -m pytest get_store_url_and_tags/tests/ -v
 ```
 
-### Run tests
-
-From the **repo root** (so `get_store_url_and_tags` is importable via `PYTHONPATH=scripts`):
-
-**Linux / macOS**
+**With coverage** (report and enforce 75% on the package):
 
 ```bash
-cd /path/to/mall-e
-source scripts/get_store_url_and_tags/.venv/bin/activate
-PYTHONPATH=scripts python -m pytest scripts/get_store_url_and_tags/tests/ -v
-```
-
-**With coverage** (report and enforce ≥75% on the package):
-
-```bash
-PYTHONPATH=scripts python -m pytest scripts/get_store_url_and_tags/tests/ -v \
+uv run python -m pytest get_store_url_and_tags/tests/ -v \
   --cov=get_store_url_and_tags --cov-report=term-missing --cov-fail-under=75
 ```
-
-**From inside the script directory** (parent of the package must be on `PYTHONPATH`):
-
-```bash
-cd /path/to/mall-e/scripts
-source get_store_url_and_tags/.venv/bin/activate
-PYTHONPATH=. python -m pytest get_store_url_and_tags/tests/ -v --cov=get_store_url_and_tags --cov-report=term-missing
-```
-
 
 Tests are configured in `pytest.ini` (e.g. `asyncio_mode = auto`, `testpaths = tests`). Run a single file or test with:
 
 ```bash
-PYTHONPATH=scripts python -m pytest scripts/get_store_url_and_tags/tests/test_config.py -v
-PYTHONPATH=scripts python -m pytest scripts/get_store_url_and_tags/tests/test_config.py::test_load_config_explicit_path -v
+uv run python -m pytest get_store_url_and_tags/tests/test_config.py -v
+uv run python -m pytest get_store_url_and_tags/tests/test_config.py::test_load_config_explicit_path -v
 ```

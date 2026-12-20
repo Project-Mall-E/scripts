@@ -6,12 +6,12 @@ Discovers category URLs from clothing store websites and auto-generates
 tags for use by the clothing item scraper. Optionally scrapes product
 listings from those URLs using per-store parsers (scrapers).
 
-Usage (run from repo root so scripts/ is on PYTHONPATH):
-    PYTHONPATH=scripts python -m get_store_url_and_tags
-    PYTHONPATH=scripts python -m get_store_url_and_tags --stores Abercrombie
-    PYTHONPATH=scripts python -m get_store_url_and_tags --disable-fetch-clothing-items  # discovery only
-    PYTHONPATH=scripts python -m get_store_url_and_tags --headless=false
-    PYTHONPATH=scripts python -m get_store_url_and_tags --dump-store-urls --max-urls-per-shop 2  # verify stores
+Usage (after `uv sync`, from the repo root):
+    mall-e-scrape                  # same as: python -m get_store_url_and_tags
+    mall-e-scrape --stores Abercrombie
+    mall-e-scrape --disable-fetch-clothing-items  # discovery only
+    mall-e-scrape --headless=false
+    mall-e-scrape --dump-store-urls --max-urls-per-shop 2  # verify stores
 
 See README.md for full docs: config options, adding stores, scrapers (parsers), and debug options.
 """
@@ -22,13 +22,6 @@ import logging
 import os
 import sys
 from pathlib import Path
-
-# When run as script (python main.py), ensure package parent is on path
-if __name__ == "__main__":
-    _script_dir = Path(__file__).resolve().parent
-    _parent = _script_dir.parent
-    if _parent not in [Path(p).resolve() for p in sys.path]:
-        sys.path.insert(0, str(_parent))
 
 # Load .env into os.environ so STORAGE_BACKEND, SUPABASE_*, etc. work from a .env file
 try:
