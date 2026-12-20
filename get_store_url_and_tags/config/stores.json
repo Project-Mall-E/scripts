@@ -25,6 +25,17 @@
       "sitemap_urls": ["https://www.abercrombie.com/api/ecomm/util/sitemap/category?targetStoreId=10051&targetLangId=-1"]
     },
     {
+      "name": "Hollister",
+      "homepage": "https://www.hollisterco.com/shop/us/",
+      "domain": "hollisterco.com",
+      "discovery_strategy": "sitemap",
+      "max_pages": 5,
+      "extra_exclude_patterns": ["/shop/us/new-\\d+$"],
+      "sitemap_urls": [
+        "https://www.hollisterco.com/api/ecomm/util/sitemap/category?targetStoreId=10251&targetLangId=-1"
+      ]
+    },
+    {
       "name": "AloYoga",
       "homepage": "https://www.aloyoga.com/",
       "domain": "aloyoga.com",

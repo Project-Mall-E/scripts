@@ -96,6 +96,31 @@ def gallery_from_page(soup) -> list[dict]:
 NEXT_BUTTON = "button[aria-label='Go to next page']"
 
 
+async def click_next_page(page, next_button: str) -> bool:
+    """Click the grid's next-page button and wait until the first card changes.
+
+    The click swaps the grid for the next 90 products. Returns False when there is no enabled
+    button, or the grid did not change within 15 seconds. Shared by the stores on this platform.
+    """
+    button = page.locator(next_button).first
+    if await button.count() == 0 or await button.is_disabled():
+        return False
+    first_card = page.locator("[data-intlkic]").first
+    before = await first_card.get_attribute("data-intlkic")
+    await button.scroll_into_view_if_needed()
+    await button.click()
+    try:
+        await page.wait_for_function(
+            "(b) => { const c = document.querySelector('[data-intlkic]');"
+            " return c && c.dataset.intlkic !== b; }",
+            arg=before,
+            timeout=15000,
+        )
+    except PlaywrightTimeoutError:
+        return False
+    return True
+
+
 class AbercrombieScraper(CardScraper):
     STORE_NAME = STORE_NAME
     BASE_URL = "https://www.abercrombie.com"
@@ -165,22 +190,5 @@ class AbercrombieScraper(CardScraper):
 
     async def load_more(self, page, scroll_delay_seconds: float = 0.6) -> bool:
         """Click "Go to next page". Opening the next page's URL directly gets Abercrombie's
-        "Client Challenge" page, so the page is changed from inside the session. The click
-        swaps the grid for the next 90 products; wait until the first card changes."""
-        button = page.locator(NEXT_BUTTON).first
-        if await button.count() == 0 or await button.is_disabled():
-            return False
-        first_card = page.locator("[data-intlkic]").first
-        before = await first_card.get_attribute("data-intlkic")
-        await button.scroll_into_view_if_needed()
-        await button.click()
-        try:
-            await page.wait_for_function(
-                "(b) => { const c = document.querySelector('[data-intlkic]');"
-                " return c && c.dataset.intlkic !== b; }",
-                arg=before,
-                timeout=15000,
-            )
-        except PlaywrightTimeoutError:
-            return False
-        return True
+        "Client Challenge" page, so the page is changed from inside the session."""
+        return await click_next_page(page, NEXT_BUTTON)

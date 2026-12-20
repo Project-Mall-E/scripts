@@ -40,6 +40,15 @@ EXPECTED = {
             "https://us.brandymelville.com/products/avery-top-2",
         ),
     ),
+    "Hollister": (
+        "womens-listing.html",
+        90,
+        (
+            "Eyelash Cardigan",
+            "$49.95 $37.46",
+            "https://www.hollisterco.com/shop/us/p/eyelash-cardigan-64137344?seq=03",
+        ),
+    ),
     "Abercrombie": (
         "handmade-listing.html",
         3,
