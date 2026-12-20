@@ -3,6 +3,8 @@
 import json
 import time
 from dataclasses import asdict
+from datetime import date, datetime
+from decimal import Decimal
 from pathlib import Path
 
 from .fixtures import store_slug
@@ -30,8 +32,22 @@ def dump_discovered_urls(entries: list[StoreLink], debug_dir: Path) -> None:
         timestamp = int(time.time())
         debug_file = debug_dir / f"{store_slug(store_name)}_urls_{timestamp}.json"
         with open(debug_file, "w") as f:
-            json.dump(store_urls, f, indent=2)
+            json.dump(store_urls, f, indent=2, default=json_default)
         logger.info("Dumped %d URLs for %s to %s", len(store_urls), store_name, debug_file)
+
+
+def json_default(value: object) -> str:
+    """json.dumps fallback for values JSON cannot write.
+
+    Decimal becomes a string, not a float: a string keeps the exact amount
+    (24 stays "24", never 24.000000001) and consumers parse it as they need.
+    date and datetime become ISO 8601 strings.
+    """
+    if isinstance(value, Decimal):
+        return str(value)
+    if isinstance(value, (datetime, date)):
+        return value.isoformat()
+    raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
 
 
 def emit_products(
@@ -47,7 +63,7 @@ def emit_products(
         return
 
     if format == "json":
-        print(json.dumps([asdict(p) for p in products], indent=2))
+        print(json.dumps([asdict(p) for p in products], indent=2, default=json_default))
     else:
         print(f"\nFound {len(products)} total products:\n")
         print("-" * 80)

@@ -1,6 +1,7 @@
 """Tests for output."""
 
 import json
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,7 @@ from get_store_url_and_tags.output import (
     dump_discovered_urls,
     emit_discovery_summary,
     emit_products,
+    json_default,
 )
 
 
@@ -78,6 +80,39 @@ def test_emit_products_json_format(capsys: pytest.CaptureFixture) -> None:
     assert data[0]["item_name"] == "Shirt"
     assert data[0]["price"] == "$20"
     assert data[0]["item_image_links"] == ["https://x.com/i.jpg"]
+
+
+def test_emit_products_json_with_every_price_field(capsys: pytest.CaptureFixture) -> None:
+    products = [
+        Product(
+            store="S",
+            item_name="Shirt",
+            item_image_links=[],
+            item_link="https://x.com/p/1",
+            price="$24",
+            tags=[],
+            price_amount=Decimal("24"),
+            original_price_amount=Decimal("30.50"),
+            list_price=Decimal("31.25"),
+            sale_price=Decimal("19.99"),
+            pdp_fetched_at="2026-12-20T10:00:00+00:00",
+        )
+    ]
+    emit_products(products, format="json")
+    data = json.loads(capsys.readouterr().out)
+    assert data[0]["price_amount"] == "24"
+    assert data[0]["original_price_amount"] == "30.50"
+    assert data[0]["list_price"] == "31.25"
+    assert data[0]["sale_price"] == "19.99"
+    assert data[0]["pdp_fetched_at"] == "2026-12-20T10:00:00+00:00"
+
+
+def test_json_default_handles_datetime_and_rejects_unknown() -> None:
+    from datetime import UTC, datetime
+
+    assert json_default(datetime(2026, 12, 20, tzinfo=UTC)) == "2026-12-20T00:00:00+00:00"
+    with pytest.raises(TypeError):
+        json_default(object())
 
 
 def test_emit_discovery_summary_empty(caplog: pytest.LogCaptureFixture) -> None:
