@@ -25,6 +25,15 @@ class StorageProvider(ABC):
         caller then treats every product as new."""
         return {}
 
+    def list_for_enrichment(self, stores: list[str] | None, limit: int | None) -> list[dict]:
+        """Products with their stored enrichment hash: dicts with id, store, item_name,
+        description, color_name, material, item_image_links, tags (names), content_hash."""
+        raise NotImplementedError("list_for_enrichment is not implemented for this backend")
+
+    def save_enrichment(self, row: dict) -> None:
+        """Store one enrichment row (product_id, content_hash, tags, search_terms, model, ...)."""
+        raise NotImplementedError("save_enrichment is not implemented for this backend")
+
     def delete_items_not_updated_since(
         self, cutoff_utc: datetime, store_names: list[str] | None = None
     ) -> int:

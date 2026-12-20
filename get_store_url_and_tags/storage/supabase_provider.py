@@ -71,6 +71,37 @@ class SupabaseStorageProvider(StorageProvider):
                 found[row["item_link"]] = row.get("pdp_fetched_at")
         return found
 
+    def list_for_enrichment(self, stores: list[str] | None, limit: int | None) -> list[dict]:
+        self._ensure_client()
+        q = (
+            self._client.from_("products_with_tags")
+            .select("id,store,item_name,description,color_name,material,item_image_links,tags")
+            .order("id")
+        )
+        if stores:
+            q = q.in_("store", stores)
+        if limit:
+            q = q.limit(limit)
+        rows = [dict(r) for r in (q.execute().data or [])]
+        hashes: dict[int, str] = {}
+        for start in range(0, len(rows), PDP_LOOKUP_CHUNK):
+            ids = [r["id"] for r in rows[start : start + PDP_LOOKUP_CHUNK]]
+            resp = (
+                self._client.from_("product_enrichment")
+                .select("product_id,content_hash")
+                .in_("product_id", ids)
+                .execute()
+            )
+            hashes.update({r["product_id"]: r["content_hash"] for r in resp.data or []})
+        for r in rows:
+            r["content_hash"] = hashes.get(r["id"])
+            r["tags"] = [t["name"] for t in r.get("tags") or []]
+        return rows
+
+    def save_enrichment(self, row: dict) -> None:
+        self._ensure_client()
+        self._client.from_("product_enrichment").upsert(row, on_conflict="product_id").execute()
+
     def delete_items_not_updated_since(
         self, cutoff_utc: datetime, store_names: list[str] | None = None
     ) -> int:

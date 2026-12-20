@@ -74,6 +74,22 @@ mall-e-scrape --stores AmericanEagle --gallery --store-in-database
 
 A store with a `gallery` block in `config/stores.json` (American Eagle, on Scene7) gets its product photos from the image server, without loading the product page. For each product the stage takes the SKU from the last part of the product URL and asks `<host>/is/image/<company>/<sku>_<view>?req=exists,json` for every view in the block's `views` list. Views that answer `"catalogRecord.exists":"1"` are saved to `product_images`, in the order of the list, at `wid=<width>` (default 1200), with the view name. Add a view by editing the list; no code change. Checks use the image-server pacing (`image_delay_min_seconds`, `image_delay_max_seconds`) and the block backoff of the crawl guard. A product checked within `refresh_days` (default 7) is skipped. If one view gets no usable answer, the product keeps its earlier photos and is tried again on the next run. The stage runs after `--enrich-pdp`, so its photos replace the single page image. Apply `supabase/migrations/20261220090000_gallery_images_without_page.sql` first: before it, `product_images` was only written after a product page read.
 
+### LLM tags with a local model (`enrich`)
+
+```bash
+python -m get_store_url_and_tags enrich --stores Abercrombie --limit 50
+```
+
+Needs Ollama running on this machine (default `http://localhost:11434`, model `qwen3.5:9b`; pass
+`--model` or `--ollama-url` to change). It tags each product that has no LLM tags, or whose name,
+description or image URLs changed (content hash), and writes `product_enrichment` (apply
+`supabase/migrations/20261220100000_product_enrichment.sql` first). The model sees the text and the
+first photo and answers JSON; values outside the word lists in `enrichment/vocab.py` are dropped.
+Store colour, material and gender win over the model. Thinking is off (about 3 s a product); a
+product whose output fails validation is tried once more with thinking on. `search_terms` are for
+search only, never filters. Each row stores `enrichment_model`, `enrichment_version`, `enriched_at`.
+Exit code 2 means some products failed.
+
 ### Verify stores with debug options
 
 ```bash

@@ -264,9 +264,64 @@ async def check_store_main(argv: list[str]) -> int:
     return 0 if result.ok else EXIT_STORE_FAILED
 
 
+def parse_enrich_args(argv: list[str]) -> argparse.Namespace:
+    """Arguments of the enrich command: python -m get_store_url_and_tags enrich."""
+    parser = argparse.ArgumentParser(
+        prog="get_store_url_and_tags enrich",
+        description=(
+            "Tag products with a local Ollama model: category, colour, pattern, material, fit, "
+            "sleeve, neckline, occasion, season. Tags products with no LLM tags or whose name, "
+            "description or image URLs changed."
+        ),
+    )
+    parser.add_argument("--stores", default=None, help="Comma-separated store names (default: all)")
+    parser.add_argument("--limit", type=_positive_int, default=None, help="Tag at most N products")
+    parser.add_argument("--model", default=None, help="Ollama model (default: qwen3.5:9b)")
+    parser.add_argument("--ollama-url", default=None, help="Ollama URL (default: localhost:11434)")
+    parser.add_argument("--force", action="store_true", help="Tag again even when the hash matches")
+    parser.add_argument("--verbose", "-v", action="store_true")
+    parser.add_argument("--log-dir", default=None)
+    return parser.parse_args(argv)
+
+
+async def enrich_main(argv: list[str]) -> int:
+    """Entry for enrich. Exit 0 when nothing failed, 2 when some products failed, 1 on error."""
+    from get_store_url_and_tags.app import _get_storage_provider
+    from get_store_url_and_tags.enrichment.ollama_client import (
+        DEFAULT_MODEL,
+        DEFAULT_URL,
+        OllamaClient,
+    )
+    from get_store_url_and_tags.enrichment.runner import enrich
+
+    args = parse_enrich_args(argv)
+    setup_logging(level=logging.DEBUG if args.verbose else logging.INFO, log_dir=args.log_dir)
+    client = OllamaClient(
+        model=args.model or DEFAULT_MODEL, base_url=args.ollama_url or DEFAULT_URL
+    )
+    if not client.is_up():
+        print(
+            f"enrich: Ollama is not answering at {client.base_url} for {client.model}",
+            file=sys.stderr,
+        )
+        return 1
+    stores = [s.strip() for s in args.stores.split(",")] if args.stores else None
+    try:
+        result = await asyncio.to_thread(
+            enrich, _get_storage_provider(), client, stores, args.limit, args.force
+        )
+    except (ValueError, NotImplementedError) as e:
+        print(f"enrich: {e}", file=sys.stderr)
+        return 1
+    print(f"enrich: tagged {result.tagged}, skipped {result.skipped}, failed {result.failed}")
+    return 2 if result.failed else 0
+
+
 async def main() -> int:
     if len(sys.argv) > 1 and sys.argv[1] == "check-store":
         return await check_store_main(sys.argv[2:])
+    if len(sys.argv) > 1 and sys.argv[1] == "enrich":
+        return await enrich_main(sys.argv[2:])
     args = parse_args()
 
     log_level = logging.DEBUG if args.verbose else logging.INFO
