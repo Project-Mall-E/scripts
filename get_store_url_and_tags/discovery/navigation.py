@@ -4,6 +4,7 @@ from playwright.async_api import Page
 
 from ..filters.url_classifier import URLClassifier
 from ..utils.browser import BrowserPool
+from ..utils.crawl_guard import empty_result_reason
 from ..utils.logger import get_logger
 from ..utils.urls import abs_url, normalize_url
 from .base import DiscoveredURL, DiscoveryStrategy, StoreDefinition
@@ -115,6 +116,20 @@ class NavigationDiscovery(DiscoveryStrategy):
         except Exception:
             return None
 
+    async def _log_empty_reason(self, page: Page, response, store: StoreDefinition, count: int):
+        """Log why the homepage gave no category URLs: HTTP status, title and bot-check markers."""
+        status = getattr(response, "status", None)
+        title = await self._get_page_title(page)
+        try:
+            body = await page.content()
+        except Exception:
+            body = None
+        logger.warning(
+            "[%s] Navigation found no category URLs: %s",
+            store.name,
+            empty_result_reason(status, title, body, count),
+        )
+
     async def discover(self, store: StoreDefinition, **kwargs) -> list[DiscoveredURL]:
         """
         Discover category URLs from navigation menus.
@@ -129,7 +144,9 @@ class NavigationDiscovery(DiscoveryStrategy):
 
         async with self.pool.page() as page:
             try:
-                await page.goto(store.homepage, wait_until="domcontentloaded", timeout=self.timeout)
+                response = await page.goto(
+                    store.homepage, wait_until="domcontentloaded", timeout=self.timeout
+                )
 
                 await asyncio.sleep(self.wait_for_nav)
 
@@ -138,6 +155,8 @@ class NavigationDiscovery(DiscoveryStrategy):
 
                 links = await self._extract_nav_links(page, store)
                 logger.info("[%s] Extracted %s navigation links", store.name, len(links))
+                if not links:
+                    await self._log_empty_reason(page, response, store, len(links))
 
                 classifier = URLClassifier(
                     extra_category_patterns=store.extra_category_patterns,
@@ -170,6 +189,8 @@ class NavigationDiscovery(DiscoveryStrategy):
                     store.name,
                     len(discovered),
                 )
+                if links and not discovered:
+                    await self._log_empty_reason(page, response, store, len(links))
                 return discovered
 
             except Exception as e:

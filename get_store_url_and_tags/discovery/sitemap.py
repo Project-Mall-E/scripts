@@ -6,6 +6,7 @@ from urllib.parse import urlparse
 import aiohttp
 
 from ..filters.url_classifier import URLClassifier
+from ..utils.crawl_guard import BLOCK_STATUSES, block_reason
 from ..utils.logger import get_logger
 from ..utils.retry import retry_with_backoff
 from .base import DiscoveredURL, DiscoveryStrategy, StoreDefinition
@@ -31,6 +32,7 @@ class SitemapDiscovery(DiscoveryStrategy):
         self.max_sitemaps = max_sitemaps
         self.classifier = classifier or URLClassifier()
         self._session: aiohttp.ClientSession | None = None
+        self._fail_notes: list[str] = []
 
     async def _get_session(self) -> aiohttp.ClientSession:
         if self._session is None or self._session.closed:
@@ -52,6 +54,9 @@ class SitemapDiscovery(DiscoveryStrategy):
             if response.status == 200:
                 return await response.text()
             logger.debug("Sitemap not found at %s (status %s)", url, response.status)
+            body = await response.text() if response.status in BLOCK_STATUSES else None
+            reason = block_reason(response.status, None, body) or f"HTTP {response.status}"
+            self._fail_notes.append(f"{url}: {reason}")
             return None
 
     async def _fetch_sitemap(self, url: str) -> str | None:
@@ -137,6 +142,7 @@ class SitemapDiscovery(DiscoveryStrategy):
         ]
 
         all_page_urls = []
+        self._fail_notes = []
 
         for sitemap_url in sitemap_urls_to_try:
             content = await self._fetch_sitemap(sitemap_url)
@@ -163,7 +169,8 @@ class SitemapDiscovery(DiscoveryStrategy):
             break
 
         if not all_page_urls:
-            logger.info("[%s] No URLs found in sitemaps", store.name)
+            detail = "; ".join(self._fail_notes) or "sitemap found but it lists no URLs"
+            logger.info("[%s] No URLs found in sitemaps (%s)", store.name, detail)
             return []
 
         all_page_urls = [u for u in all_page_urls if store.is_own_site(u)]

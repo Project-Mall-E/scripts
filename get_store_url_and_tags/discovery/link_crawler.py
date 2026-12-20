@@ -6,6 +6,7 @@ from playwright.async_api import Page
 from ..filters.robots_checker import RobotsChecker
 from ..filters.url_classifier import URLClassifier
 from ..utils.browser import BrowserPool
+from ..utils.crawl_guard import empty_result_reason
 from ..utils.logger import get_logger
 from ..utils.rate_limiter import RateLimiter
 from ..utils.urls import abs_url, normalize_url
@@ -136,6 +137,7 @@ class LinkCrawlerDiscovery(DiscoveryStrategy):
         )
 
         pages_crawled = 0
+        first_page_reason: str | None = None
 
         async with self.pool.page() as page:
             while queue and pages_crawled < self.max_pages:
@@ -149,7 +151,9 @@ class LinkCrawlerDiscovery(DiscoveryStrategy):
                 try:
                     logger.debug("[%s] Crawling (depth=%s): %s", store.name, depth, url)
 
-                    await page.goto(url, wait_until="domcontentloaded", timeout=self.timeout)
+                    response = await page.goto(
+                        url, wait_until="domcontentloaded", timeout=self.timeout
+                    )
 
                     await asyncio.sleep(self.post_goto_seconds)
 
@@ -170,9 +174,18 @@ class LinkCrawlerDiscovery(DiscoveryStrategy):
                             )
                         )
 
-                    if depth < self.max_depth:
-                        links = await self._extract_links(page, store)
+                    links = await self._extract_links(page, store) if depth < self.max_depth else []
 
+                    if pages_crawled == 1 and not links:
+                        try:
+                            body = await page.content()
+                        except Exception:
+                            body = None
+                        first_page_reason = empty_result_reason(
+                            getattr(response, "status", None), metadata["title"], body, 0
+                        )
+
+                    if depth < self.max_depth:
                         for link in links:
                             normalized = normalize_url(link["url"])
                             if normalized not in visited:
@@ -189,4 +202,10 @@ class LinkCrawlerDiscovery(DiscoveryStrategy):
                 pages_crawled,
                 len(discovered),
             )
+            if not discovered:
+                logger.warning(
+                    "[%s] Link crawler found no category URLs: %s",
+                    store.name,
+                    first_page_reason or "no page could be crawled (robots.txt or load errors)",
+                )
             return discovered

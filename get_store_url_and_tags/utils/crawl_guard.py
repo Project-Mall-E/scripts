@@ -39,10 +39,25 @@ class StoreStopped(Exception):
         self.reason = reason
 
 
-def block_reason(status: int | None, title: str | None) -> str | None:
-    """Why a response looks like a block (HTTP 403/429 or a bot-check title), else None."""
+# Lower-case text in a page body that means a bot-check service answered, whatever the title says.
+CHALLENGE_BODY_MARKERS = (
+    "captcha-delivery.com",
+    "datadome",
+    "_incapsula_resource",
+    "px-captcha",
+    "cf-chl-",
+)
+
+
+def block_reason(status: int | None, title: str | None, body: str | None = None) -> str | None:
+    """Why a response looks like a block (HTTP 403/429, bot-check title or body), else None."""
+    lowered_body = (body or "").lower()
+    body_marker = next((m for m in CHALLENGE_BODY_MARKERS if m in lowered_body), None)
     if isinstance(status, int) and status in BLOCK_STATUSES:
-        return f"HTTP {status}"
+        suffix = f", bot check marker {body_marker!r} in page" if body_marker else ""
+        return f"HTTP {status}{suffix}"
+    if body_marker:
+        return f"bot check page (marker {body_marker!r} in page, title {title!r})"
     lowered = (title or "").strip().lower()
     for marker in CHALLENGE_TITLE_MARKERS:
         if marker in lowered:
@@ -210,3 +225,15 @@ class CrawlGuard:
 
 def domain_of(url: str) -> str:
     return (urlparse(url).hostname or "").removeprefix("www.")
+
+
+def empty_result_reason(
+    status: int | None, title: str | None, body: str | None, link_count: int
+) -> str:
+    """One-line reason a page gave no category URLs: a block, no links, or links that were not categories."""
+    blocked = block_reason(status, title, body)
+    if blocked:
+        return f"blocked: {blocked}, title {title!r}"
+    if link_count == 0:
+        return f"page has no links (HTTP {status}, title {title!r})"
+    return f"page has {link_count} links but none look like categories (HTTP {status}, title {title!r})"

@@ -95,7 +95,8 @@
       "name": "Anthropologie",
       "homepage": "https://www.anthropologie.com/",
       "domain": "anthropologie.com",
-      "discovery_strategy": "auto"
+      "discovery_strategy": "auto",
+      "disabled_reason": "DataDome bot check: homepage and robots.txt answer HTTP 403 with a captcha-delivery.com challenge (checked 2026-12-20). Do not bypass; re-enable only with the store's permission."
     },
     {
       "name": "Reformation",
