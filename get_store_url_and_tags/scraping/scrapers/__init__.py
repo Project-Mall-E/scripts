@@ -1,28 +1,20 @@
 """
-Per-store product parsers (scrapers). Each store has its own module;
-this package registers them and exposes get_scraper_for_store().
+Per-store product parsers (scrapers). Importing this package imports every store module;
+each scraper class registers itself under its STORE_NAME (see BaseScraper.__init_subclass__).
 
-How to add a new parser (see README §3):
-  1. Dump sample HTML: run with --dump-item-html --max-urls-per-shop 1 --stores StoreName.
-  2. Create scrapers/<store_slug>.py with STORE_NAME (must match config stores.json "name")
-     and a BaseScraper subclass implementing parse_html(soup, tags) -> List[Product].
-  3. Import the module and add STORE_NAME -> ScraperClass to _REGISTRY below.
+How to add a new parser: see README section 3. In short, add scrapers/<store_slug>.py with a
+CardScraper subclass (selectors only), then import the module below.
 """
 
-from ..base import BaseScraper
+from ..base import SCRAPER_REGISTRY, BaseScraper
 
-# Import each store scraper and register by STORE_NAME
-from . import abercrombie, american_eagle
-
-_REGISTRY: dict[str, type[BaseScraper]] = {
-    abercrombie.STORE_NAME: abercrombie.AbercrombieScraper,
-    american_eagle.STORE_NAME: american_eagle.AmericanEagleScraper,
-}
+# Each import registers the store's scraper class.
+from . import abercrombie, american_eagle  # noqa: F401
 
 
 def get_scraper_for_store(store_name: str) -> BaseScraper | None:
     """Return a scraper instance for the given store name, or None if none is implemented."""
-    scraper_class = _REGISTRY.get(store_name)
+    scraper_class = SCRAPER_REGISTRY.get(store_name)
     if scraper_class is None:
         return None
     return scraper_class()
@@ -30,4 +22,4 @@ def get_scraper_for_store(store_name: str) -> BaseScraper | None:
 
 def get_registered_store_names() -> list[str]:
     """Return list of store names that have a scraper (for debugging or docs)."""
-    return list(_REGISTRY.keys())
+    return list(SCRAPER_REGISTRY.keys())

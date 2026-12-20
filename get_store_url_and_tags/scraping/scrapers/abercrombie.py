@@ -1,11 +1,8 @@
 """Abercrombie product listing scraper."""
 
-from bs4 import BeautifulSoup
-
-from ..base import BaseScraper
 from ..card_descriptions import collect_item_descriptions_from_card
-from ..parsing import class_contains, collect_image_urls, first_match, parse_price
-from ..product import Product
+from ..card_scraper import CardScraper
+from ..parsing import class_contains
 
 STORE_NAME = "Abercrombie"
 
@@ -59,121 +56,67 @@ def _product_name_only(raw: str) -> str:
     return first_line.strip()
 
 
-class AbercrombieScraper(BaseScraper):
-    def __init__(self):
-        super().__init__(STORE_NAME)
-        self.base_url = "https://www.abercrombie.com"
+class AbercrombieScraper(CardScraper):
+    STORE_NAME = STORE_NAME
+    BASE_URL = "https://www.abercrombie.com"
 
-    def content_ready_selector(self) -> str | None:
-        """Catalog is JS-rendered; wait for product cards to appear (testid or class)."""
-        return '[data-testid="catalog-product-card"], li[class*="productCard-module__productCard"]'
+    # Catalog is JS-rendered. Prefer stable data-testid; fall back to prefixed module classes.
+    card_selectors = [
+        '[data-testid="catalog-product-card"]',
+        'li[class*="productCard-module__productCard"]',
+    ]
+    ready_selector = ", ".join(card_selectors)
+    name_selectors = ['[data-testid="catalog-product-card-name"]', "h2", '[class*="product-name"]']
+    price_selectors = ['[data-testid="product-price"]']
+    link_selectors = ['a[class*="link" i]', "a"]
+    image_attrs = ("src",)
+    image_keep = _is_usable_abercrombie_cdn_image
 
-    def parse_html(self, soup: BeautifulSoup, tags: list[str]) -> list[Product]:
-        products = []
-        # Prefer stable data-testid; fall back to li with productCard class (handles prefixed classes)
-        cards = soup.find_all(attrs={"data-testid": "catalog-product-card"})
-        if not cards:
-            cards = soup.find_all(
-                "li", class_=lambda c: class_contains(c, "productCard-module__productCard")
-            )
-
-        for card in cards:
+    def extract_name(self, card):
+        name = super().extract_name(card)
+        # Reject accessibility/screen-reader placeholder text from any source
+        if name and "Activating this element" in name:
             name = None
-            # Prefer data-testid (stable); then h2; then class product-name
-            name_el = first_match(
-                card, ['[data-testid="catalog-product-card-name"]', "h2"]
-            ) or card.find(class_=lambda c: class_contains(c, "product-name"))
-            if name_el:
-                name = name_el.get_text(strip=True)
-            # Reject accessibility/screen-reader placeholder text from any source
-            if name and "Activating this element" in name:
-                name = None
-            if not name:
-                el = card.find(
-                    lambda tag: tag.has_attr("data-cmp") and tag.get("data-cmp") == "productName"
-                )
-                if el:
-                    name = _product_name_only(el.get_text())
-            # Fallback: use the product link's text (one get_text instead of iterating all <a>).
-            if not name:
-                _link = card.find(
-                    "a", class_=lambda c: class_contains(c, "link", case_sensitive=False)
-                ) or card.find("a")
-                if _link:
-                    _raw = _product_name_only(_link.get_text())
-                    if _raw and len(_raw) > 3:
-                        name = _raw
-            if not name:
-                name = None
-            if name:
-                name = name.replace("New!", "")
+        if not name:
+            el = card.find(lambda tag: tag.get("data-cmp") == "productName")
+            if el:
+                name = _product_name_only(el.get_text())
+        # Fallback: the product link's text.
+        if not name:
+            link = card.select_one('a[class*="link" i]') or card.find("a")
+            if link:
+                raw = _product_name_only(link.get_text())
+                if raw and len(raw) > 3:
+                    name = raw
+        return name.replace("New!", "") if name else None
 
-            price_elem = first_match(card, ['[data-testid="product-price"]'])
-            if not price_elem:
-                price_elem = card.find(
-                    "span",
-                    class_=lambda c: (
-                        class_contains(c, "price", case_sensitive=False)
-                        and not class_contains(c, "original")
-                        and not class_contains(c, "discount")
-                    ),
-                )
-            if not price_elem:
-                price_elem = card.find(
-                    lambda tag: (
-                        tag.has_attr("data-cmp") and "price" in (tag.get("data-cmp") or "").lower()
-                    )
-                )
+    def extract_price(self, card):
+        price = super().extract_price(card)
+        if not price:
+            elem = card.find(
+                "span",
+                class_=lambda c: (
+                    class_contains(c, "price", case_sensitive=False)
+                    and not class_contains(c, "original")
+                    and not class_contains(c, "discount")
+                ),
+            ) or card.find(lambda tag: "price" in (tag.get("data-cmp") or "").lower())
+            price = elem.text.strip() if elem else None
+        if price and "$" in price and len(price) > 3:
+            parts = price.split("$")
+            if len(parts) > 2 and parts[1] == parts[2]:
+                price = f"${parts[1]}"
+        return price
 
-            link_elem = card.find(
-                "a", class_=lambda c: class_contains(c, "link", case_sensitive=False)
-            )
-            if not link_elem:
-                link_elem = card.find("a")
+    def extract_images(self, card):
+        images = super().extract_images(card)
+        # Some pages render only a 1x1 placeholder in <img src>; rebuild the URL from the id.
+        if not images:
+            intlkic = card.get("data-intlkic")
+            fallback = _image_url_from_intlkic(intlkic) if intlkic else None
+            if fallback:
+                images = [fallback]
+        return images
 
-            price = price_elem.text.strip() if price_elem else None
-            if price and "$" in price and len(price) > 3:
-                parts = price.split("$")
-                if len(parts) > 2 and parts[1] == parts[2]:
-                    price = f"${parts[1]}"
-
-            link = link_elem["href"] if link_elem and link_elem.has_attr("href") else None
-            # Placeholder data: URIs are dropped; store rules (swatches, thumbnails) via `keep`.
-            item_image_links = collect_image_urls(
-                card,
-                self.base_url,
-                attrs=("src",),
-                keep=_is_usable_abercrombie_cdn_image,
-            )
-
-            # Some pages render only a 1x1 placeholder in <img src="..."> and
-            # rely on JS to resolve real imagery. In that case, use the card's
-            # data-intlkic to reconstruct a deterministic image URL.
-            if not item_image_links:
-                intlkic = card.get("data-intlkic")
-                if intlkic:
-                    fallback = _image_url_from_intlkic(intlkic)
-                    if fallback:
-                        item_image_links = [fallback]
-
-            if link and link.startswith("/"):
-                link = self.base_url + link
-
-            if name:
-                parsed = parse_price(price)
-                item_descriptions = collect_item_descriptions_from_card(card, name)
-                products.append(
-                    Product(
-                        store=self.store_name,
-                        item_name=name,
-                        item_image_links=item_image_links,
-                        item_link=link,
-                        price=price,
-                        price_amount=parsed.current,
-                        original_price_amount=parsed.original,
-                        currency=parsed.currency,
-                        tags=tags,
-                        item_descriptions=item_descriptions,
-                    )
-                )
-        return products
+    def extract_descriptions(self, card, name):
+        return collect_item_descriptions_from_card(card, name)

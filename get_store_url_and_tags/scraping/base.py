@@ -26,14 +26,40 @@ def is_complete(product: Product) -> str | None:
     return None
 
 
-class BaseScraper:
-    """Base class for per-store product listing parsers. Subclasses must implement parse_html()."""
+SCRAPER_REGISTRY: dict[str, type["BaseScraper"]] = {}
 
+
+class BaseScraper:
+    """Base class for per-store product listing parsers.
+
+    A subclass that sets `STORE_NAME` in its own body registers itself under that name (the
+    name must match "name" in config/stores.json). Pass `register=False` in the class line
+    to skip this, for example in tests. Subclasses implement parse_html(), or use CardScraper.
+    """
+
+    STORE_NAME: str | None = None
+    BASE_URL: str = ""
     cards_dropped = 0  # incomplete cards dropped by this instance (read by the run summary)
 
-    def __init__(self, store_name: str):
-        self.store_name = store_name
-        self.base_url = ""  # e.g. https://www.ae.com for resolving relative links
+    def __init_subclass__(cls, register: bool = True, **kwargs):
+        super().__init_subclass__(**kwargs)
+        name = cls.__dict__.get("STORE_NAME")
+        if not register or not name:
+            return
+        existing = SCRAPER_REGISTRY.get(name)
+        if existing is not None and (existing.__module__, existing.__qualname__) != (
+            cls.__module__,
+            cls.__qualname__,
+        ):
+            raise ValueError(f"Store {name!r} is already registered by {existing.__qualname__}")
+        SCRAPER_REGISTRY[name] = cls
+
+    def __init__(self, store_name: str | None = None):
+        resolved = store_name or self.STORE_NAME
+        if not resolved:
+            raise ValueError(f"{type(self).__name__} needs a store name or STORE_NAME")
+        self.store_name = resolved
+        self.base_url = self.BASE_URL  # e.g. https://www.ae.com for resolving relative links
 
     def content_ready_selector(self) -> str | None:
         """Optional: CSS selector to wait for before capturing HTML. Override in subclasses if content is JS-rendered."""

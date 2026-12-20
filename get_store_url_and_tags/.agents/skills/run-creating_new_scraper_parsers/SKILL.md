@@ -22,7 +22,7 @@ After activation, use `python main.py` (or `python -m get_store_url_and_tags` wh
 ### Scraper layout (examples)
 - `scraping/scrapers/american_eagle.py` → American Eagle
 - `scraping/scrapers/abercrombie.py` → Abercrombie
-- New store → add `scraping/scrapers/<store_slug>.py` and register it in `scraping/scrapers/__init__.py`
+- New store → add `scraping/scrapers/<store_slug>.py` (a `CardScraper` subclass) and import it in `scraping/scrapers/__init__.py`
 
 The main entry point supports dumping raw HTML with `--dump-item-html` so you can inspect the DOM offline while building a parser.
 
@@ -57,79 +57,46 @@ Note the selectors for:
 
 ## Step 3: Implement the scraper
 
-1. Define `STORE_NAME` (must match the store name in config, e.g. `"Loft"`).
-2. Subclass `BaseScraper`, call `super().__init__(STORE_NAME)` and set `self.base_url`.
-3. Implement `parse_html(self, soup, tags)` to find product cards and return a list of `Product` instances.
+1. Create `scraping/scrapers/<store_slug>.py` with a `CardScraper` subclass (`scraping/card_scraper.py`).
+2. Set `STORE_NAME` (must match the store name in config, e.g. `"Loft"`), `BASE_URL` and the selectors from Step 2. Selector lists are tried in order; the first match wins.
+3. Override a hook only when selectors are not enough.
 
 Example `scraping/scrapers/loft.py`:
 
 ```python
 """Loft product listing scraper."""
 
-from typing import List
-from bs4 import BeautifulSoup
-
-from ..base import BaseScraper
-from ..product import Product
+from ..card_scraper import CardScraper
 
 STORE_NAME = "Loft"
 
 
-class LoftScraper(BaseScraper):
-    def __init__(self):
-        super().__init__(STORE_NAME)
-        self.base_url = "https://www.loft.com"
+class LoftScraper(CardScraper):
+    STORE_NAME = STORE_NAME  # must match "name" in config/stores.json; registers the scraper
+    BASE_URL = "https://www.loft.com"
 
-    def parse_html(self, soup: BeautifulSoup, tags: list[str]) -> List[Product]:
-        products = []
-        cards = soup.find_all("div", class_="product-card-class")  # use real selectors
+    card_selectors = ['div[data-testid="product-tile"]', "div.product-tile"]
+    name_selectors = ['[data-testid="tile-name"]', "h3"]
+    price_selectors = ['[data-testid="tile-price"]', 'span[class*="price" i]']
+    link_selectors = ["a[href]"]
+    image_attrs = ("src", "data-src")
+    image_keep = staticmethod(lambda url: "swatch" not in url)  # optional store rule
+    title_noise_words = frozenset({"loft"})  # optional
+    ready_selector = 'div[data-testid="product-tile"]'  # optional: JS-rendered grid
 
-        for card in cards:
-            name = ...  # extract from card
-            price = ...
-            link = ...
-            image_urls = [...]  # collect from card.find_all("img"), normalize, dedupe
-            item_descriptions = [
-                ...
-            ]  # unique words: collect_item_descriptions_from_card(card, name)
-            if link and link.startswith("/"):
-                link = self.base_url + link
-            products.append(
-                Product(
-                    store=self.store_name,
-                    item_name=name,
-                    item_image_links=image_urls,
-                    item_link=link,
-                    price=price,
-                    tags=tags,
-                    item_descriptions=item_descriptions,
-                )
-            )
-        return products
+    # Optional: one hook per field when selectors are not enough.
+    def extract_name(self, card):
+        name = super().extract_name(card)
+        return name.replace("New!", "").strip() if name else None
 ```
+
+Hooks: `find_cards(soup)`, `extract_name`, `extract_price`, `extract_link`, `extract_images`, `extract_descriptions(card, name)`. A card with no name is skipped; cards with no price or link are dropped by `BaseScraper.scrape` (the completeness rule). Stores that need fully custom parsing subclass `BaseScraper` and implement `parse_html` instead.
 
 ---
 
 ## Step 4: Register the scraper
 
-In `scraping/scrapers/__init__.py`:
-
-1. Import the new module.
-2. Add an entry to `_REGISTRY` mapping `STORE_NAME` to the scraper class.
-
-Example:
-
-```python
-from . import abercrombie
-from . import american_eagle
-from . import loft  # add this
-
-_REGISTRY: dict[str, type[BaseScraper]] = {
-    abercrombie.STORE_NAME: abercrombie.AbercrombieScraper,
-    american_eagle.STORE_NAME: american_eagle.AmericanEagleScraper,
-    loft.STORE_NAME: loft.LoftScraper,  # add this
-}
-```
+Import the module in `scraping/scrapers/__init__.py`: `from . import loft`. The class registers itself through `__init_subclass__` using its `STORE_NAME`; there is no registry dict to edit. Registering the same name twice raises `ValueError`. Pass `register=False` in the class line (for example in tests) to skip registration.
 
 `get_scraper_for_store(store_name)` will then return an instance for that store; no change needed elsewhere.
 

@@ -180,7 +180,7 @@ Logs and the summary go to stderr; stdout holds only the product output. Exit co
 
 ## 3. Scrapers (product parsers)
 
-Product listing pages are parsed by **per-store scrapers** in `scraping/scrapers/`. Each store that supports product scraping has a module that subclasses `BaseScraper` and implements `parse_html(soup, tags)`.
+Product listing pages are parsed by **per-store scrapers** in `scraping/scrapers/`. Each store that supports product scraping has a module with a `CardScraper` subclass (selectors only). Stores that need fully custom parsing subclass `BaseScraper` and implement `parse_html(soup, tags)`.
 
 ### How to add a new parser
 
@@ -190,19 +190,40 @@ Product listing pages are parsed by **per-store scrapers** in `scraping/scrapers
    ```
    Inspect `debug/<safe_url>-dump.html` to find selectors for product cards, name, price, link, image.
 
-2. **Create** `scraping/scrapers/<store_slug>.py` (e.g. `loft.py`):
-   - Define `STORE_NAME = "Loft"` (must match the `name` in `config/stores.json`).
-   - Subclass `BaseScraper`, call `super().__init__(STORE_NAME)` and set `self.base_url`.
-   - Implement `parse_html(self, soup: BeautifulSoup, tags: list[str]) -> List[Product]`:
-     - Find product cards (e.g. by class or `data-*`).
-     - For each card, extract name, price, link, image URLs, and optional facet text; tokenize into **unique lowercase words** in `item_descriptions` (`list[str]`, possibly empty).
-     - Return `List[Product]` with `store`, `item_name`, `item_image_links` (`list[str]`, possibly empty), `item_link`, `price`, `tags`, `item_descriptions` (`list[str]` of unique words, possibly empty; defaults to `[]`).
+2. **Create** `scraping/scrapers/<store_slug>.py` with a `CardScraper` subclass (`scraping/card_scraper.py`). Set `STORE_NAME` (it must match the `name` in `config/stores.json`), `BASE_URL` and the selectors. Selector lists are tried in order; the first match wins. Full example:
 
-3. **Register** the scraper in `scraping/scrapers/__init__.py`:
-   - `from . import <store_slug>`
-   - Add `<store_slug>.STORE_NAME: <store_slug>.<ClassName>` to `_REGISTRY`.
+```python
+"""Loft product listing scraper."""
 
-Stores in config but not in `_REGISTRY` will be discovered (URLs + tags) but their category pages will be skipped during scraping with a warning.
+from ..card_scraper import CardScraper
+
+STORE_NAME = "Loft"
+
+
+class LoftScraper(CardScraper):
+    STORE_NAME = STORE_NAME  # must match "name" in config/stores.json; registers the scraper
+    BASE_URL = "https://www.loft.com"
+
+    card_selectors = ['div[data-testid="product-tile"]', "div.product-tile"]
+    name_selectors = ['[data-testid="tile-name"]', "h3"]
+    price_selectors = ['[data-testid="tile-price"]', 'span[class*="price" i]']
+    link_selectors = ["a[href]"]
+    image_attrs = ("src", "data-src")
+    image_keep = staticmethod(lambda url: "swatch" not in url)  # optional store rule
+    title_noise_words = frozenset({"loft"})  # optional
+    ready_selector = 'div[data-testid="product-tile"]'  # optional: JS-rendered grid
+
+    # Optional: one hook per field when selectors are not enough.
+    def extract_name(self, card):
+        name = super().extract_name(card)
+        return name.replace("New!", "").strip() if name else None
+```
+
+Hooks: `find_cards(soup)`, `extract_name`, `extract_price`, `extract_link`, `extract_images`, `extract_descriptions(card, name)`. A card with no name is skipped; cards with no price or link are dropped by `BaseScraper.scrape` (the completeness rule). Stores that need fully custom parsing subclass `BaseScraper` and implement `parse_html` instead.
+
+3. **Import the module** in `scraping/scrapers/__init__.py` (`from . import loft`). The class registers itself under its `STORE_NAME`; there is no registry to edit.
+
+Stores in config without a scraper are still discovered (URLs + tags), but their category pages are skipped during scraping with a warning.
 
 ---
 
