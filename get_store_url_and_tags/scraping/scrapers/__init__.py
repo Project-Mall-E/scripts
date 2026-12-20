@@ -9,7 +9,7 @@ CardScraper subclass (selectors only), then import the module below.
 from ..base import SCRAPER_REGISTRY, BaseScraper
 
 # Each import registers the store's scraper class.
-from . import abercrombie, american_eagle  # noqa: F401
+from . import abercrombie, alo_yoga, american_eagle  # noqa: F401
 
 
 def get_scraper_for_store(store_name: str) -> BaseScraper | None:

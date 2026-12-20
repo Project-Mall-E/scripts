@@ -52,7 +52,7 @@ def _types(node: dict) -> list[str]:
 
 
 def _walk(node: Any, found: list[dict]) -> None:
-    """Collect Product nodes from a JSON-LD value: lists, @graph, ItemList and ListItem."""
+    """Collect Product nodes from a JSON-LD value: lists, @graph, mainEntity, ItemList and ListItem."""
     if isinstance(node, list):
         for item in node:
             _walk(item, found)
@@ -65,6 +65,8 @@ def _walk(node: Any, found: list[dict]) -> None:
         return
     if "@graph" in node:
         _walk(node["@graph"], found)
+    if "mainEntity" in node:  # CollectionPage / WebPage wrapping an ItemList
+        _walk(node["mainEntity"], found)
     if "ItemList" in types or "itemListElement" in node:
         _walk(node.get("itemListElement"), found)
     if "ListItem" in types:

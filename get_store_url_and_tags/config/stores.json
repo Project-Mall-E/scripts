@@ -25,6 +25,14 @@
       "sitemap_urls": ["https://www.abercrombie.com/api/ecomm/util/sitemap/category?targetStoreId=10051&targetLangId=-1"]
     },
     {
+      "name": "AloYoga",
+      "homepage": "https://www.aloyoga.com/",
+      "domain": "aloyoga.com",
+      "discovery_strategy": "sitemap",
+      "max_pages": 5,
+      "sitemap_urls": ["https://www.aloyoga.com/sitemap.xml"]
+    },
+    {
       "name": "Loft",
       "homepage": "https://www.loft.com/",
       "domain": "loft.com",

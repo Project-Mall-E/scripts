@@ -22,6 +22,15 @@ EXPECTED = {
             "https://www.ae.com/us/en/p/men/tops/t-shirts/ae-relaxed-fit-long-sleeve-sport-t-shirt/2171_5524_100",
         ),
     ),
+    "AloYoga": (
+        "womens-leggings.html",
+        15,
+        (
+            "Airlift High-Waist 7/8 Lotus Legging - Dark Ruby",
+            "158 USD",
+            "https://www.aloyoga.com/products/w54237r-airlift-high-waist-7-8-lotus-legging-dark-ruby",
+        ),
+    ),
     "Abercrombie": (
         "handmade-listing.html",
         3,
