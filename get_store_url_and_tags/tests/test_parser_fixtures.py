@@ -49,6 +49,15 @@ EXPECTED = {
             "https://www.hollisterco.com/shop/us/p/eyelash-cardigan-64137344?seq=03",
         ),
     ),
+    "Carhartt": (
+        "c-outerwear.html",
+        24,
+        (
+            "Iconic J140 Firm Duck Active Jac",
+            "$129.99 — $139.99",
+            "https://www.carhartt.com/product/106673/iconic-j140-firm-duck-active-jac",
+        ),
+    ),
     "Abercrombie": (
         "handmade-listing.html",
         3,

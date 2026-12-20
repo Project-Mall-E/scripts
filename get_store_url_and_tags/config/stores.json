@@ -52,6 +52,13 @@
       "sitemap_urls": ["https://us.brandymelville.com/sitemap.xml"]
     },
     {
+      "name": "Carhartt",
+      "homepage": "https://www.carhartt.com/",
+      "domain": "carhartt.com",
+      "discovery_strategy": "links",
+      "max_pages": 5
+    },
+    {
       "name": "Loft",
       "homepage": "https://www.loft.com/",
       "domain": "loft.com",
