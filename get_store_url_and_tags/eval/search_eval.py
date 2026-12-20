@@ -5,6 +5,7 @@ Environment: SUPABASE_URL, SUPABASE_ANON_KEY, SEARCH_EVAL_EMAIL, SEARCH_EVAL_PAS
 
     python -m get_store_url_and_tags.eval.search_eval
     python -m get_store_url_and_tags.eval.search_eval --suggest "green hoodie"
+    python -m get_store_url_and_tags.eval.search_eval --rpc search_catalog   # the ranked search; compare with the default
 """
 
 from __future__ import annotations
@@ -77,7 +78,7 @@ def _request(url: str, headers: dict, body: dict) -> object:
         return json.load(resp)
 
 
-def make_searcher() -> Callable[[str, int], list[dict]]:
+def make_searcher(rpc: str = "search_products") -> Callable[[str, int], list[dict]]:
     """Sign in as the test user and return a function that calls the RPC. Only POSTs to auth and rpc."""
     missing = [n for n in ("SUPABASE_URL", "SUPABASE_ANON_KEY", "SEARCH_EVAL_EMAIL", "SEARCH_EVAL_PASSWORD") if not os.environ.get(n)]
     if missing:
@@ -92,7 +93,9 @@ def make_searcher() -> Callable[[str, int], list[dict]]:
     headers = {"apikey": anon, "Authorization": f"Bearer {auth['access_token']}"}  # type: ignore[index]
 
     def search(q: str, limit: int) -> list[dict]:
-        return _request(f"{base}/rest/v1/rpc/search_products", headers, {"q": q, "result_limit": limit})  # type: ignore[return-value]
+        # search_catalog takes page_size; the old search_products takes result_limit.
+        body = {"q": q, "page_size": limit} if rpc == "search_catalog" else {"q": q, "result_limit": limit}
+        return _request(f"{base}/rest/v1/rpc/{rpc}", headers, body)  # type: ignore[return-value]
 
     return search
 
@@ -102,9 +105,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--queries", type=Path, default=DEFAULT_QUERIES)
     parser.add_argument("-k", type=int, default=DEFAULT_K)
     parser.add_argument("--suggest", metavar="QUERY", help="print the top results for one query, to pick expected links by hand")
+    parser.add_argument("--rpc", choices=["search_products", "search_catalog"], default="search_products", help="which function to measure")
     args = parser.parse_args(argv)
 
-    search_rows = make_searcher()
+    search_rows = make_searcher(args.rpc)
     if args.suggest:
         for row in search_rows(args.suggest, args.k):
             print(f"{row.get('store', '')}\t{row.get('item_name', '')}\t{row.get('item_link', '')}")

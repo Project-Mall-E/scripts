@@ -55,3 +55,13 @@ Products from favorite stores (after loading favorite names in the app):
 select * from public.products_with_tags
 where store = any (:favorite_store_names);
 ```
+
+## Search
+
+`search_catalog(q, stores, gender, category, colours, price_min, price_max, only_on_sale, page_size, cursor_rank, cursor_id)` returns one page, best match first. All words must match (`websearch_to_tsquery`), ranked by `ts_rank_cd` over `products.search_doc` (A: name, category; B: colours, material, pattern, search terms; C: description; D: store, brand). When fewer than 5 rows match, rows whose name is close to the query (trigram, typos like "hoody") are added after them. Next page: pass `rank` and `id` of the last row as `cursor_rank` and `cursor_id`. An empty query browses with the filters.
+
+`search_catalog_facets(...)` takes the same query and filters and returns `(facet, value, n)` rows for filter chips (store, gender, category, colour, on_sale). Each group is counted without its own filter.
+
+`search_doc` and `facets` are kept by triggers on `products` and `product_enrichment`. Synonyms live in `search_synonyms` (add rows for gaps). The old `search_products` stays until the app has moved over.
+
+SQL checks: `bash supabase/tests/run.sh` (needs Docker; also run by pytest when Docker exists).

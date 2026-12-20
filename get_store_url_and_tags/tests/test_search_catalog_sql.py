@@ -1,0 +1,60 @@
+"""search_catalog: static checks on the SQL text, plus the SQL check script when Docker is available."""
+
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+SUPABASE = Path(__file__).resolve().parents[2] / "supabase"
+MIGRATION = SUPABASE / "migrations" / "20261220120000_search_catalog.sql"
+PRODUCTS = SUPABASE / "schemas" / "products.sql"
+
+
+def test_weights_follow_the_ticket():
+    sql = MIGRATION.read_text()
+    for weight in ("'A'", "'B'", "'C'", "'D'"):
+        assert "setweight(" in sql and weight in sql
+    # name and category in A, description in C, store and brand in D
+    assert sql.index("p.item_name") < sql.index("'A')") < sql.index("p.description") < sql.index("'C')")
+    assert sql.index("coalesce(p.store, '')") > sql.index("'C')")
+
+
+def test_query_uses_websearch_and_ts_rank_cd_with_trigram_fallback():
+    sql = MIGRATION.read_text()
+    assert "websearch_to_tsquery" in sql
+    assert "ts_rank_cd" in sql
+    assert "<% c.item_name" in sql
+
+
+def test_indexes_exist():
+    sql = MIGRATION.read_text()
+    assert "using gin (search_doc)" in sql
+    assert "using gin (facets)" in sql
+    assert "(price_amount)" in sql
+
+
+def test_functions_are_invoker_and_granted_to_authenticated_only():
+    sql = MIGRATION.read_text()
+    assert sql.count("security invoker") == 2
+    assert "security definer" not in sql
+    assert "from public, anon;" in sql
+    assert "to authenticated;" in sql
+    assert "to anon" not in sql
+
+
+def test_old_search_products_is_not_touched():
+    assert "function public.search_products" not in MIGRATION.read_text()
+
+
+def test_schema_file_has_the_same_functions():
+    schema = PRODUCTS.read_text()
+    for name in ("search_catalog(", "search_catalog_facets(", "search_catalog_tsquery(", "product_search_doc(", "search_synonyms"):
+        assert name in schema
+    assert "search_doc tsvector" in schema
+
+
+@pytest.mark.skipif(shutil.which("docker") is None, reason="needs docker")
+def test_sql_checks_pass_on_postgres():
+    out = subprocess.run(["bash", str(SUPABASE / "tests" / "run.sh")], capture_output=True, text=True, timeout=300)
+    assert "ALL SEARCH CHECKS PASSED" in out.stdout, out.stdout + out.stderr
