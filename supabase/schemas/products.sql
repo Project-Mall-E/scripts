@@ -146,7 +146,7 @@ create or replace function public.upsert_product_from_json(p jsonb)
 returns bigint
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $body$
 declare
   v_product_id bigint;
@@ -277,6 +277,7 @@ grant select on public.tags to authenticated;
 grant select on public.product_tags to authenticated;
 grant select on public.products_with_tags to authenticated;
 
+revoke execute on function public.upsert_product_from_json(jsonb) from public, anon, authenticated;
 grant execute on function public.upsert_product_from_json(jsonb) to service_role;
 
 alter table public.products enable row level security;
