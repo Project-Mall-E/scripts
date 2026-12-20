@@ -58,6 +58,15 @@ EXPECTED = {
             "https://www.carhartt.com/product/106673/iconic-j140-firm-duck-active-jac",
         ),
     ),
+    "PrincessPolly": (
+        "collections-new.html",
+        6,
+        (
+            "Kolumbia Low Rise Jort Leopard",
+            "$69.00",
+            "https://us.princesspolly.com/products/kolumbia-low-rise-jort-leopard",
+        ),
+    ),
     "Abercrombie": (
         "handmade-listing.html",
         3,

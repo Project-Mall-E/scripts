@@ -59,6 +59,14 @@
       "max_pages": 5
     },
     {
+      "name": "PrincessPolly",
+      "homepage": "https://us.princesspolly.com/",
+      "domain": "princesspolly.com",
+      "discovery_strategy": "auto",
+      "max_path_depth": 3,
+      "max_pages": 5
+    },
+    {
       "name": "Loft",
       "homepage": "https://www.loft.com/",
       "domain": "loft.com",
