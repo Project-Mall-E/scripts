@@ -74,11 +74,17 @@ class DiscoveryOrchestrator:
         - "navigation": navigation only
         - "links": link_crawler only
         """
+        if store.disabled_reason:
+            logger.info("[%s] Skipped: store is disabled (%s)", store.name, store.disabled_reason)
+            return []
+
         logger.info("[%s] Starting discovery (strategy=%s)", store.name, store.discovery_strategy)
 
         discovered = []
+        tried = []
 
         if store.discovery_strategy in ("auto", "sitemap"):
+            tried.append("sitemap")
             try:
                 results = await self._sitemap_discovery.discover(store)
                 discovered.extend(results)
@@ -90,6 +96,7 @@ class DiscoveryOrchestrator:
                 logger.error("[%s] Sitemap discovery failed: %s", store.name, e)
 
         if store.discovery_strategy in ("auto", "navigation"):
+            tried.append("navigation")
             try:
                 results = await self._nav_discovery.discover(store)
                 discovered.extend(results)
@@ -101,13 +108,28 @@ class DiscoveryOrchestrator:
                 logger.error("[%s] Navigation discovery failed: %s", store.name, e)
 
         if store.discovery_strategy in ("auto", "links"):
+            tried.append("links")
             try:
                 results = await self._link_discovery.discover(store)
                 discovered.extend(results)
             except Exception as e:
                 logger.error("[%s] Link crawler discovery failed: %s", store.name, e)
 
-        logger.info("[%s] Discovery complete: %d total URLs", store.name, len(discovered))
+        if not discovered and store.seed_urls:
+            logger.info("[%s] No URLs from %s; using %d seed URLs", store.name, ", ".join(tried), len(store.seed_urls))
+            discovered = [
+                DiscoveredURL(url=url, store_name=store.name, discovery_method="seed")
+                for url in store.seed_urls
+            ]
+
+        if not discovered:
+            logger.warning(
+                "[%s] Discovery found 0 URLs (strategies tried: %s)",
+                store.name,
+                ", ".join(tried) or "none",
+            )
+        else:
+            logger.info("[%s] Discovery complete: %d total URLs", store.name, len(discovered))
         return discovered
 
     async def run(

@@ -103,3 +103,46 @@ async def test_discover_store_sitemap_strategy_returns_early() -> None:
     orch._sitemap_discovery.discover.assert_called_once()
     orch._nav_discovery.discover.assert_not_called()
     orch._link_discovery.discover.assert_not_called()
+
+
+def _orch_with_empty_strategies(store: StoreDefinition) -> DiscoveryOrchestrator:
+    orch = DiscoveryOrchestrator(config=Config(stores=[store], settings=Settings()))
+    orch._sitemap_discovery.discover = AsyncMock(return_value=[])
+    orch._nav_discovery.discover = AsyncMock(return_value=[])
+    orch._link_discovery.discover = AsyncMock(return_value=[])
+    return orch
+
+
+@pytest.mark.asyncio
+async def test_discover_store_uses_seed_urls_when_strategies_find_nothing() -> None:
+    store = StoreDefinition(
+        name="S", homepage="https://s.com", domain="s.com",
+        seed_urls=["https://s.com/shop/a", "https://s.com/shop/b"],
+    )
+    result = await _orch_with_empty_strategies(store)._discover_store(store)
+    assert [u.url for u in result] == ["https://s.com/shop/a", "https://s.com/shop/b"]
+    assert all(u.discovery_method == "seed" and u.store_name == "S" for u in result)
+
+
+@pytest.mark.asyncio
+async def test_discover_store_zero_urls_logs_warning_naming_strategies(caplog) -> None:
+    store = StoreDefinition(name="Zero", homepage="https://z.com", domain="z.com")
+    with caplog.at_level("WARNING"):
+        result = await _orch_with_empty_strategies(store)._discover_store(store)
+    assert result == []
+    warnings = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
+    assert any("Zero" in m and "sitemap, navigation, links" in m for m in warnings)
+
+
+@pytest.mark.asyncio
+async def test_discover_store_disabled_is_skipped_with_one_log_line(caplog) -> None:
+    store = StoreDefinition(
+        name="Off", homepage="https://o.com", domain="o.com", disabled_reason="blocks bots",
+    )
+    orch = _orch_with_empty_strategies(store)
+    with caplog.at_level("INFO"):
+        result = await orch._discover_store(store)
+    assert result == []
+    orch._sitemap_discovery.discover.assert_not_called()
+    msgs = [r.getMessage() for r in caplog.records if "Off" in r.getMessage()]
+    assert len(msgs) == 1 and "blocks bots" in msgs[0]

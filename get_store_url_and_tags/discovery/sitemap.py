@@ -125,6 +125,7 @@ class SitemapDiscovery(DiscoveryStrategy):
         base_url = f"{parsed.scheme}://{parsed.netloc}"
         
         sitemap_urls_to_try = [
+            *store.sitemap_urls,
             f"{base_url}/sitemap.xml",
             f"{base_url}/sitemap_index.xml",
             f"{base_url}/sitemaps/sitemap.xml",

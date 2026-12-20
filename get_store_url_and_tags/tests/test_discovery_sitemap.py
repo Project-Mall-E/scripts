@@ -98,3 +98,25 @@ async def test_discover_and_classifier_open_no_files(
         result = await discovery.discover(sample_store_definition)
     assert len(result) >= 1
     mock_open.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_discover_tries_configured_sitemap_urls_first() -> None:
+    store = StoreDefinition(
+        name="S", homepage="https://s.com/shop/us/", domain="s.com",
+        sitemap_urls=["https://s.com/api/sitemap/category"],
+    )
+    fetched = []
+
+    async def mock_fetch(url):
+        fetched.append(url)
+        return (
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+            "<url><loc>https://s.com/shop/us/womens-tops</loc></url></urlset>"
+        )
+
+    discovery = SitemapDiscovery()
+    discovery._fetch_sitemap = mock_fetch
+    result = await discovery.discover(store)
+    assert fetched[0] == "https://s.com/api/sitemap/category"
+    assert [u.url for u in result] == ["https://s.com/shop/us/womens-tops"]

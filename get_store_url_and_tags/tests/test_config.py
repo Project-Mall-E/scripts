@@ -77,3 +77,18 @@ def test_save_config_roundtrip(sample_config_json: Path, tmp_path: Path) -> None
     assert data["stores"][0]["homepage"] == "https://www.teststore.com"
     assert "settings" in data
     assert data["settings"]["rate_limit_seconds"] == 1.5
+
+
+def test_load_config_reads_sitemap_seed_and_disabled(tmp_path) -> None:
+    import json
+    from get_store_url_and_tags.config import load_config
+    path = tmp_path / "stores.json"
+    path.write_text(json.dumps({"stores": [{
+        "name": "A", "homepage": "https://a.com", "domain": "a.com",
+        "sitemap_urls": ["https://a.com/sm.xml"], "seed_urls": ["https://a.com/c"],
+        "disabled_reason": "blocked",
+    }]}))
+    store = load_config(str(path)).stores[0]
+    assert store.sitemap_urls == ["https://a.com/sm.xml"]
+    assert store.seed_urls == ["https://a.com/c"]
+    assert store.disabled_reason == "blocked"

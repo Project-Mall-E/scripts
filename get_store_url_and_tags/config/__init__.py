@@ -62,6 +62,9 @@ def load_config(config_path: Optional[str] = None) -> Config:
             extra_category_patterns=s.get("extra_category_patterns", []),
             extra_exclude_patterns=s.get("extra_exclude_patterns", []),
             max_path_depth=s.get("max_path_depth", None),
+            sitemap_urls=s.get("sitemap_urls", []),
+            seed_urls=s.get("seed_urls", []),
+            disabled_reason=s.get("disabled_reason"),
         )
         for s in data.get("stores", [])
     ]

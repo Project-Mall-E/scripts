@@ -11,7 +11,8 @@
       "name": "Abercrombie",
       "homepage": "https://www.abercrombie.com/shop/us/",
       "domain": "abercrombie.com",
-      "discovery_strategy": "auto"
+      "discovery_strategy": "sitemap",
+      "sitemap_urls": ["https://www.abercrombie.com/api/ecomm/util/sitemap/category?targetStoreId=10051&targetLangId=-1"]
     },
     {
       "name": "Loft",
