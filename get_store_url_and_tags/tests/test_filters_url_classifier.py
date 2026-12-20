@@ -113,3 +113,46 @@ def test_is_category_url_opens_no_files() -> None:
     with patch("builtins.open") as mock_open:
         assert c.is_category_url("https://example.com/womens/tops") is True
     mock_open.assert_not_called()
+
+
+def test_product_pages_rejected() -> None:
+    c = URLClassifier()
+    base = "https://www.thereformation.com/"
+    for u in [
+        "https://www.thereformation.com/products/gene-dress/0103940.html",
+        "https://shop.example.com/product/blue-dress",
+        "https://shop.example.com/p/12345",
+        "https://shop.example.com/womens-dresses/item-1234567.html",
+    ]:
+        assert c.is_category_url(u, base if "reformation" in u else None) is False, u
+    assert c.product_rejected == 4
+
+
+def test_category_pages_kept() -> None:
+    c = URLClassifier()
+    for u in [
+        "https://www.ae.com/us/en/c/women/tops",
+        "https://www.loft.com/dresses/cat1",
+        "https://www.coach.com/shop/women/handbags",
+        "https://www.thereformation.com/dresses",
+        "https://www.thereformation.com/collections/new-arrivals",
+    ]:
+        assert c.is_category_url(u) is True, u
+    assert c.product_rejected == 0
+
+
+def test_extra_category_patterns_allow_product_paths() -> None:
+    c = URLClassifier(extra_category_patterns=[r"/products/"])
+    assert c.is_category_url("https://x.com/products/dresses") is True
+
+
+def test_filter_logs_product_count(caplog) -> None:
+    import logging
+
+    c = URLClassifier()
+    with caplog.at_level(logging.INFO):
+        out = c.filter_category_urls(
+            ["https://x.com/products/a-dress/1.html", "https://x.com/dresses"]
+        )
+    assert out == ["https://x.com/dresses"]
+    assert "1 rejected as product pages" in caplog.text

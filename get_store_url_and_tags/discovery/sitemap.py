@@ -1,4 +1,5 @@
 import asyncio
+import re
 import xml.etree.ElementTree as ET
 from urllib.parse import urlparse
 
@@ -97,6 +98,14 @@ class SitemapDiscovery(DiscoveryStrategy):
             logger.warning("Failed to parse sitemap: %s", e)
             return []
 
+    @staticmethod
+    def _prefer_category_sitemaps(child_urls: list[str]) -> list[str]:
+        """Use category sitemaps when the index names them; always drop product sitemaps."""
+        category = [u for u in child_urls if re.search(r"categor|collection", u, re.IGNORECASE)]
+        if category:
+            return category
+        return [u for u in child_urls if not re.search(r"product", u, re.IGNORECASE)] or child_urls
+
     def _is_sitemap_index(self, content: str) -> bool:
         """Check if content is a sitemap index (contains other sitemaps)."""
         return "<sitemapindex" in content.lower()
@@ -133,7 +142,7 @@ class SitemapDiscovery(DiscoveryStrategy):
             logger.info("[%s] Found sitemap at %s", store.name, sitemap_url)
 
             if self._is_sitemap_index(content):
-                child_sitemaps = self._parse_sitemap_index(content)
+                child_sitemaps = self._prefer_category_sitemaps(self._parse_sitemap_index(content))
                 logger.info(
                     "[%s] Sitemap index contains %s sitemaps", store.name, len(child_sitemaps)
                 )
@@ -162,6 +171,11 @@ class SitemapDiscovery(DiscoveryStrategy):
             max_path_depth=store.max_path_depth,
         )
         category_urls = classifier.filter_category_urls(all_page_urls, store.homepage)
+        logger.info(
+            "[%s] Rejected %s sitemap URLs as product pages",
+            store.name,
+            classifier.product_rejected,
+        )
 
         discovered = [
             DiscoveredURL(url=url, store_name=store.name, discovery_method="sitemap")

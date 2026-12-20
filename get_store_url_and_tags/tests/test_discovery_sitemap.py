@@ -124,3 +124,14 @@ async def test_discover_tries_configured_sitemap_urls_first() -> None:
     result = await discovery.discover(store)
     assert fetched[0] == "https://s.com/api/sitemap/category"
     assert [u.url for u in result] == ["https://s.com/shop/us/womens-tops"]
+
+
+def test_prefer_category_sitemaps() -> None:
+    from get_store_url_and_tags.discovery.sitemap import SitemapDiscovery
+
+    f = SitemapDiscovery._prefer_category_sitemaps
+    assert f(["https://x/a-product-1.xml", "https://x/a-category-1.xml"]) == [
+        "https://x/a-category-1.xml"
+    ]
+    assert f(["https://x/product-1.xml", "https://x/pages.xml"]) == ["https://x/pages.xml"]
+    assert f(["https://x/product-1.xml"]) == ["https://x/product-1.xml"]

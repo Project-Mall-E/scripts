@@ -78,6 +78,12 @@ class URLClassifier:
         r"/product/[a-z0-9-]+$",
     ]
 
+    PRODUCT_PATTERNS = [
+        r"/products?/[^/?#]+",
+        r"/p/[^/?#]+",
+        r"[-/]\d{5,}\.html?(?:[?#]|$)",
+    ]
+
     EXCLUDE_EXTENSIONS = {
         ".pdf",
         ".jpg",
@@ -115,6 +121,20 @@ class URLClassifier:
         self._exclude_regex = re.compile("|".join(excludes), re.IGNORECASE)
 
         self._max_path_depth = max_path_depth
+        self._product_regex = re.compile("|".join(self.PRODUCT_PATTERNS), re.IGNORECASE)
+        self._extra_category_regex = (
+            re.compile("|".join(extra_category_patterns), re.IGNORECASE)
+            if extra_category_patterns
+            else None
+        )
+        self.product_rejected = 0
+
+    def is_product_url(self, url: str) -> bool:
+        """True for product-detail paths, unless a store's extra category pattern allows it."""
+        path = urlparse(url).path
+        if not self._product_regex.search(path):
+            return False
+        return not (self._extra_category_regex and self._extra_category_regex.search(url))
 
     def _has_excluded_extension(self, url: str) -> bool:
         """Check if URL ends with an excluded file extension."""
@@ -176,6 +196,11 @@ class URLClassifier:
                     )
                     return False
 
+        if self.is_product_url(url):
+            self.product_rejected += 1
+            logger.debug("URL excluded as product page: %s", url)
+            return False
+
         if self._exclude_regex.search(url):
             logger.debug("URL excluded by pattern: %s", url)
             return False
@@ -198,6 +223,7 @@ class URLClassifier:
         """
         seen: set[str] = set()
         result = []
+        rejected_before = self.product_rejected
 
         for url in urls:
             normalized = normalize_url(url)
@@ -209,5 +235,10 @@ class URLClassifier:
             if self.is_category_url(url, base_url):
                 result.append(url)
 
-        logger.info("Filtered %s URLs to %s category URLs", len(urls), len(result))
+        logger.info(
+            "Filtered %s URLs to %s category URLs (%s rejected as product pages)",
+            len(urls),
+            len(result),
+            self.product_rejected - rejected_before,
+        )
         return result
