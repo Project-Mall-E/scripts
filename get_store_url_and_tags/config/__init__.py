@@ -7,6 +7,12 @@ from pathlib import Path
 from ..models import StoreDefinition
 
 
+DEFAULT_USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
+)
+
+
 @dataclass
 class Settings:
     """Global settings for the discovery system (from config JSON "settings" block)."""
@@ -15,6 +21,10 @@ class Settings:
     rate_limit_jitter: float = 0.0  # optional ± seconds added to rate limit (e.g. 0.2 for ±0.2s)
     max_retries: int = 3
     request_timeout_seconds: float = 30.0
+    # Identity. robots_agent is the product token matched against robots.txt rules;
+    # user_agent is the full string the browser sends. See README "Identity and robots.txt".
+    robots_agent: str = "ClothingAggregatorBot"
+    user_agent: str = DEFAULT_USER_AGENT
     max_crawl_depth: int = 2  # link crawler max depth
     # Scraping (product listing pages)
     scrape_page_wait_seconds: float = 2.5  # wait after page load before scraping
@@ -80,6 +90,8 @@ def load_config(config_path: str | None = None) -> Config:
         rate_limit_jitter=settings_data.get("rate_limit_jitter", 0.0),
         max_retries=settings_data.get("max_retries", 3),
         request_timeout_seconds=settings_data.get("request_timeout_seconds", 30.0),
+        robots_agent=settings_data.get("robots_agent", "ClothingAggregatorBot"),
+        user_agent=settings_data.get("user_agent", DEFAULT_USER_AGENT),
         max_crawl_depth=settings_data.get("max_crawl_depth", 2),
         scrape_page_wait_seconds=settings_data.get("scrape_page_wait_seconds", 2.5),
         scrape_scroll_delay_seconds=settings_data.get("scrape_scroll_delay_seconds", 0.6),
@@ -116,6 +128,8 @@ def save_config(config: Config, config_path: str) -> None:
             "rate_limit_jitter": config.settings.rate_limit_jitter,
             "max_retries": config.settings.max_retries,
             "request_timeout_seconds": config.settings.request_timeout_seconds,
+            "robots_agent": config.settings.robots_agent,
+            "user_agent": config.settings.user_agent,
             "max_crawl_depth": config.settings.max_crawl_depth,
             "scrape_page_wait_seconds": config.settings.scrape_page_wait_seconds,
             "scrape_scroll_delay_seconds": config.settings.scrape_scroll_delay_seconds,

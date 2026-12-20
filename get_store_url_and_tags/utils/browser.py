@@ -11,10 +11,7 @@ from .logger import get_logger
 
 logger = get_logger(__name__)
 
-USER_AGENT = (
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
-)
+from ..config import DEFAULT_USER_AGENT as USER_AGENT
 VIEWPORT = {"width": 1920, "height": 1080}
 INIT_SCRIPT = """
     Object.defineProperty(navigator, 'webdriver', {
@@ -35,8 +32,10 @@ class BrowserPool:
         self,
         headless: bool = True,
         playwright_factory: Callable[[], Any] | None = None,
+        user_agent: str = USER_AGENT,
     ):
         self.headless = headless
+        self.user_agent = user_agent
         self._playwright_factory = playwright_factory or (lambda: async_playwright())
         self._lock = asyncio.Lock()
         self._playwright: Any = None
@@ -60,7 +59,7 @@ class BrowserPool:
     async def page(self) -> AsyncIterator[Page]:
         """Yield a new stealth page; its context is closed even if the body raises."""
         browser = await self._get_browser()
-        context = await browser.new_context(user_agent=USER_AGENT, viewport=VIEWPORT)
+        context = await browser.new_context(user_agent=self.user_agent, viewport=VIEWPORT)
         try:
             page = await context.new_page()
             await page.add_init_script(INIT_SCRIPT)

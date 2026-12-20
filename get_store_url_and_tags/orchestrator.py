@@ -33,7 +33,9 @@ class DiscoveryOrchestrator:
         self.config = config or load_config()
         self.headless = headless
         self._owns_pool = pool is None
-        self.pool = pool or BrowserPool(headless=headless)
+        self.pool = pool or BrowserPool(
+            headless=headless, user_agent=self.config.settings.user_agent
+        )
         # store name -> strategies that found URLs ("sitemap", "seed", ...); read by the run summary
         self.strategies_used: dict[str, str] = {}
 
@@ -41,7 +43,11 @@ class DiscoveryOrchestrator:
             default_delay=self.config.settings.rate_limit_seconds,
             jitter_seconds=self.config.settings.rate_limit_jitter,
         )
-        self.robots_checker = RobotsChecker(timeout=self.config.settings.request_timeout_seconds)
+        self.robots_checker = RobotsChecker(
+            timeout=self.config.settings.request_timeout_seconds,
+            agent=self.config.settings.robots_agent,
+            max_retries=self.config.settings.max_retries,
+        )
         self.tag_extractor = TagExtractor()
         self.tag_normalizer = TagNormalizer()
 

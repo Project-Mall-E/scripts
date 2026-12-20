@@ -5,21 +5,45 @@ from urllib.robotparser import RobotFileParser
 import aiohttp
 
 from ..utils.logger import get_logger
+from ..utils.retry import retry_async
 
 logger = get_logger(__name__)
 
 
+class RobotsFetchError(Exception):
+    """robots.txt could not be read (5xx, timeout or connection error)."""
+
+
+class _DisallowAll(RobotFileParser):
+    """Parser that blocks every URL: used when robots.txt is unreachable (RFC 9309 2.3.1.4)."""
+
+    def can_fetch(self, useragent: str, url: str) -> bool:
+        return False
+
+
 class RobotsChecker:
     """
-    Checks URLs against robots.txt rules.
+    Checks URLs against robots.txt rules, following RFC 9309.
 
-    Caches robots.txt content per domain to avoid repeated fetches.
+    - 200: parse the rules.
+    - 4xx: no robots.txt, so allow everything.
+    - 5xx, timeout or connection error: retry `max_retries` times, then disallow
+      everything on that domain for this run and log a WARNING.
+
+    Caches the result per domain to avoid repeated fetches.
     """
 
-    USER_AGENT = "ClothingAggregatorBot/1.0"
-
-    def __init__(self, timeout: float = 10.0):
+    def __init__(
+        self,
+        timeout: float = 10.0,
+        agent: str = "ClothingAggregatorBot",
+        max_retries: int = 3,
+        base_delay: float = 1.0,
+    ):
         self.timeout = timeout
+        self.agent = agent
+        self.max_retries = max_retries
+        self.base_delay = base_delay
         self._parsers: dict[str, RobotFileParser | None] = {}
         self._fetch_locks: dict[str, asyncio.Lock] = {}
 
@@ -32,8 +56,30 @@ class RobotsChecker:
         """Extract domain from URL."""
         return urlparse(url).netloc
 
+    async def _fetch_once(self, robots_url: str) -> RobotFileParser | None:
+        """One request. Returns a parser (200), None (4xx), or raises RobotsFetchError."""
+        async with aiohttp.ClientSession() as session:
+            async with session.get(
+                robots_url,
+                timeout=aiohttp.ClientTimeout(total=self.timeout),
+                headers={"User-Agent": self.agent},
+            ) as response:
+                if response.status == 200:
+                    parser = RobotFileParser()
+                    parser.set_url(robots_url)
+                    parser.parse((await response.text()).splitlines())
+                    return parser
+                if 400 <= response.status < 500:
+                    return None
+                raise RobotsFetchError(f"status {response.status}")
+
     async def _fetch_robots(self, domain: str, robots_url: str) -> RobotFileParser | None:
-        """Fetch and parse robots.txt for a domain."""
+        """
+        Fetch and parse robots.txt for a domain.
+
+        Returns None when every URL is allowed. A domain that cannot be read gets a
+        parser that blocks every URL.
+        """
         if domain not in self._fetch_locks:
             self._fetch_locks[domain] = asyncio.Lock()
 
@@ -41,45 +87,22 @@ class RobotsChecker:
             if domain in self._parsers:
                 return self._parsers[domain]
 
-            parser = RobotFileParser()
-            parser.set_url(robots_url)
-
+            parser: RobotFileParser | None
             try:
-                async with aiohttp.ClientSession() as session:
-                    request = session.get(
-                        robots_url,
-                        timeout=aiohttp.ClientTimeout(total=self.timeout),
-                        headers={"User-Agent": self.USER_AGENT},
-                    )
-                    if hasattr(request, "__aenter__"):
-                        async with request as response:
-                            if response.status == 200:
-                                content = await response.text()
-                                parser.parse(content.splitlines())
-                                logger.debug("Loaded robots.txt for %s", domain)
-                            else:
-                                logger.debug(
-                                    "No robots.txt for %s (status %s), allowing all URLs",
-                                    domain,
-                                    response.status,
-                                )
-                                parser = None
-                    else:
-                        response = await request
-                        if response.status == 200:
-                            content = await response.text()
-                            parser.parse(content.splitlines())
-                            logger.debug("Loaded robots.txt for %s", domain)
-                        else:
-                            logger.debug(
-                                "No robots.txt for %s (status %s), allowing all URLs",
-                                domain,
-                                response.status,
-                            )
-                            parser = None
-            except Exception as e:
-                logger.warning("Failed to fetch robots.txt for %s: %s", domain, e)
-                parser = None
+                parser = await retry_async(
+                    self._fetch_once,
+                    robots_url,
+                    max_retries=self.max_retries,
+                    base_delay=self.base_delay,
+                    exceptions=(RobotsFetchError, aiohttp.ClientError, TimeoutError, OSError),
+                )
+            except (RobotsFetchError, aiohttp.ClientError, TimeoutError, OSError) as e:
+                logger.warning(
+                    "robots.txt for %s is unreachable (%s); disallowing all URLs for this run",
+                    domain,
+                    e,
+                )
+                parser = _DisallowAll()
 
             self._parsers[domain] = parser
             return parser
@@ -92,7 +115,8 @@ class RobotsChecker:
             url: The URL to check
 
         Returns:
-            True if the URL is allowed (or robots.txt doesn't exist/couldn't be fetched)
+            True if the URL is allowed (or robots.txt returned 4xx). False when robots.txt
+            could not be read (5xx, timeout, connection error).
         """
         domain = self._get_domain(url)
         robots_url = self._get_robots_url(url)
@@ -102,7 +126,7 @@ class RobotsChecker:
         if parser is None:
             return True
 
-        allowed = parser.can_fetch(self.USER_AGENT, url)
+        allowed = parser.can_fetch(self.agent, url)
         if not allowed:
             logger.info("URL blocked by robots.txt: %s", url)
 
