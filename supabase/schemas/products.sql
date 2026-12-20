@@ -82,6 +82,18 @@ create table if not exists public.product_tags (
 create index if not exists idx_product_tags_product on public.product_tags (product_id);
 create index if not exists idx_product_tags_tag on public.product_tags (tag_id);
 
+-- 3b) Category pages a product was seen on (one row per product and page)
+create table if not exists public.product_categories (
+  product_id bigint not null references public.products (id) on delete cascade,
+  category_url text not null,
+  site_tags text[] not null default array[]::text[],
+  first_seen timestamptz not null default now(),
+  last_seen timestamptz not null default now(),
+  primary key (product_id, category_url)
+);
+
+create index if not exists idx_product_categories_url on public.product_categories (category_url);
+
 -- 4) updated_at trigger (public.set_updated_at() is defined in stores.sql, applied first)
 drop trigger if exists trg_products_set_updated_at on public.products;
 
@@ -112,31 +124,24 @@ select
   p.created_at,
   p.updated_at,
   coalesce(
-    jsonb_agg(
-      jsonb_build_object('id', t.id, 'name', t.name)
-      order by t.name
-    ) filter (where t.id is not null),
+    (
+      select jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name) order by x.name)
+      from (
+        select t.id, t.name
+        from public.product_tags pt
+        join public.tags t on t.id = pt.tag_id
+        where pt.product_id = p.id
+        union
+        select t.id, t.name
+        from public.product_categories pc
+        cross join lateral unnest(pc.site_tags) as st(name)
+        join public.tags t on t.name = st.name
+        where pc.product_id = p.id
+      ) x
+    ),
     '[]'::jsonb
   ) as tags
-from public.products p
-left join public.product_tags pt on pt.product_id = p.id
-left join public.tags t on t.id = pt.tag_id
-group by
-  p.id,
-  p.store,
-  p.item_name,
-  p.item_image_link,
-  p.item_image_links,
-  p.item_link,
-  p.price_text,
-  p.price_amount,
-  p.original_price_amount,
-  p.currency,
-  p.item_descriptions,
-  p.search_vector,
-  p.raw,
-  p.created_at,
-  p.updated_at;
+from public.products p;
 
 -- 6) Upsert from JSON (matches Python Product asdict: item_image_links, item_descriptions, tags)
 create or replace function public.upsert_product_from_json(p jsonb)
@@ -149,6 +154,9 @@ declare
   v_product_id bigint;
   v_tag text;
   v_tag_id bigint;
+  v_cat jsonb;
+  v_cat_url text;
+  v_cat_tags text[];
   v_price_text text;
   v_price_numeric numeric(12, 2);
   v_original_price numeric(12, 2);
@@ -257,8 +265,8 @@ begin
     raw = excluded.raw
   returning id into v_product_id;
 
-  delete from public.product_tags where product_id = v_product_id;
-
+  -- Tags only accumulate: a product seen on several category pages, or in several runs,
+  -- keeps every tag. Nothing is deleted here.
   if p ? 'tags' and jsonb_typeof(p -> 'tags') = 'array' then
     for v_tag in
       select jsonb_array_elements_text
@@ -274,7 +282,34 @@ begin
       returning id into v_tag_id;
 
       insert into public.product_tags (product_id, tag_id)
-      values (v_product_id, v_tag_id);
+      values (v_product_id, v_tag_id)
+      on conflict (product_id, tag_id) do nothing;
+    end loop;
+  end if;
+
+  -- One row per category page the product was seen on.
+  if p ? 'categories' and jsonb_typeof(p -> 'categories') = 'array' then
+    for v_cat in select * from jsonb_array_elements(p -> 'categories')
+    loop
+      v_cat_url := nullif(trim(coalesce(v_cat ->> 'url', '')), '');
+      if v_cat_url is null then
+        continue;
+      end if;
+
+      select coalesce(array(
+        select jsonb_array_elements_text
+        from jsonb_array_elements_text(
+          case when jsonb_typeof(v_cat -> 'tags') = 'array' then v_cat -> 'tags' else '[]'::jsonb end
+        )
+        where length(trim(jsonb_array_elements_text)) > 0
+      ), array[]::text[])
+      into v_cat_tags;
+
+      insert into public.product_categories (product_id, category_url, site_tags)
+      values (v_product_id, v_cat_url, v_cat_tags)
+      on conflict (product_id, category_url) do update
+        set site_tags = excluded.site_tags,
+            last_seen = now();
     end loop;
   end if;
 
@@ -288,6 +323,7 @@ grant usage on schema public to anon, authenticated, service_role;
 grant select on public.products to authenticated;
 grant select on public.tags to authenticated;
 grant select on public.product_tags to authenticated;
+grant select on public.product_categories to authenticated;
 grant select on public.products_with_tags to authenticated;
 
 revoke execute on function public.upsert_product_from_json(jsonb) from public, anon, authenticated;
@@ -296,6 +332,7 @@ grant execute on function public.upsert_product_from_json(jsonb) to service_role
 alter table public.products enable row level security;
 alter table public.tags enable row level security;
 alter table public.product_tags enable row level security;
+alter table public.product_categories enable row level security;
 
 drop policy if exists products_select_authenticated on public.products;
 create policy products_select_authenticated
@@ -314,6 +351,13 @@ create policy tags_select_authenticated
 drop policy if exists product_tags_select_authenticated on public.product_tags;
 create policy product_tags_select_authenticated
   on public.product_tags
+  for select
+  to authenticated
+  using (true);
+
+drop policy if exists product_categories_select_authenticated on public.product_categories;
+create policy product_categories_select_authenticated
+  on public.product_categories
   for select
   to authenticated
   using (true);

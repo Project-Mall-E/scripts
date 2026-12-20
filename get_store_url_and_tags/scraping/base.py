@@ -136,6 +136,8 @@ class BaseScraper:
             soup = BeautifulSoup(html, "html.parser")
             logger.info("[%s] Calling parse_html ...", self.store_name)
             products = self.parse_html(soup, tags)
+            for product in products:
+                product.categories = [{"url": url, "tags": list(tags)}]
             logger.info("[%s] parse_html returned %d products", self.store_name, len(products))
             return self._drop_incomplete(products, url)
         except Exception as e:

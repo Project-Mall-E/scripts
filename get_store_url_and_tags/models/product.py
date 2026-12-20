@@ -13,6 +13,7 @@ class Product:
     facet text (e.g. color, fit, fabric), distinct from category tags.
     price keeps the raw display string; price_amount, original_price_amount and currency
     are the numbers parsed from it (original is the list price when on sale).
+    categories lists every category page the item was seen on, as {"url": ..., "tags": [...]}.
     """
 
     store: str
@@ -25,3 +26,4 @@ class Product:
     price_amount: Decimal | None = None
     original_price_amount: Decimal | None = None
     currency: str | None = None
+    categories: list[dict] = field(default_factory=list)

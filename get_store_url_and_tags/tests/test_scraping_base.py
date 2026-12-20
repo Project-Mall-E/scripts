@@ -48,6 +48,7 @@ async def test_scrape_returns_products_from_parse_html() -> None:
     assert len(result) == 1
     assert result[0].item_name == "Test"
     assert result[0].tags == ["Tops"]
+    assert result[0].categories == [{"url": "https://example.com", "tags": ["Tops"]}]
 
 
 @pytest.mark.asyncio

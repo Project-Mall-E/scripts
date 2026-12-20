@@ -56,6 +56,7 @@ def merge_duplicate_products(products: list[Product]) -> tuple[list[Product], in
                 tags=list(product.tags),
                 item_image_links=list(product.item_image_links),
                 item_descriptions=list(product.item_descriptions),
+                categories=[dict(c) for c in product.categories],
             )
             by_key[key] = first
             merged.append(first)
@@ -64,6 +65,7 @@ def merge_duplicate_products(products: list[Product]) -> tuple[list[Product], in
         _extend_unique(first.tags, product.tags)
         _extend_unique(first.item_image_links, product.item_image_links)
         _extend_unique(first.item_descriptions, product.item_descriptions)
+        _extend_unique(first.categories, product.categories)
     return merged, duplicates
 
 

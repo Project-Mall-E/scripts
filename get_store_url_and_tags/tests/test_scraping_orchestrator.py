@@ -150,6 +150,34 @@ def _product(link, tags, images=None, descs=None, price="$10") -> Product:
     )
 
 
+def test_merge_keeps_one_product_found_on_three_category_pages_with_all_three_tag_sets() -> None:
+    link = "https://a.com/p/1"
+    pages = [
+        ("https://a.com/mens/tops", ["Mens", "Tops"]),
+        ("https://a.com/sale", ["Sale"]),
+        ("https://a.com/new", ["New Arrivals"]),
+    ]
+    found = []
+    for url, tags in pages:
+        product = _product(link, tags)
+        product.categories = [{"url": url, "tags": list(tags)}]
+        found.append(product)
+    merged, dups = merge_duplicate_products(found)
+    assert len(merged) == 1 and dups == 2
+    assert merged[0].categories == [{"url": u, "tags": t} for u, t in pages]
+    assert merged[0].tags == ["Mens", "Tops", "Sale", "New Arrivals"]
+    assert found[1].categories == [{"url": "https://a.com/sale", "tags": ["Sale"]}]
+
+
+def test_merge_does_not_repeat_the_same_category_page() -> None:
+    a = _product("https://a.com/p/1", ["x"])
+    a.categories = [{"url": "https://a.com/c", "tags": ["x"]}]
+    b = _product("https://a.com/p/1", ["x"])
+    b.categories = [{"url": "https://a.com/c", "tags": ["x"]}]
+    merged, _ = merge_duplicate_products([a, b])
+    assert len(merged[0].categories) == 1
+
+
 def test_merge_keeps_union_of_tags_in_first_seen_order() -> None:
     a = _product("https://a.com/p/1", ["Womens", "Jeans"])
     b = _product("https://a.com/p/1", ["New Arrivals", "Jeans"])

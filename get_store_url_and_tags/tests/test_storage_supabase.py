@@ -155,3 +155,28 @@ def test_supabase_delete_stale_items_scoped_stores() -> None:
 
     assert n == 1
     chain.in_.assert_called_once_with("store", ["A", "B"])
+
+
+def test_supabase_upsert_sends_every_category_page() -> None:
+    categories = [
+        {"url": "https://a.com/mens/tops", "tags": ["Mens", "Tops"]},
+        {"url": "https://a.com/sale", "tags": ["Sale"]},
+        {"url": "https://a.com/new", "tags": ["New Arrivals"]},
+    ]
+    product = Product(
+        store="A",
+        item_name="Hoodie",
+        item_image_links=[],
+        item_link="https://a.com/p/1",
+        price="$10",
+        tags=["Mens", "Tops", "Sale", "New Arrivals"],
+        categories=categories,
+    )
+    mock_client = MagicMock()
+    with patch.object(SupabaseStorageProvider, "_ensure_client"):
+        provider = SupabaseStorageProvider(url="https://fake.supabase.co", key="fake-key")
+        provider._client = mock_client
+        provider.upsert(product)
+    name, args = mock_client.rpc.call_args.args
+    assert name == "upsert_product_from_json"
+    assert args["p"]["categories"] == categories
