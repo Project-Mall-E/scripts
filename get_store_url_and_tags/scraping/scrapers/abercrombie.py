@@ -4,7 +4,7 @@ from bs4 import BeautifulSoup
 
 from ..base import BaseScraper
 from ..card_descriptions import collect_item_descriptions_from_card
-from ..parsing import class_contains, collect_image_urls, first_match
+from ..parsing import class_contains, collect_image_urls, first_match, parse_price
 from ..product import Product
 
 STORE_NAME = "Abercrombie"
@@ -160,6 +160,7 @@ class AbercrombieScraper(BaseScraper):
                 link = self.base_url + link
 
             if name:
+                parsed = parse_price(price)
                 item_descriptions = collect_item_descriptions_from_card(card, name)
                 products.append(
                     Product(
@@ -168,6 +169,9 @@ class AbercrombieScraper(BaseScraper):
                         item_image_links=item_image_links,
                         item_link=link,
                         price=price,
+                        price_amount=parsed.current,
+                        original_price_amount=parsed.original,
+                        currency=parsed.currency,
                         tags=tags,
                         item_descriptions=item_descriptions,
                     )

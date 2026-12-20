@@ -1,5 +1,7 @@
 """Tests for scraping.scrapers.abercrombie."""
 
+from decimal import Decimal
+
 from bs4 import BeautifulSoup
 
 from get_store_url_and_tags.scraping.parsing import class_contains
@@ -279,3 +281,19 @@ def test_abercrombie_parse_html_dedupes_duplicate_image_urls() -> None:
     scraper = AbercrombieScraper()
     products = scraper.parse_html(soup, [])
     assert products[0].item_image_links == ["https://www.abercrombie.com/img/same.jpg"]
+
+
+def test_abercrombie_parse_html_sale_price_fills_numeric_fields() -> None:
+    html = """
+    <li data-testid="catalog-product-card">
+      <span data-testid="catalog-product-card-name">Z</span>
+      <span data-testid="product-price">$49.95$29.95</span>
+      <a href="/p/4">L</a>
+      <img src="/i/4.jpg" />
+    </li>
+    """
+    products = AbercrombieScraper().parse_html(BeautifulSoup(html, "html.parser"), [])
+    assert products[0].price == "$49.95$29.95"
+    assert products[0].price_amount == Decimal("29.95")
+    assert products[0].original_price_amount == Decimal("49.95")
+    assert products[0].currency == "USD"

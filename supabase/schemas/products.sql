@@ -49,6 +49,9 @@ create table if not exists public.products (
   price_text text,
   -- numeric parsed price (avoid column name "price": confuses some clients next to json key `price`)
   price_amount numeric(12, 2),
+  -- list price when the item is on sale; null otherwise
+  original_price_amount numeric(12, 2),
+  currency text,
   item_descriptions text[] not null default array[]::text[],
   search_vector tsvector generated always as (
     public.products_search_vector_from_row(item_name, item_descriptions)
@@ -111,6 +114,8 @@ select
   p.item_link,
   p.price_text,
   p.price_amount as price,
+  p.original_price_amount as original_price,
+  p.currency,
   p.item_descriptions,
   p.search_vector,
   p.raw,
@@ -135,6 +140,8 @@ group by
   p.item_link,
   p.price_text,
   p.price_amount,
+  p.original_price_amount,
+  p.currency,
   p.item_descriptions,
   p.search_vector,
   p.raw,
@@ -154,6 +161,8 @@ declare
   v_tag_id bigint;
   v_price_text text;
   v_price_numeric numeric(12, 2);
+  v_original_price numeric(12, 2);
+  v_currency text;
   v_item_link text;
   v_image_links text[];
   v_descriptions text[];
@@ -174,15 +183,23 @@ begin
   end if;
 
   v_price_text := p ->> 'price';
-  begin
-    v_price_numeric := nullif(
-      regexp_replace(coalesce(v_price_text, ''), '[^0-9\.]', '', 'g'),
-      ''
-    )::numeric;
-  exception
-    when others then
-      v_price_numeric := null;
-  end;
+  -- Numbers come from the scraper (price_amount, original_price_amount, currency) and are stored as given.
+  v_original_price := nullif(trim(coalesce(p ->> 'original_price_amount', '')), '')::numeric;
+  v_currency := nullif(trim(coalesce(p ->> 'currency', '')), '');
+  if nullif(trim(coalesce(p ->> 'price_amount', '')), '') is not null then
+    v_price_numeric := (p ->> 'price_amount')::numeric;
+  else
+    -- Fallback for old clients that send only the text. Remove in a later ticket.
+    begin
+      v_price_numeric := nullif(
+        regexp_replace(coalesce(v_price_text, ''), '[^0-9\.]', '', 'g'),
+        ''
+      )::numeric;
+    exception
+      when others then
+        v_price_numeric := null;
+    end;
+  end if;
 
   select coalesce(
     array(
@@ -219,6 +236,8 @@ begin
     item_link,
     price_text,
     price_amount,
+    original_price_amount,
+    currency,
     item_descriptions,
     raw
   )
@@ -230,6 +249,8 @@ begin
     v_item_link,
     v_price_text,
     v_price_numeric,
+    v_original_price,
+    v_currency,
     v_descriptions,
     p
   )
@@ -240,6 +261,8 @@ begin
     item_image_links = excluded.item_image_links,
     price_text = excluded.price_text,
     price_amount = excluded.price_amount,
+    original_price_amount = excluded.original_price_amount,
+    currency = excluded.currency,
     item_descriptions = excluded.item_descriptions,
     raw = excluded.raw
   returning id into v_product_id;

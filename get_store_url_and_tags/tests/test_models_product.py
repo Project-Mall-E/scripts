@@ -44,3 +44,10 @@ def test_product_item_descriptions_explicit() -> None:
         item_descriptions=["white", "wide", "leg"],
     )
     assert p.item_descriptions == ["white", "wide", "leg"]
+
+
+def test_product_price_fields_default_to_none() -> None:
+    p = Product(store="S", item_name="X", item_image_links=[], item_link="u", price="$1", tags=[])
+    assert p.price_amount is None
+    assert p.original_price_amount is None
+    assert p.currency is None

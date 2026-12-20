@@ -8,7 +8,7 @@ from ..card_descriptions import (
     merge_unique_word_lists,
     unique_words_from_texts,
 )
-from ..parsing import collect_image_urls, first_match
+from ..parsing import collect_image_urls, first_match, parse_price
 from ..product import Product
 
 STORE_NAME = "AmericanEagle"
@@ -64,6 +64,7 @@ class AmericanEagleScraper(BaseScraper):
                 link = self.base_url + link
 
             if name:
+                parsed = parse_price(price)
                 item_descriptions = _american_eagle_item_descriptions(card, name)
                 products.append(
                     Product(
@@ -72,6 +73,9 @@ class AmericanEagleScraper(BaseScraper):
                         item_image_links=item_image_links,
                         item_link=link,
                         price=price,
+                        price_amount=parsed.current,
+                        original_price_amount=parsed.original,
+                        currency=parsed.currency,
                         tags=tags,
                         item_descriptions=item_descriptions,
                     )

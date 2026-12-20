@@ -58,3 +58,22 @@ def test_search_products_caps_length_and_tokens_and_escapes_wildcards():
     assert "'%', '\\%'" in sql
     assert "'_', '\\_'" in sql
     assert "'\\', '\\\\'" in sql
+
+
+NUMERIC_MIGRATION = SUPABASE / "migrations" / "20261219130000_store_numeric_prices.sql"
+
+
+def test_numeric_price_migration_adds_columns_and_function_reads_them():
+    sql = NUMERIC_MIGRATION.read_text()
+    assert "add column if not exists original_price_amount numeric(12, 2)" in sql
+    assert "add column if not exists currency text" in sql
+    assert "p ->> 'original_price_amount'" in sql
+    assert "p ->> 'price_amount'" in sql
+    assert GRANT_UPSERT in sql
+
+
+def test_schema_products_has_numeric_price_columns_and_fallback():
+    sql = PRODUCTS.read_text()
+    assert "original_price_amount numeric(12, 2)" in sql
+    assert "p ->> 'original_price_amount'" in sql
+    assert "Fallback for old clients" in sql
