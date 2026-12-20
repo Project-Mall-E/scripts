@@ -55,10 +55,11 @@ async def test_run_max_urls_per_shop() -> None:
     mock_p = MagicMock()
     mock_p.chromium.launch = AsyncMock(return_value=mock_browser)
     mock_playwright = MagicMock()
-    mock_playwright.__aenter__ = AsyncMock(return_value=mock_p)
+    mock_playwright.start = AsyncMock(return_value=mock_p)
+    mock_p.stop = AsyncMock()
     mock_playwright.__aexit__ = AsyncMock(return_value=None)
     with patch(
-        "get_store_url_and_tags.scraping.orchestrator.async_playwright",
+        "get_store_url_and_tags.utils.browser.async_playwright",
         return_value=mock_playwright,
     ):
         with patch(
@@ -89,10 +90,11 @@ async def test_run_sequential(sample_store_link, sample_product) -> None:
     mock_p = MagicMock()
     mock_p.chromium.launch = AsyncMock(return_value=mock_browser)
     mock_playwright = MagicMock()
-    mock_playwright.__aenter__ = AsyncMock(return_value=mock_p)
+    mock_playwright.start = AsyncMock(return_value=mock_p)
+    mock_p.stop = AsyncMock()
     mock_playwright.__aexit__ = AsyncMock(return_value=None)
     with patch(
-        "get_store_url_and_tags.scraping.orchestrator.async_playwright",
+        "get_store_url_and_tags.utils.browser.async_playwright",
         return_value=mock_playwright,
     ):
         with patch(
@@ -121,10 +123,11 @@ async def test_run_no_scraper_for_store() -> None:
     mock_p = MagicMock()
     mock_p.chromium.launch = AsyncMock(return_value=mock_browser)
     mock_playwright = MagicMock()
-    mock_playwright.__aenter__ = AsyncMock(return_value=mock_p)
+    mock_playwright.start = AsyncMock(return_value=mock_p)
+    mock_p.stop = AsyncMock()
     mock_playwright.__aexit__ = AsyncMock(return_value=None)
     with patch(
-        "get_store_url_and_tags.scraping.orchestrator.async_playwright",
+        "get_store_url_and_tags.utils.browser.async_playwright",
         return_value=mock_playwright,
     ):
         with patch(
@@ -211,11 +214,12 @@ async def test_run_merges_same_product_from_two_pages_and_logs_count(caplog) -> 
     mock_p = MagicMock()
     mock_p.chromium.launch = AsyncMock(return_value=mock_browser)
     mock_playwright = MagicMock()
-    mock_playwright.__aenter__ = AsyncMock(return_value=mock_p)
+    mock_playwright.start = AsyncMock(return_value=mock_p)
+    mock_p.stop = AsyncMock()
     mock_playwright.__aexit__ = AsyncMock(return_value=None)
     with caplog.at_level(logging.INFO):
         with patch(
-            "get_store_url_and_tags.scraping.orchestrator.async_playwright",
+            "get_store_url_and_tags.utils.browser.async_playwright",
             return_value=mock_playwright,
         ):
             with patch(
@@ -240,7 +244,8 @@ def _fake_playwright():
     mock_p = MagicMock()
     mock_p.chromium.launch = AsyncMock(return_value=mock_browser)
     mock_playwright = MagicMock()
-    mock_playwright.__aenter__ = AsyncMock(return_value=mock_p)
+    mock_playwright.start = AsyncMock(return_value=mock_p)
+    mock_p.stop = AsyncMock()
     mock_playwright.__aexit__ = AsyncMock(return_value=None)
     return mock_playwright
 
@@ -260,7 +265,7 @@ async def test_run_records_store_stats(sample_product) -> None:
         ]
     )
     with patch(
-        "get_store_url_and_tags.scraping.orchestrator.async_playwright",
+        "get_store_url_and_tags.utils.browser.async_playwright",
         return_value=_fake_playwright(),
     ):
         with patch(
@@ -279,7 +284,7 @@ async def test_run_records_store_error() -> None:
     scraper = MagicMock()
     scraper.scrape = AsyncMock(side_effect=RuntimeError("boom"))
     with patch(
-        "get_store_url_and_tags.scraping.orchestrator.async_playwright",
+        "get_store_url_and_tags.utils.browser.async_playwright",
         return_value=_fake_playwright(),
     ):
         with patch(

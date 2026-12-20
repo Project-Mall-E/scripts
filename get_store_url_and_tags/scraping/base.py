@@ -48,6 +48,7 @@ class BaseScraper:
         page_wait_seconds: float = 2.5,
         scroll_delay_seconds: float = 0.6,
         scroll_count: int = 2,
+        timeout_ms: float = 30000,
     ) -> list[Product]:
         """
         Navigate to the category URL, wait for content, then parse HTML into Product list.
@@ -56,7 +57,7 @@ class BaseScraper:
         logger.info("[%s] Navigating to %s ...", self.store_name, url)
 
         try:
-            await page.goto(url, wait_until="domcontentloaded", timeout=30000)
+            await page.goto(url, wait_until="domcontentloaded", timeout=timeout_ms)
             logger.info(
                 "[%s] Page loaded. Waiting for any bot checks to complete...",
                 self.store_name,
@@ -71,7 +72,7 @@ class BaseScraper:
                         self.store_name,
                         ready_selector,
                     )
-                    await page.wait_for_selector(ready_selector, timeout=15000)
+                    await page.wait_for_selector(ready_selector, timeout=timeout_ms / 2)
                 except Exception as e:
                     logger.warning(
                         "[%s] Timeout or error waiting for selector: %s",

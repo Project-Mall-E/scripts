@@ -11,6 +11,7 @@ from .orchestrator import DiscoveryOrchestrator
 from .output import dump_discovered_urls, emit_discovery_summary
 from .summary import ScrapeStats, StoreSummary, build_summaries, exit_code_for
 from .tagging.normalizer import TagNormalizer
+from .utils.browser import BrowserPool
 from .utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -93,6 +94,22 @@ async def run_pipeline(
     options: PipelineOptions,
 ) -> PipelineResult:
     """
+    Run the pipeline with one browser pool, started on first use and closed at the end.
+    See _run_pipeline for the steps.
+    """
+    pool = BrowserPool(headless=options.headless)
+    try:
+        return await _run_pipeline(config, options, pool)
+    finally:
+        await pool.close()
+
+
+async def _run_pipeline(
+    config: Config,
+    options: PipelineOptions,
+    pool: BrowserPool,
+) -> PipelineResult:
+    """
     Run discovery, optional category filter, optional dump, optional scraping, optional storage.
     Returns PipelineResult(entries, products). Does not emit to stdout; caller calls output.emit_*.
     """
@@ -106,7 +123,7 @@ async def run_pipeline(
         options.debug_dir = Path(__file__).resolve().parent / "debug"  # noqa: ASYNC240 (path math only, no I/O)
 
     logger.info("Discovery phase starting ...")
-    orchestrator = DiscoveryOrchestrator(config=config, headless=options.headless)
+    orchestrator = DiscoveryOrchestrator(config=config, headless=options.headless, pool=pool)
     try:
         entries = await orchestrator.run(
             stores=options.stores_filter, sequential=options.sequential
@@ -147,6 +164,7 @@ async def run_pipeline(
             headless=options.headless,
             dump_item_html=options.dump_item_html,
             settings=config.settings,
+            pool=pool,
         )
         products = await scraping_orchestrator.run(
             entries,

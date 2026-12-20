@@ -24,13 +24,14 @@ async def test_navigation_discover_mocked_browser(sample_store_definition: Store
     mock_page.context = MagicMock()
     mock_page.context.close = AsyncMock()
     mock_context = MagicMock()
+    mock_context.close = AsyncMock()
     mock_context.new_page = AsyncMock(return_value=mock_page)
     mock_context.__aenter__ = AsyncMock(return_value=mock_context)
     mock_context.__aexit__ = AsyncMock(return_value=None)
     mock_browser = MagicMock()
     mock_browser.new_context = AsyncMock(return_value=mock_context)
     mock_browser.is_connected = MagicMock(return_value=True)
-    with patch.object(nav, "_get_browser", new_callable=AsyncMock, return_value=mock_browser):
+    with patch.object(nav.pool, "_get_browser", new_callable=AsyncMock, return_value=mock_browser):
         with patch("get_store_url_and_tags.discovery.navigation.URLClassifier") as mock_cls:
             mock_cls.return_value.filter_category_urls.return_value = [
                 "https://www.teststore.com/womens/tops"

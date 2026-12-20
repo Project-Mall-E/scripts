@@ -4,10 +4,9 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Optional
 from urllib.parse import urldefrag
 
-from playwright.async_api import async_playwright
-
 from ..discovery.stores_links import StoreLink
 from ..summary import ScrapeStats
+from ..utils.browser import BrowserPool
 from ..utils.logger import get_logger
 from .product import Product
 from .scrapers import get_scraper_for_store
@@ -78,87 +77,83 @@ class ScrapingOrchestrator:
         dump_item_html: bool = False,
         settings: Optional["Settings"] = None,
         max_concurrent_stores: int = MAX_CONCURRENT_STORES,
+        pool: BrowserPool | None = None,
     ):
         self.headless = headless
         self.dump_item_html = dump_item_html
         self.settings = settings
         self.max_concurrent_stores = max_concurrent_stores
+        self._owns_pool = pool is None
+        self.pool = pool or BrowserPool(headless=headless)
         self.store_stats: dict[str, ScrapeStats] = {}  # filled by run(), read by the run summary
 
     async def _scrape_one_store(
         self,
-        browser,
         store_name: str,
         store_entries: list[StoreLink],
         semaphore: asyncio.Semaphore,
     ) -> list[Product]:
         """Scrape all entries for a single store (one context, sequential requests)."""
         async with semaphore:
-            context = await browser.new_context(
-                user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-                viewport={"width": 1920, "height": 1080},
+            async with self.pool.page() as page:
+                return await self._scrape_store_page(page, store_name, store_entries)
+
+    async def _scrape_store_page(
+        self, page, store_name: str, store_entries: list[StoreLink]
+    ) -> list[Product]:
+        """Scrape all entries for one store on one page."""
+        products: list[Product] = []
+        stats = self.store_stats.setdefault(store_name, ScrapeStats())
+        scraper = None
+        try:
+            scraper = get_scraper_for_store(store_name)
+            if not scraper:
+                logger.warning(
+                    "No scraper available for store: %s, skipping %d URLs",
+                    store_name,
+                    len(store_entries),
+                )
+                return products
+            page_wait = (
+                getattr(self.settings, "scrape_page_wait_seconds", 2.5) if self.settings else 2.5
             )
-            page = await context.new_page()
-            await page.add_init_script("""
-                Object.defineProperty(navigator, 'webdriver', {
-                    get: () => undefined
-                })
-            """)
-            products: list[Product] = []
-            stats = self.store_stats.setdefault(store_name, ScrapeStats())
-            scraper = None
-            try:
-                scraper = get_scraper_for_store(store_name)
-                if not scraper:
-                    logger.warning(
-                        "No scraper available for store: %s, skipping %d URLs",
-                        store_name,
-                        len(store_entries),
-                    )
-                    return products
-                page_wait = (
-                    getattr(self.settings, "scrape_page_wait_seconds", 2.5)
-                    if self.settings
-                    else 2.5
-                )
-                scroll_delay = (
-                    getattr(self.settings, "scrape_scroll_delay_seconds", 0.6)
-                    if self.settings
-                    else 0.6
-                )
-                scroll_count = (
-                    getattr(self.settings, "scrape_scroll_count", 2) if self.settings else 2
-                )
-                for entry in store_entries:
-                    logger.info("Scraping products for %s at %s", store_name, entry.url)
-                    batch = await scraper.scrape(
-                        page,
-                        entry.url,
-                        entry.tags,
-                        dump_html=self.dump_item_html,
-                        page_wait_seconds=page_wait,
-                        scroll_delay_seconds=scroll_delay,
-                        scroll_count=scroll_count,
-                    )
-                    logger.info("Found %d products at %s", len(batch), entry.url)
-                    products.extend(batch)
-                    stats.urls_scraped += 1
-            except Exception as e:
-                stats.error = str(e) or type(e).__name__
-                raise
-            finally:
-                dropped = getattr(scraper, "cards_dropped", 0)
-                stats.cards_dropped = dropped if isinstance(dropped, int) else 0
-                await context.close()
-            products, merged_count = merge_duplicate_products(products)
-            stats.products = len(products)
-            logger.info(
-                "[%s] Merged %d duplicate products (same link on several pages); %d unique products",
-                store_name,
-                merged_count,
-                len(products),
+            scroll_delay = (
+                getattr(self.settings, "scrape_scroll_delay_seconds", 0.6) if self.settings else 0.6
             )
-            return products
+            scroll_count = getattr(self.settings, "scrape_scroll_count", 2) if self.settings else 2
+            timeout_s = (
+                getattr(self.settings, "request_timeout_seconds", 30.0) if self.settings else 30.0
+            )
+            for entry in store_entries:
+                logger.info("Scraping products for %s at %s", store_name, entry.url)
+                batch = await scraper.scrape(
+                    page,
+                    entry.url,
+                    entry.tags,
+                    dump_html=self.dump_item_html,
+                    page_wait_seconds=page_wait,
+                    scroll_delay_seconds=scroll_delay,
+                    scroll_count=scroll_count,
+                    timeout_ms=timeout_s * 1000,
+                )
+                logger.info("Found %d products at %s", len(batch), entry.url)
+                products.extend(batch)
+                stats.urls_scraped += 1
+        except Exception as e:
+            stats.error = str(e) or type(e).__name__
+            raise
+        finally:
+            dropped = getattr(scraper, "cards_dropped", 0)
+            stats.cards_dropped = dropped if isinstance(dropped, int) else 0
+        products, merged_count = merge_duplicate_products(products)
+        stats.products = len(products)
+        logger.info(
+            "[%s] Merged %d duplicate products (same link on several pages); %d unique products",
+            store_name,
+            merged_count,
+            len(products),
+        )
+        return products
 
     async def run(
         self,
@@ -193,34 +188,29 @@ class ScrapingOrchestrator:
         total_entries = len(entries)
         semaphore = asyncio.Semaphore(1 if sequential else self.max_concurrent_stores)
 
-        async with async_playwright() as p:
-            browser = await p.chromium.launch(headless=self.headless)
-            try:
-                if sequential:
-                    all_products = []
-                    for store_name, store_entries in per_store:
-                        result = await self._scrape_one_store(
-                            browser, store_name, store_entries, semaphore
-                        )
+        try:
+            if sequential:
+                all_products = []
+                for store_name, store_entries in per_store:
+                    result = await self._scrape_one_store(store_name, store_entries, semaphore)
+                    all_products.extend(result)
+            else:
+                results = await asyncio.gather(
+                    *[
+                        self._scrape_one_store(store_name, store_entries, semaphore)
+                        for store_name, store_entries in per_store
+                    ],
+                    return_exceptions=True,
+                )
+                all_products = []
+                for (store_name, _), result in zip(per_store, results, strict=False):
+                    if isinstance(result, Exception):
+                        logger.error("[%s] Scraping failed: %s", store_name, result, exc_info=True)
+                    else:
                         all_products.extend(result)
-                else:
-                    results = await asyncio.gather(
-                        *[
-                            self._scrape_one_store(browser, store_name, store_entries, semaphore)
-                            for store_name, store_entries in per_store
-                        ],
-                        return_exceptions=True,
-                    )
-                    all_products = []
-                    for (store_name, _), result in zip(per_store, results, strict=False):
-                        if isinstance(result, Exception):
-                            logger.error(
-                                "[%s] Scraping failed: %s", store_name, result, exc_info=True
-                            )
-                        else:
-                            all_products.extend(result)
-            finally:
-                await browser.close()
+        finally:
+            if self._owns_pool:
+                await self.pool.close()
 
         logger.info(
             "Scraping complete: %d products from %d entries", len(all_products), total_entries

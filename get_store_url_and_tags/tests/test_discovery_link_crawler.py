@@ -46,13 +46,16 @@ async def test_link_crawler_discover_mocked() -> None:
     mock_page.context = MagicMock()
     mock_page.context.close = AsyncMock()
     mock_context = MagicMock()
+    mock_context.close = AsyncMock()
     mock_context.new_page = AsyncMock(return_value=mock_page)
     mock_context.__aenter__ = AsyncMock(return_value=mock_context)
     mock_context.__aexit__ = AsyncMock(return_value=None)
     mock_browser = MagicMock()
     mock_browser.new_context = AsyncMock(return_value=mock_context)
     mock_browser.is_connected = MagicMock(return_value=True)
-    with patch.object(crawler, "_get_browser", new_callable=AsyncMock, return_value=mock_browser):
+    with patch.object(
+        crawler.pool, "_get_browser", new_callable=AsyncMock, return_value=mock_browser
+    ):
         with patch.object(crawler.rate_limiter, "acquire", new_callable=AsyncMock):
             with patch.object(
                 crawler.robots_checker, "is_allowed", new_callable=AsyncMock, return_value=True

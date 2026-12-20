@@ -11,6 +11,7 @@ from .filters.robots_checker import RobotsChecker
 from .models import DiscoveredURL, StoreDefinition, StoreLink
 from .tagging.normalizer import TagNormalizer
 from .tagging.rules import TagExtractor
+from .utils.browser import BrowserPool
 from .utils.logger import get_logger
 from .utils.rate_limiter import RateLimiter
 
@@ -23,9 +24,16 @@ class DiscoveryOrchestrator:
     Returns List[StoreLink]. Dump/output is handled by the app layer.
     """
 
-    def __init__(self, config: Config | None = None, headless: bool = True):
+    def __init__(
+        self,
+        config: Config | None = None,
+        headless: bool = True,
+        pool: BrowserPool | None = None,
+    ):
         self.config = config or load_config()
         self.headless = headless
+        self._owns_pool = pool is None
+        self.pool = pool or BrowserPool(headless=headless)
         # store name -> strategies that found URLs ("sitemap", "seed", ...); read by the run summary
         self.strategies_used: dict[str, str] = {}
 
@@ -42,6 +50,7 @@ class DiscoveryOrchestrator:
         )
         self._nav_discovery = NavigationDiscovery(
             headless=headless,
+            pool=self.pool,
             timeout=self.config.settings.request_timeout_seconds * 1000,
             wait_for_nav=self.config.settings.navigation_wait_seconds,
             hover_delay_seconds=self.config.settings.navigation_hover_delay_seconds,
@@ -50,6 +59,7 @@ class DiscoveryOrchestrator:
         self._link_discovery = LinkCrawlerDiscovery(
             max_depth=self.config.settings.max_crawl_depth,
             headless=headless,
+            pool=self.pool,
             timeout=self.config.settings.request_timeout_seconds * 1000,
             post_goto_seconds=self.config.settings.link_crawler_post_goto_seconds,
             rate_limiter=self.rate_limiter,
@@ -211,3 +221,5 @@ class DiscoveryOrchestrator:
         await self._sitemap_discovery.close()
         await self._nav_discovery.close()
         await self._link_discovery.close()
+        if self._owns_pool:
+            await self.pool.close()

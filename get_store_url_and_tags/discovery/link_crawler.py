@@ -1,10 +1,11 @@
 import asyncio
 from collections import deque
 
-from playwright.async_api import Browser, Page, async_playwright
+from playwright.async_api import Page
 
 from ..filters.robots_checker import RobotsChecker
 from ..filters.url_classifier import URLClassifier
+from ..utils.browser import BrowserPool
 from ..utils.logger import get_logger
 from ..utils.rate_limiter import RateLimiter
 from ..utils.urls import abs_url, normalize_url
@@ -32,6 +33,7 @@ class LinkCrawlerDiscovery(DiscoveryStrategy):
         rate_limiter: RateLimiter | None = None,
         robots_checker: RobotsChecker | None = None,
         classifier: URLClassifier | None = None,
+        pool: BrowserPool | None = None,
     ):
         self.max_depth = max_depth
         self.max_pages = max_pages
@@ -41,37 +43,13 @@ class LinkCrawlerDiscovery(DiscoveryStrategy):
         self.rate_limiter = rate_limiter or RateLimiter()
         self.robots_checker = robots_checker or RobotsChecker()
         self.classifier = classifier or URLClassifier()
-        self._browser: Browser | None = None
-        self._playwright = None
-
-    async def _get_browser(self) -> Browser:
-        if self._browser is None or not self._browser.is_connected():
-            self._playwright = await async_playwright().start()
-            self._browser = await self._playwright.chromium.launch(headless=self.headless)
-        return self._browser
+        self._owns_pool = pool is None
+        self.pool = pool or BrowserPool(headless=headless)
 
     async def close(self):
-        if self._browser:
-            await self._browser.close()
-        if self._playwright:
-            await self._playwright.stop()
-
-    async def _create_page(self) -> Page:
-        """Create a new page with stealth settings."""
-        browser = await self._get_browser()
-        context = await browser.new_context(
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-            viewport={"width": 1920, "height": 1080},
-        )
-        page = await context.new_page()
-
-        await page.add_init_script("""
-            Object.defineProperty(navigator, 'webdriver', {
-                get: () => undefined
-            })
-        """)
-
-        return page
+        """Close the browser only if this strategy started its own pool."""
+        if self._owns_pool:
+            await self.pool.close()
 
     async def _extract_links(self, page: Page, store: StoreDefinition) -> list[dict]:
         """Extract all links from the page."""
@@ -144,8 +122,6 @@ class LinkCrawlerDiscovery(DiscoveryStrategy):
             "[%s] Starting link crawler discovery (max_depth=%s)", store.name, self.max_depth
         )
 
-        page = await self._create_page()
-
         visited: set[str] = set()
         queue: deque = deque()
         discovered: list[DiscoveredURL] = []
@@ -161,7 +137,7 @@ class LinkCrawlerDiscovery(DiscoveryStrategy):
 
         pages_crawled = 0
 
-        try:
+        async with self.pool.page() as page:
             while queue and pages_crawled < self.max_pages:
                 url, depth, nav_text = queue.popleft()
 
@@ -214,6 +190,3 @@ class LinkCrawlerDiscovery(DiscoveryStrategy):
                 len(discovered),
             )
             return discovered
-
-        finally:
-            await page.context.close()
