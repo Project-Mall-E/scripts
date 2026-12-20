@@ -69,7 +69,8 @@
       "name": "Anthropologie",
       "homepage": "https://www.anthropologie.com/",
       "domain": "anthropologie.com",
-      "discovery_strategy": "auto"
+      "discovery_strategy": "auto",
+      "disabled_reason": "blocked: homepage and robots.txt return 403 (DataDome, same as Urban Outfitters, scripts#40). Re-enable only through a product feed or partner API."
     },
     {
       "name": "Reformation",
