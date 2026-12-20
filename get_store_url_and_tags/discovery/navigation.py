@@ -1,10 +1,10 @@
 import asyncio
-from urllib.parse import urlparse
 
 from playwright.async_api import Browser, Page, async_playwright
 
 from ..filters.url_classifier import URLClassifier
 from ..utils.logger import get_logger
+from ..utils.urls import abs_url, normalize_url
 from .base import DiscoveredURL, DiscoveryStrategy, StoreDefinition
 
 logger = get_logger(__name__)
@@ -97,12 +97,9 @@ class NavigationDiscovery(DiscoveryStrategy):
                     href = await element.get_attribute("href")
                     text = await element.inner_text()
 
-                    if href:
-                        if href.startswith("/"):
-                            parsed = urlparse(store.homepage)
-                            href = f"{parsed.scheme}://{parsed.netloc}{href}"
-
-                        links.append({"url": href, "text": text.strip() if text else None})
+                    url = abs_url(href, store.homepage)
+                    if url is not None and store.is_own_site(url):
+                        links.append({"url": url, "text": text.strip() if text else None})
                 except Exception:
                     continue
 
@@ -175,7 +172,7 @@ class NavigationDiscovery(DiscoveryStrategy):
             seen_urls = set()
 
             for link in links:
-                url = link["url"].rstrip("/").split("#")[0]
+                url = normalize_url(link["url"])
 
                 if url in seen_urls:
                     continue

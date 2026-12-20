@@ -2,6 +2,7 @@ import re
 from urllib.parse import urlparse
 
 from ..utils.logger import get_logger
+from ..utils.urls import normalize_url
 
 logger = get_logger(__name__)
 
@@ -199,7 +200,7 @@ class URLClassifier:
         result = []
 
         for url in urls:
-            normalized = url.rstrip("/").split("#")[0]
+            normalized = normalize_url(url)
 
             if normalized in seen:
                 continue

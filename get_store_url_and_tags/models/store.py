@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass, field
 
+from ..utils.urls import same_site
+
 
 @dataclass
 class StoreDefinition:
@@ -27,4 +29,11 @@ class StoreDefinition:
     seed_urls: list[str] = field(
         default_factory=list
     )  # known category URLs, used when every strategy finds nothing
+    extra_domains: list[str] = field(
+        default_factory=list
+    )  # other hosts the store legitimately uses (e.g. a redirect domain)
     disabled_reason: str | None = None  # when set, the store is skipped with one log line
+
+    def is_own_site(self, url: str) -> bool:
+        """True when url is on the store's domain, a subdomain, or an extra domain."""
+        return any(same_site(url, d) for d in (self.domain, *self.extra_domains))

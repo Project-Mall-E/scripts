@@ -151,3 +151,9 @@ async def test_process_robots_blocks_some() -> None:
     urls = [r.url for r in result]
     assert allowed_url in urls
     assert blocked_url not in urls
+
+
+def test_deduplicate_urls_ignores_tracking_params_and_host_case() -> None:
+    a = DiscoveredURL(url="https://WWW.ae.com/women?utm_source=x", store_name="S")
+    b = DiscoveredURL(url="https://www.ae.com/women/#top", store_name="S")
+    assert len(deduplicate_urls([a, b])) == 1

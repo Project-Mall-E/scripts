@@ -13,11 +13,21 @@ def test_link_crawler_name() -> None:
     assert crawler.name == "link_crawler"
 
 
-def test_is_same_domain() -> None:
-    crawler = LinkCrawlerDiscovery(max_depth=2)
-    assert crawler._is_same_domain("https://example.com/path", "example.com") is True
-    assert crawler._is_same_domain("https://sub.example.com/path", "example.com") is True
-    assert crawler._is_same_domain("https://other.com/path", "example.com") is False
+def test_store_own_site_rules() -> None:
+    store = StoreDefinition(name="T", homepage="https://www.ae.com", domain="ae.com")
+    assert store.is_own_site("https://www.ae.com/a") is True
+    assert store.is_own_site("https://mae.com/a") is False
+    assert store.is_own_site("https://ae.com.evil.net/a") is False
+
+
+def test_store_extra_domains_allowed() -> None:
+    store = StoreDefinition(
+        name="R",
+        homepage="https://www.reformation.com",
+        domain="reformation.com",
+        extra_domains=["thereformation.com"],
+    )
+    assert store.is_own_site("https://www.thereformation.com/a") is True
 
 
 @pytest.mark.asyncio

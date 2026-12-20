@@ -9,6 +9,7 @@ from ..models import DiscoveredURL, StoreLink
 from ..tagging.normalizer import TagNormalizer
 from ..tagging.rules import TagExtractor
 from ..utils.logger import get_logger
+from ..utils.urls import normalize_url
 
 logger = get_logger(__name__)
 
@@ -18,7 +19,7 @@ def deduplicate_urls(urls: list[DiscoveredURL]) -> list[DiscoveredURL]:
     seen: dict[str, DiscoveredURL] = {}
 
     for url in urls:
-        key = url.url.rstrip("/")
+        key = normalize_url(url.url)
 
         if key not in seen:
             seen[key] = url

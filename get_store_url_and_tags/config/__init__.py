@@ -67,6 +67,7 @@ def load_config(config_path: str | None = None) -> Config:
             max_path_depth=s.get("max_path_depth", None),
             sitemap_urls=s.get("sitemap_urls", []),
             seed_urls=s.get("seed_urls", []),
+            extra_domains=s.get("extra_domains", []),
             disabled_reason=s.get("disabled_reason"),
         )
         for s in data.get("stores", [])

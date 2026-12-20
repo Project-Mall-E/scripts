@@ -1,6 +1,5 @@
 import asyncio
 from collections import deque
-from urllib.parse import urlparse
 
 from playwright.async_api import Browser, Page, async_playwright
 
@@ -8,6 +7,7 @@ from ..filters.robots_checker import RobotsChecker
 from ..filters.url_classifier import URLClassifier
 from ..utils.logger import get_logger
 from ..utils.rate_limiter import RateLimiter
+from ..utils.urls import abs_url, normalize_url
 from .base import DiscoveredURL, DiscoveryStrategy, StoreDefinition
 
 logger = get_logger(__name__)
@@ -73,14 +73,6 @@ class LinkCrawlerDiscovery(DiscoveryStrategy):
 
         return page
 
-    def _is_same_domain(self, url: str, domain: str) -> bool:
-        """Check if URL belongs to the same domain."""
-        try:
-            parsed = urlparse(url)
-            return domain in parsed.netloc
-        except Exception:
-            return False
-
     async def _extract_links(self, page: Page, store: StoreDefinition) -> list[dict]:
         """Extract all links from the page."""
         links = []
@@ -93,20 +85,12 @@ class LinkCrawlerDiscovery(DiscoveryStrategy):
                     href = await element.get_attribute("href")
                     text = await element.inner_text()
 
-                    if not href:
-                        continue
-
-                    if href.startswith("/"):
-                        parsed = urlparse(store.homepage)
-                        href = f"{parsed.scheme}://{parsed.netloc}{href}"
-                    elif href.startswith("#"):
-                        continue
-
-                    if not self._is_same_domain(href, store.domain):
+                    url = abs_url(href, store.homepage)
+                    if url is None or not store.is_own_site(url):
                         continue
 
                     links.append(
-                        {"url": href.split("#")[0], "text": text.strip() if text else None}
+                        {"url": normalize_url(url), "text": text.strip() if text else None}
                     )
                 except Exception:
                     continue
@@ -167,7 +151,7 @@ class LinkCrawlerDiscovery(DiscoveryStrategy):
         discovered: list[DiscoveredURL] = []
 
         queue.append((store.homepage, 0, None))
-        visited.add(store.homepage.rstrip("/"))
+        visited.add(normalize_url(store.homepage))
 
         classifier = URLClassifier(
             extra_category_patterns=store.extra_category_patterns,
@@ -214,7 +198,7 @@ class LinkCrawlerDiscovery(DiscoveryStrategy):
                         links = await self._extract_links(page, store)
 
                         for link in links:
-                            normalized = link["url"].rstrip("/")
+                            normalized = normalize_url(link["url"])
                             if normalized not in visited:
                                 visited.add(normalized)
                                 queue.append((link["url"], depth + 1, link["text"]))

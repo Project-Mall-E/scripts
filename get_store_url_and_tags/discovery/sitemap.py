@@ -153,6 +153,7 @@ class SitemapDiscovery(DiscoveryStrategy):
             logger.info("[%s] No URLs found in sitemaps", store.name)
             return []
 
+        all_page_urls = [u for u in all_page_urls if store.is_own_site(u)]
         logger.info("[%s] Found %s total URLs in sitemap", store.name, len(all_page_urls))
 
         classifier = URLClassifier(
