@@ -38,6 +38,7 @@ class StoreDefinition:
         None  # "structured" = read JSON-LD only; None = registered parser, else JSON-LD fallback
     )
     max_pages: int = DEFAULT_MAX_PAGES  # pages / load-more steps read per category
+    daily_page_budget: int | None = None  # page loads per day for this store; None = global default
     disabled_reason: str | None = None  # when set, the store is skipped with one log line
 
     def is_own_site(self, url: str) -> bool:

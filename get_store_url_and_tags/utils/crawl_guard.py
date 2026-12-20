@@ -1,0 +1,210 @@
+"""Polite crawling: per-store pacing, bot-check stop, daily page budget, recent-page skip.
+
+The scraper asks the guard before each page load. The guard never hides who is crawling;
+it only slows down, skips and stops.
+"""
+
+import asyncio
+import json
+import random
+import time
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from urllib.parse import urldefrag, urlparse
+
+from .logger import get_logger
+
+logger = get_logger(__name__)
+
+BLOCK_STATUSES = frozenset({403, 429})
+# Lower-case text in the page title that means a bot check, not a store page.
+CHALLENGE_TITLE_MARKERS = (
+    "client challenge",
+    "just a moment",
+    "access denied",
+    "attention required",
+    "are you a robot",
+    "verify you are human",
+    "pardon our interruption",
+)
+
+
+class StoreStopped(Exception):
+    """The store is stopped for the rest of the run (blocked or out of budget)."""
+
+    def __init__(self, store: str, reason: str):
+        super().__init__(f"{store} stopped: {reason}")
+        self.store = store
+        self.reason = reason
+
+
+def block_reason(status: int | None, title: str | None) -> str | None:
+    """Why a response looks like a block (HTTP 403/429 or a bot-check title), else None."""
+    if isinstance(status, int) and status in BLOCK_STATUSES:
+        return f"HTTP {status}"
+    lowered = (title or "").strip().lower()
+    for marker in CHALLENGE_TITLE_MARKERS:
+        if marker in lowered:
+            return f"bot check page ({title.strip()!r})"
+    return None
+
+
+class BlockedPage(Exception):
+    """A page load came back as a block (HTTP 403/429 or a bot-check page)."""
+
+    def __init__(self, reason: str):
+        super().__init__(reason)
+        self.reason = reason
+
+
+@dataclass
+class CrawlCounts:
+    """What the guard saw for one store; printed in the run summary."""
+
+    fetched: int = 0
+    skipped: int = 0
+    blocks: int = 0
+    stopped_reason: str | None = None
+
+
+class CrawlGuard:
+    """One guard per run. All page loads of a store go through before_page()."""
+
+    def __init__(
+        self,
+        delay_min: float = 2.0,
+        delay_max: float = 5.0,
+        default_budget: int | None = 500,
+        budgets: dict[str, int] | None = None,
+        recent_days: float = 7.0,
+        image_delay_min: float = 0.5,
+        image_delay_max: float = 1.5,
+        backoff_seconds: tuple[float, ...] = (30.0, 120.0),
+        state_path: Path | None = None,
+    ):
+        self.delay_min = max(0.0, delay_min)
+        self.delay_max = max(self.delay_min, delay_max)
+        self.default_budget = default_budget
+        self.budgets = budgets or {}
+        self.recent_days = recent_days
+        self.image_delay_min = max(0.0, image_delay_min)
+        self.image_delay_max = max(self.image_delay_min, image_delay_max)
+        self.backoff_seconds = backoff_seconds
+        self.state_path = state_path
+        self.counts: dict[str, CrawlCounts] = {}
+        self._last: dict[str, float] = {}  # domain key -> monotonic time of the last request
+        self._locks: dict[str, asyncio.Lock] = {}
+        self._state = self._load_state()
+
+    # --- state (pages fetched today, product pages fetched recently) ---
+    def _load_state(self) -> dict:
+        today = datetime.now(UTC).date().isoformat()
+        state = {"day": today, "pages_today": {}, "fetched_at": {}}
+        if self.state_path is not None and Path(self.state_path).exists():
+            try:
+                saved = json.loads(Path(self.state_path).read_text(encoding="utf-8"))
+            except (OSError, ValueError) as e:
+                logger.warning("Ignoring unreadable crawl state %s: %s", self.state_path, e)
+                return state
+            state["fetched_at"] = saved.get("fetched_at", {})
+            if saved.get("day") == today:
+                state["pages_today"] = saved.get("pages_today", {})
+        return state
+
+    def save_state(self) -> None:
+        if self.state_path is None:
+            return
+        cutoff = time.time() - self.recent_days * 86400
+        self._state["fetched_at"] = {
+            u: t for u, t in self._state["fetched_at"].items() if t >= cutoff
+        }
+        try:
+            Path(self.state_path).parent.mkdir(parents=True, exist_ok=True)
+            Path(self.state_path).write_text(json.dumps(self._state), encoding="utf-8")
+        except OSError as e:
+            logger.warning("Could not save crawl state %s: %s", self.state_path, e)
+
+    # --- pacing ---
+    def _lock(self, key: str) -> asyncio.Lock:
+        return self._locks.setdefault(key, asyncio.Lock())
+
+    async def _pace(self, key: str, low: float, high: float) -> None:
+        """Wait so that requests to `key` are 'random(low, high)' seconds apart, one at a time."""
+        async with self._lock(key):
+            target = random.uniform(low, high)
+            last = self._last.get(key)
+            wait = target - (time.monotonic() - last) if last is not None else 0.0
+            if wait > 0:
+                logger.debug("Crawl delay %s: %.2fs", key, wait)
+                await asyncio.sleep(wait)
+            self._last[key] = time.monotonic()
+
+    def _counts(self, store: str) -> CrawlCounts:
+        return self.counts.setdefault(store, CrawlCounts())
+
+    def budget_for(self, store: str) -> int | None:
+        return self.budgets.get(store, self.default_budget)
+
+    def is_stopped(self, store: str) -> str | None:
+        return self._counts(store).stopped_reason
+
+    def stop(self, store: str, reason: str) -> None:
+        counts = self._counts(store)
+        if counts.stopped_reason is None:
+            counts.stopped_reason = reason
+            logger.error("[%s] Stopped for the rest of the run: %s", store, reason)
+
+    async def before_page(self, store: str, domain: str) -> None:
+        """Call before every page load of `store`. Raises StoreStopped when it may not go on."""
+        counts = self._counts(store)
+        if counts.stopped_reason:
+            raise StoreStopped(store, counts.stopped_reason)
+        budget = self.budget_for(store)
+        used = self._state["pages_today"].get(store, 0)
+        if budget is not None and used >= budget:
+            self.stop(store, f"daily page budget of {budget} used")
+            raise StoreStopped(store, counts.stopped_reason)
+        await self._pace(domain or store, self.delay_min, self.delay_max)
+        self._state["pages_today"][store] = used + 1
+        counts.fetched += 1
+
+    async def before_image(self, host: str) -> None:
+        """Separate, lighter pacing for image servers (for example Scene7)."""
+        await self._pace(f"image:{host}", self.image_delay_min, self.image_delay_max)
+
+    # --- blocks ---
+    async def backoff(self, store: str, attempt: int, reason: str) -> bool:
+        """Record a block and wait. Returns True if the caller may retry, False when the
+        store is now stopped (retries used up)."""
+        self._counts(store).blocks += 1
+        if attempt >= len(self.backoff_seconds):
+            self.stop(store, f"blocked ({reason}); gave up after {attempt} retries")
+            return False
+        wait = self.backoff_seconds[attempt]
+        logger.warning("[%s] Blocked (%s). Backing off %.0fs ...", store, reason, wait)
+        await asyncio.sleep(wait)
+        return True
+
+    # --- recently fetched pages ---
+    @staticmethod
+    def _key(url: str) -> str:
+        return urldefrag(url.strip())[0].rstrip("/")
+
+    def recently_fetched(self, url: str) -> bool:
+        fetched = self._state["fetched_at"].get(self._key(url))
+        return fetched is not None and time.time() - fetched < self.recent_days * 86400
+
+    def should_skip(self, store: str, url: str) -> bool:
+        """True (and counted as skipped) when the page was fetched within recent_days."""
+        if self.recently_fetched(url):
+            self._counts(store).skipped += 1
+            return True
+        return False
+
+    def mark_fetched(self, url: str) -> None:
+        self._state["fetched_at"][self._key(url)] = time.time()
+
+
+def domain_of(url: str) -> str:
+    return (urlparse(url).hostname or "").removeprefix("www.")

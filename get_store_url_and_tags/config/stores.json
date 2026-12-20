@@ -58,6 +58,13 @@
     "rate_limit_seconds": 2.0,
     "max_retries": 3,
     "request_timeout_seconds": 30,
-    "max_crawl_depth": 2
+    "max_crawl_depth": 2,
+    "crawl_delay_min_seconds": 2,
+    "crawl_delay_max_seconds": 5,
+    "daily_page_budget": 500,
+    "recent_page_days": 7,
+    "image_delay_min_seconds": 0.5,
+    "image_delay_max_seconds": 1.5,
+    "block_backoff_seconds": [30, 120]
   }
 }

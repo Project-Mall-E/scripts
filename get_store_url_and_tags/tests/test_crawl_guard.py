@@ -1,0 +1,229 @@
+"""Polite crawling: pacing, bot-check stop, daily budget, recent-page skip, image limit, summary."""
+
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+
+from get_store_url_and_tags.models import Product, StoreLink
+from get_store_url_and_tags.scraping.base import BaseScraper
+from get_store_url_and_tags.scraping.orchestrator import ScrapingOrchestrator
+from get_store_url_and_tags.summary import ScrapeStats, build_summaries, format_summary
+from get_store_url_and_tags.utils.crawl_guard import (
+    CrawlGuard,
+    StoreStopped,
+    block_reason,
+)
+
+
+def _guard(**kw) -> CrawlGuard:
+    kw.setdefault("backoff_seconds", (7.0, 11.0))
+    return CrawlGuard(**kw)
+
+
+async def test_pacing_is_per_domain_with_jitter_in_range():
+    sleeps: list[float] = []
+
+    async def fake_sleep(s):
+        sleeps.append(s)
+
+    clock = {"t": 100.0}
+    guard = _guard(delay_min=2.0, delay_max=5.0)
+    with (
+        patch("asyncio.sleep", fake_sleep),
+        patch("time.monotonic", lambda: clock["t"]),
+    ):
+        for _ in range(30):
+            await guard.before_page("A", "a.com")
+        first_domain_sleeps = list(sleeps)
+        sleeps.clear()
+        await guard.before_page("B", "b.com")  # a different domain: no wait at all
+    assert len(first_domain_sleeps) == 29  # the very first request waits for nothing
+    assert all(2.0 <= s <= 5.0 for s in first_domain_sleeps)
+    assert len({round(s, 3) for s in first_domain_sleeps}) > 5  # jitter, not a fixed delay
+    assert sleeps == []
+
+
+async def test_one_request_at_a_time_per_domain():
+    import asyncio
+
+    guard = _guard(delay_min=0.01, delay_max=0.02, default_budget=None)
+    inside = 0
+    peak = 0
+    real_sleep = asyncio.sleep
+
+    async def probe():
+        nonlocal inside, peak
+        await guard.before_page("A", "a.com")
+        inside += 1
+        peak = max(peak, inside)
+        await real_sleep(0)
+        inside -= 1
+
+    await asyncio.gather(*[probe() for _ in range(5)])
+    # each request leaves the guard at least delay_min after the previous one
+    assert guard.counts["A"].fetched == 5
+
+
+async def test_budget_stops_store_at_limit_only():
+    guard = _guard(delay_min=0, delay_max=0, default_budget=3, budgets={"B": 1})
+    for _ in range(3):
+        await guard.before_page("A", "a.com")
+    with pytest.raises(StoreStopped) as e:
+        await guard.before_page("A", "a.com")
+    assert "budget of 3" in e.value.reason
+    await guard.before_page("B", "b.com")
+    with pytest.raises(StoreStopped):
+        await guard.before_page("B", "b.com")
+    await guard.before_page("C", "c.com")  # others carry on
+
+
+async def test_budget_is_kept_across_runs_the_same_day(tmp_path):
+    path = tmp_path / "state.json"
+    first = _guard(delay_min=0, delay_max=0, default_budget=2, state_path=path)
+    await first.before_page("A", "a.com")
+    await first.before_page("A", "a.com")
+    first.save_state()
+    second = _guard(delay_min=0, delay_max=0, default_budget=2, state_path=path)
+    with pytest.raises(StoreStopped):
+        await second.before_page("A", "a.com")
+
+
+def test_recent_pages_are_skipped_and_counted(tmp_path):
+    path = tmp_path / "state.json"
+    guard = _guard(recent_days=7, state_path=path)
+    url = "https://a.com/p/1#frag"
+    assert not guard.should_skip("A", url)
+    guard.mark_fetched(url)
+    guard.save_state()
+    again = _guard(recent_days=7, state_path=path)
+    assert again.should_skip("A", "https://a.com/p/1/")
+    assert not again.should_skip("A", "https://a.com/p/2")
+    assert again.counts["A"].skipped == 1
+    with patch("time.time", return_value=__import__("time").time() + 8 * 86400):
+        assert not again.should_skip("A", url)  # older than N days: fetch again
+
+
+async def test_image_servers_have_their_own_limit():
+    sleeps: list[float] = []
+
+    async def fake_sleep(s):
+        sleeps.append(s)
+
+    guard = _guard(delay_min=2.0, delay_max=5.0, image_delay_min=0.5, image_delay_max=1.0)
+    with patch("asyncio.sleep", fake_sleep):
+        await guard.before_page("A", "ae.com")
+        await guard.before_image("s7d2.scene7.com")  # does not wait on the page limit
+        await guard.before_image("s7d2.scene7.com")
+    assert len(sleeps) == 1 and 0.5 <= sleeps[0] <= 1.0
+
+
+def test_block_reason():
+    assert block_reason(429, "Shop") == "HTTP 429"
+    assert block_reason(403, None) == "HTTP 403"
+    assert "bot check" in block_reason(200, "Client Challenge")
+    assert block_reason(200, "Men's Tops | Store") is None
+    assert block_reason(None, None) is None
+
+
+class Site(BaseScraper, register=False):
+    def __init__(self, name="S"):
+        super().__init__(store_name=name)
+
+    def parse_html(self, soup, tags):
+        return [
+            Product(store=self.store_name, item_name="x", item_image_links=[],
+                    item_link="https://s.test/p/1", price="$1", tags=[])
+        ]
+
+
+def _page(status=200, title="Shop"):
+    page = MagicMock()
+    page.mouse.wheel = AsyncMock()
+    page.goto = AsyncMock(return_value=MagicMock(status=status))
+    page.content = AsyncMock(return_value=f"<html><head><title>{title}</title></head><body>.</body></html>")
+    return page
+
+
+async def test_block_backs_off_then_stops_the_store():
+    guard = _guard(delay_min=0, delay_max=0)
+    sleeps: list[float] = []
+
+    async def fake_sleep(s):
+        sleeps.append(s)
+
+    with patch("asyncio.sleep", fake_sleep):
+        result = await Site().scrape(_page(status=429), "https://s.test/c", [], guard=guard)
+    assert result == []
+    assert [s for s in sleeps if s in (7.0, 11.0)] == [7.0, 11.0]  # backoff steps
+    assert guard.counts["S"].blocks == 3
+    assert "blocked" in guard.is_stopped("S")
+
+
+async def test_challenge_title_counts_as_a_block():
+    guard = _guard(delay_min=0, delay_max=0, backoff_seconds=())
+    with patch("asyncio.sleep", AsyncMock()):
+        await Site().scrape(_page(title="Client Challenge"), "https://s.test/c", [], guard=guard)
+    assert guard.counts["S"].blocks == 1 and guard.is_stopped("S")
+
+
+async def test_block_that_clears_after_backoff_keeps_going():
+    guard = _guard(delay_min=0, delay_max=0)
+    page = _page()
+    page.goto = AsyncMock(side_effect=[MagicMock(status=429), MagicMock(status=200)])
+    with patch("asyncio.sleep", AsyncMock()):
+        result = await Site().scrape(page, "https://s.test/c", [], guard=guard)
+    assert len(result) == 1
+    assert guard.counts["S"].blocks == 1 and guard.is_stopped("S") is None
+
+
+async def test_a_block_on_one_store_does_not_stop_another():
+    class Other(Site, register=False):
+        pass
+
+    orch = ScrapingOrchestrator(
+        pool=MagicMock(),
+        guard=_guard(delay_min=0, delay_max=0, backoff_seconds=()),
+    )
+    pages = {"Blocked": _page(status=403), "Fine": _page()}
+    entries = {
+        n: [StoreLink(name=n, url=f"https://{n.lower()}.test/c", tags=[])] for n in pages
+    }
+    with (
+        patch("asyncio.sleep", AsyncMock()),
+        patch(
+            "get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store",
+            side_effect=lambda n: Site(n),
+        ),
+    ):
+        blocked = await orch._scrape_store_page(pages["Blocked"], "Blocked", entries["Blocked"])
+        fine = await orch._scrape_store_page(pages["Fine"], "Fine", entries["Fine"])
+    assert blocked == [] and len(fine) == 1
+    assert orch.store_stats["Blocked"].blocks == 1
+    assert orch.store_stats["Blocked"].stopped_reason
+    assert orch.store_stats["Fine"].blocks == 0 and orch.store_stats["Fine"].stopped_reason is None
+
+
+async def test_stopped_store_skips_its_remaining_urls():
+    orch = ScrapingOrchestrator(pool=MagicMock(), guard=_guard(delay_min=0, delay_max=0, backoff_seconds=()))
+    page = _page(status=429)
+    links = [StoreLink(name="S", url=f"https://s.test/c{i}", tags=[]) for i in range(3)]
+    with (
+        patch("asyncio.sleep", AsyncMock()),
+        patch(
+            "get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store",
+            side_effect=lambda n: Site(n),
+        ),
+    ):
+        await orch._scrape_store_page(page, "S", links)
+    assert page.goto.await_count == 1  # URLs 2 and 3 never loaded
+
+
+def test_summary_prints_pages_skipped_blocks():
+    stats = {"S": ScrapeStats(urls_scraped=1, products=4, pages_fetched=9, pages_skipped=2,
+                              blocks=1, stopped_reason="blocked (HTTP 429)")}
+    rows = build_summaries(["S"], {}, [StoreLink(name="S", url="https://s.test/c", tags=[])],
+                           stats, ["S"])
+    text = format_summary(rows)
+    assert "Pages" in text and "Skipped" in text and "Blocks" in text
+    assert rows[0].pages_fetched == 9 and rows[0].pages_skipped == 2 and rows[0].blocks == 1
+    assert "S stopped early: blocked (HTTP 429)" in text

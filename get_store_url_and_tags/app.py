@@ -168,6 +168,10 @@ async def _run_pipeline(
             pool=pool,
             structured_stores=[st.name for st in config.stores if st.parser == PARSER_STRUCTURED],
             max_pages={st.name: st.max_pages for st in config.stores},
+            budgets={
+                st.name: st.daily_page_budget for st in config.stores if st.daily_page_budget
+            },
+            crawl_state_path=options.debug_dir / "crawl_state.json",
         )
         products = await scraping_orchestrator.run(
             entries,

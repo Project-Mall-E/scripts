@@ -164,6 +164,11 @@ mall-e-scrape --stores Abercrombie --store-in-database --delete-stale-items 14
 |-----|---------|-------------|
 | `rate_limit_seconds` | 1.2 | Per-domain delay between requests (polite crawler) |
 | `rate_limit_jitter` | 0.0 | Optional ± seconds added to rate limit (e.g. 0.2); helps avoid bot detection |
+| `crawl_delay_min_seconds` / `crawl_delay_max_seconds` | 2 / 5 | Product scraping: random wait between two page loads on one store; one page at a time per store |
+| `daily_page_budget` | 500 | Page loads per store per day (a store can set its own `daily_page_budget`); the store stops when used. Kept in `debug/crawl_state.json` |
+| `recent_page_days` | 7 | A product page fetched within this many days is not fetched again (`CrawlGuard.should_skip`) |
+| `image_delay_min_seconds` / `image_delay_max_seconds` | 0.5 / 1.5 | Separate limit for image servers (`CrawlGuard.before_image`) |
+| `block_backoff_seconds` | [30, 120] | On HTTP 403/429 or a bot-check title: wait these times and retry, then stop that store for the run |
 | `max_retries` | 3 | Retries for the robots.txt fetch and the sitemap fetch |
 | `request_timeout_seconds` | 30.0 | Timeout for HTTP and browser |
 | `robots_agent` | `ClothingAggregatorBot` | Product token matched against robots.txt rules; also sent as the User-Agent on the robots.txt request |

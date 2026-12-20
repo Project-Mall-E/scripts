@@ -29,6 +29,10 @@ class ScrapeStats:
     products: int = 0
     cards_dropped: int = 0
     error: str | None = None
+    pages_fetched: int = 0  # page loads the crawl guard allowed
+    pages_skipped: int = 0  # pages not fetched because they were fetched recently
+    blocks: int = 0  # HTTP 403/429 or bot-check pages met
+    stopped_reason: str | None = None  # why the store stopped early (block or budget)
 
 
 @dataclass
@@ -40,6 +44,10 @@ class StoreSummary:
     products: int | None
     cards_dropped: int | None
     status: str
+    pages_fetched: int | None = None
+    pages_skipped: int | None = None
+    blocks: int | None = None
+    stopped_reason: str | None = None
 
 
 def build_summaries(
@@ -88,6 +96,10 @@ def build_summaries(
                 products=(s.products if s else 0) if ran else None,
                 cards_dropped=(s.cards_dropped if s else 0) if ran else None,
                 status=status,
+                pages_fetched=(s.pages_fetched if s else 0) if ran else None,
+                pages_skipped=(s.pages_skipped if s else 0) if ran else None,
+                blocks=(s.blocks if s else 0) if ran else None,
+                stopped_reason=s.stopped_reason if s else None,
             )
         )
     return rows
@@ -106,7 +118,7 @@ def _cell(value: int | None) -> str:
 
 def format_summary(summaries: list[StoreSummary]) -> str:
     """Plain-text table, one line per store."""
-    header = ["Store", "Discovery", "URLs found", "URLs scraped", "Products", "Dropped", "Status"]
+    header = ["Store", "Discovery", "URLs found", "URLs scraped", "Products", "Dropped", "Pages", "Skipped", "Blocks", "Status"]
     rows = [
         [
             s.store,
@@ -115,6 +127,9 @@ def format_summary(summaries: list[StoreSummary]) -> str:
             _cell(s.urls_scraped),
             _cell(s.products),
             _cell(s.cards_dropped),
+            _cell(s.pages_fetched),
+            _cell(s.pages_skipped),
+            _cell(s.blocks),
             s.status,
         ]
         for s in summaries
@@ -123,6 +138,9 @@ def format_summary(summaries: list[StoreSummary]) -> str:
     lines = ["Run summary:"]
     for r in [header, *rows]:
         lines.append("  " + "  ".join(c.ljust(widths[i]) for i, c in enumerate(r)).rstrip())
+    for s in summaries:
+        if s.stopped_reason:
+            lines.append(f"  {s.store} stopped early: {s.stopped_reason}")
     return "\n".join(lines)
 
 

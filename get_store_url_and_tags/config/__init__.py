@@ -27,6 +27,14 @@ class Settings:
     robots_agent: str = "ClothingAggregatorBot"
     user_agent: str = DEFAULT_USER_AGENT
     max_crawl_depth: int = 2  # link crawler max depth
+    # Polite crawling (see utils/crawl_guard.py)
+    crawl_delay_min_seconds: float = 2.0  # random wait between two page loads on one store
+    crawl_delay_max_seconds: float = 5.0
+    daily_page_budget: int = 500  # page loads per store per day; a store may set its own
+    recent_page_days: float = 7.0  # a product page fetched within this many days is not fetched again
+    image_delay_min_seconds: float = 0.5  # image servers (e.g. Scene7) have their own, lighter limit
+    image_delay_max_seconds: float = 1.5
+    block_backoff_seconds: tuple[float, ...] = (30.0, 120.0)  # waits after a block, then the store stops
     # Scraping (product listing pages)
     scrape_page_wait_seconds: float = 2.5  # wait after page load before scraping
     scrape_scroll_delay_seconds: float = 0.6  # delay between scroll steps
@@ -81,6 +89,7 @@ def load_config(config_path: str | None = None) -> Config:
             extra_domains=s.get("extra_domains", []),
             parser=s.get("parser"),
             max_pages=s.get("max_pages", DEFAULT_MAX_PAGES),
+            daily_page_budget=s.get("daily_page_budget"),
             disabled_reason=s.get("disabled_reason"),
         )
         for s in data.get("stores", [])
@@ -95,6 +104,13 @@ def load_config(config_path: str | None = None) -> Config:
         robots_agent=settings_data.get("robots_agent", "ClothingAggregatorBot"),
         user_agent=settings_data.get("user_agent", DEFAULT_USER_AGENT),
         max_crawl_depth=settings_data.get("max_crawl_depth", 2),
+        crawl_delay_min_seconds=settings_data.get("crawl_delay_min_seconds", 2.0),
+        crawl_delay_max_seconds=settings_data.get("crawl_delay_max_seconds", 5.0),
+        daily_page_budget=settings_data.get("daily_page_budget", 500),
+        recent_page_days=settings_data.get("recent_page_days", 7.0),
+        image_delay_min_seconds=settings_data.get("image_delay_min_seconds", 0.5),
+        image_delay_max_seconds=settings_data.get("image_delay_max_seconds", 1.5),
+        block_backoff_seconds=tuple(settings_data.get("block_backoff_seconds", (30.0, 120.0))),
         scrape_page_wait_seconds=settings_data.get("scrape_page_wait_seconds", 2.5),
         scrape_scroll_delay_seconds=settings_data.get("scrape_scroll_delay_seconds", 0.6),
         scrape_scroll_count=settings_data.get("scrape_scroll_count", 2),
@@ -126,6 +142,7 @@ def save_config(config: Config, config_path: str) -> None:
                 "extra_exclude_patterns": s.extra_exclude_patterns,
                 "max_path_depth": s.max_path_depth,
                 "max_pages": s.max_pages,
+                **({"daily_page_budget": s.daily_page_budget} if s.daily_page_budget else {}),
             }
             for s in config.stores
         ],
@@ -137,6 +154,13 @@ def save_config(config: Config, config_path: str) -> None:
             "robots_agent": config.settings.robots_agent,
             "user_agent": config.settings.user_agent,
             "max_crawl_depth": config.settings.max_crawl_depth,
+            "crawl_delay_min_seconds": config.settings.crawl_delay_min_seconds,
+            "crawl_delay_max_seconds": config.settings.crawl_delay_max_seconds,
+            "daily_page_budget": config.settings.daily_page_budget,
+            "recent_page_days": config.settings.recent_page_days,
+            "image_delay_min_seconds": config.settings.image_delay_min_seconds,
+            "image_delay_max_seconds": config.settings.image_delay_max_seconds,
+            "block_backoff_seconds": list(config.settings.block_backoff_seconds),
             "scrape_page_wait_seconds": config.settings.scrape_page_wait_seconds,
             "scrape_scroll_delay_seconds": config.settings.scrape_scroll_delay_seconds,
             "scrape_scroll_count": config.settings.scrape_scroll_count,

@@ -9,6 +9,7 @@ from urllib.parse import urldefrag
 from ..models import Product, StoreLink
 from ..summary import ScrapeStats
 from ..utils.browser import BrowserPool
+from ..utils.crawl_guard import CrawlGuard
 from ..utils.logger import get_logger
 from .scrapers import get_scraper_for_store
 from .structured import StructuredScraper
@@ -86,6 +87,9 @@ class ScrapingOrchestrator:
         debug_dir: Path | None = None,
         html_sink: Callable[[str, str], None] | None = None,
         max_pages: dict[str, int] | None = None,
+        budgets: dict[str, int] | None = None,
+        crawl_state_path: Path | None = None,
+        guard: CrawlGuard | None = None,
     ):
         self.headless = headless
         self.dump_item_html = dump_item_html
@@ -95,9 +99,27 @@ class ScrapingOrchestrator:
         self.html_sink = html_sink  # called with (url, html) for every page scraped
         self.max_pages = max_pages or {}  # store name -> pages per category (default 1)
         self.max_concurrent_stores = max_concurrent_stores
+        self.guard = guard or self._build_guard(settings, budgets, crawl_state_path)
         self._owns_pool = pool is None
         self.pool = pool or BrowserPool(headless=headless)
         self.store_stats: dict[str, ScrapeStats] = {}  # filled by run(), read by the run summary
+
+    @staticmethod
+    def _build_guard(settings, budgets, state_path) -> CrawlGuard:
+        def get(name, default):
+            return getattr(settings, name, default) if settings else default
+
+        return CrawlGuard(
+            delay_min=get("crawl_delay_min_seconds", 2.0),
+            delay_max=get("crawl_delay_max_seconds", 5.0),
+            default_budget=get("daily_page_budget", 500),
+            budgets=budgets,
+            recent_days=get("recent_page_days", 7.0),
+            image_delay_min=get("image_delay_min_seconds", 0.5),
+            image_delay_max=get("image_delay_max_seconds", 1.5),
+            backoff_seconds=tuple(get("block_backoff_seconds", (30.0, 120.0))),
+            state_path=state_path,
+        )
 
     async def _scrape_one_store(
         self,
@@ -137,10 +159,12 @@ class ScrapingOrchestrator:
             timeout_s = (
                 getattr(self.settings, "request_timeout_seconds", 30.0) if self.settings else 30.0
             )
-            between_pages = (
-                getattr(self.settings, "rate_limit_seconds", 0.0) if self.settings else 0.0
-            )
             for entry in store_entries:
+                if self.guard.is_stopped(store_name):
+                    logger.warning(
+                        "[%s] Skipping %s: %s", store_name, entry.url, self.guard.is_stopped(store_name)
+                    )
+                    continue
                 logger.info("Scraping products for %s at %s", store_name, entry.url)
                 batch = await scraper.scrape(
                     page,
@@ -154,7 +178,7 @@ class ScrapingOrchestrator:
                     debug_dir=self.debug_dir,
                     html_sink=self.html_sink,
                     max_pages=self.max_pages.get(store_name, 1),
-                    between_pages_seconds=between_pages,
+                    guard=self.guard,
                 )
                 logger.info("Found %d products at %s", len(batch), entry.url)
                 products.extend(batch)
@@ -163,6 +187,12 @@ class ScrapingOrchestrator:
             stats.error = str(e) or type(e).__name__
             raise
         finally:
+            counts = self.guard.counts.get(store_name)
+            if counts is not None:
+                stats.pages_fetched = counts.fetched
+                stats.pages_skipped = counts.skipped
+                stats.blocks = counts.blocks
+                stats.stopped_reason = counts.stopped_reason
             dropped = getattr(scraper, "cards_dropped", 0)
             stats.cards_dropped = dropped if isinstance(dropped, int) else 0
         if is_fallback and not products:
@@ -235,6 +265,7 @@ class ScrapingOrchestrator:
                     else:
                         all_products.extend(result)
         finally:
+            self.guard.save_state()
             if self._owns_pool:
                 await self.pool.close()
 

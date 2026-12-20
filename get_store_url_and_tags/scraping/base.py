@@ -12,6 +12,7 @@ from playwright.async_api import Page
 
 from ..fixtures import dump_file_name, write_text_safely
 from ..models import Product
+from ..utils.crawl_guard import BlockedPage, CrawlGuard, StoreStopped, block_reason, domain_of
 from ..utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -92,11 +93,15 @@ class BaseScraper:
         html_sink: Callable[[str, str], None] | None = None,
         max_pages: int = 1,
         between_pages_seconds: float = 0.0,
+        guard: CrawlGuard | None = None,
     ) -> list[Product]:
         """
         Navigate to the category URL, wait for content, then parse HTML into Product list.
         Then keep going (next_page_url or load_more) until a page adds no new product or
         max_pages pages were read; a product seen twice in one category is kept once.
+        With a guard, every page load waits for the guard, a block (HTTP 403/429 or a bot-check
+        page) is retried with backoff and then stops the store, and a stopped store returns
+        what it has.
         If dump_html is True, saves HTML to <debug_dir>/<safe name>-dump.html for parser development
         (debug_dir defaults to ./debug). html_sink(url, html) is called with the raw page HTML.
         """
@@ -106,20 +111,20 @@ class BaseScraper:
         try:
             for page_number in range(1, max(1, max_pages) + 1):
                 if page_number == 1:
-                    soup = await self._open_page(
-                        page, page_url, dump_html, page_wait_seconds, scroll_delay_seconds,
-                        scroll_count, timeout_ms, debug_dir, html_sink,
+                    soup = await self._guarded_open(
+                        guard, page, page_url, dump_html, page_wait_seconds,
+                        scroll_delay_seconds, scroll_count, timeout_ms, debug_dir, html_sink,
                     )
                 else:
                     await asyncio.sleep(between_pages_seconds)
                     next_url = self.next_page_url(soup, page_url)
                     if next_url and next_url != page_url:
                         page_url = next_url
-                        soup = await self._open_page(
-                            page, page_url, dump_html, page_wait_seconds, scroll_delay_seconds,
-                            scroll_count, timeout_ms, debug_dir, html_sink,
+                        soup = await self._guarded_open(
+                            guard, page, page_url, dump_html, page_wait_seconds,
+                            scroll_delay_seconds, scroll_count, timeout_ms, debug_dir, html_sink,
                         )
-                    elif await self.load_more(page, scroll_delay_seconds):
+                    elif await self._guarded_load_more(guard, page, page_url, scroll_delay_seconds):
                         await asyncio.sleep(page_wait_seconds)
                         html = await page.content()
                         if html_sink is not None:
@@ -143,6 +148,9 @@ class BaseScraper:
             else:
                 logger.info("[%s] Stopped at max_pages=%d for %s", self.store_name, max_pages, url)
             return collected
+        except StoreStopped as e:
+            logger.warning("[%s] Not scraping further: %s", self.store_name, e.reason)
+            return collected
         except Exception as e:
             logger.error("[%s] Failed to scrape %s: %s", self.store_name, page_url, e)
             return collected
@@ -155,13 +163,43 @@ class BaseScraper:
         seen.add(key)
         return True
 
+    async def _guarded_open(
+        self, guard, page, url, dump_html, page_wait_seconds, scroll_delay_seconds, scroll_count,
+        timeout_ms, debug_dir, html_sink,
+    ) -> BeautifulSoup:
+        """_open_page behind the guard: wait for a slot, back off and retry on a block."""
+        attempt = 0
+        while True:
+            if guard is not None:
+                await guard.before_page(self.store_name, domain_of(url))
+            try:
+                return await self._open_page(
+                    page, url, dump_html, page_wait_seconds, scroll_delay_seconds,
+                    scroll_count, timeout_ms, debug_dir, html_sink,
+                )
+            except BlockedPage as blocked:
+                if guard is None or not await guard.backoff(
+                    self.store_name, attempt, blocked.reason
+                ):
+                    if guard is not None:
+                        raise StoreStopped(self.store_name, guard.is_stopped(self.store_name))
+                    raise
+                attempt += 1
+
+    async def _guarded_load_more(self, guard, page, url, scroll_delay_seconds) -> bool:
+        """load_more() counts as a page load: it asks the guard first."""
+        if guard is not None:
+            await guard.before_page(self.store_name, domain_of(url))
+        return await self.load_more(page, scroll_delay_seconds)
+
     async def _open_page(
         self, page, url, dump_html, page_wait_seconds, scroll_delay_seconds, scroll_count,
         timeout_ms, debug_dir, html_sink,
     ) -> BeautifulSoup:
         """Load one page, wait for content, scroll a little, hand out the HTML, return the soup."""
         logger.info("[%s] Navigating to %s ...", self.store_name, url)
-        await page.goto(url, wait_until="domcontentloaded", timeout=timeout_ms)
+        response = await page.goto(url, wait_until="domcontentloaded", timeout=timeout_ms)
+        status = getattr(response, "status", None)
         logger.info("[%s] Page loaded. Waiting for any bot checks to complete...", self.store_name)
         await asyncio.sleep(page_wait_seconds)
         ready_selector = self.content_ready_selector()
@@ -184,7 +222,12 @@ class BaseScraper:
                 logger.warning("[%s] Could not write the HTML dump for %s", self.store_name, url)
             else:
                 logger.info("[%s] Dumped HTML to %s", self.store_name, dump_path)
-        return BeautifulSoup(html, "html.parser")
+        soup = BeautifulSoup(html, "html.parser")
+        title = soup.title.get_text() if soup.title else None
+        reason = block_reason(status, title)
+        if reason:
+            raise BlockedPage(reason)
+        return soup
 
     def _drop_incomplete(self, products: list[Product], url: str) -> list[Product]:
         """Keep only products with a name, a price and an absolute http(s) link; log what was dropped."""
