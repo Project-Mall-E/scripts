@@ -15,7 +15,7 @@ class Product:
     store: str
     item_name: str
     item_image_links: list[str]
-    item_link: str
-    price: str
+    item_link: str | None
+    price: str | None
     tags: list
     item_descriptions: list[str] = field(default_factory=list)

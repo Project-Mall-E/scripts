@@ -40,16 +40,16 @@ def _is_usable_abercrombie_cdn_image(url: str) -> bool:
     return True
 
 
-def _normalize_image_src(src: str, *, base_url: str) -> str:
+def _normalize_image_src(src: str, *, base_url: str) -> str | None:
     """
     Normalize image URL.
-    Returns "None" when the URL is unusable (placeholder, empty, etc.).
+    Returns None when the URL is unusable (placeholder, empty, etc.).
     """
     if not src:
-        return "None"
+        return None
     s = src.strip()
     if _is_placeholder_1x1_gif_data_uri(s):
-        return "None"
+        return None
     if s.startswith("//"):
         return "https:" + s
     if s.startswith("/"):
@@ -148,8 +148,9 @@ class AbercrombieScraper(BaseScraper):
                     if _raw and len(_raw) > 3:
                         name = _raw
             if not name:
-                name = "None"
-            name = name.replace("New!", "")
+                name = None
+            if name:
+                name = name.replace("New!", "")
 
 
             price_elem = card.find(attrs={"data-testid": "product-price"})
@@ -170,17 +171,17 @@ class AbercrombieScraper(BaseScraper):
                 if img_tag.has_attr("src"):
                     img_candidates.append(img_tag["src"])
 
-            price = price_elem.text.strip() if price_elem else 'None'
-            if "$" in price and len(price) > 3:
+            price = price_elem.text.strip() if price_elem else None
+            if price and "$" in price and len(price) > 3:
                 parts = price.split("$")
                 if len(parts) > 2 and parts[1] == parts[2]:
                     price = f"${parts[1]}"
 
-            link = link_elem['href'] if link_elem and link_elem.has_attr('href') else 'None'
+            link = link_elem['href'] if link_elem and link_elem.has_attr('href') else None
             collected: list[str] = []
             for candidate in img_candidates:
                 normalized = _normalize_image_src(candidate, base_url=self.base_url)
-                if normalized != "None" and _is_usable_abercrombie_cdn_image(normalized):
+                if normalized and _is_usable_abercrombie_cdn_image(normalized):
                     collected.append(normalized)
             item_image_links = list(dict.fromkeys(collected))
 
@@ -194,10 +195,10 @@ class AbercrombieScraper(BaseScraper):
                     if fallback:
                         item_image_links = [fallback]
 
-            if link != 'None' and link.startswith('/'):
+            if link and link.startswith('/'):
                 link = self.base_url + link
 
-            if name != 'None' and price != "None":
+            if name:
                 item_descriptions = collect_item_descriptions_from_card(card, name)
                 products.append(Product(
                     store=self.store_name,

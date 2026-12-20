@@ -53,7 +53,7 @@ def emit_products(
         print(f"\nFound {len(products)} total products:\n")
         print("-" * 80)
         for p in products:
-            print(f"Store: {p.store:<15} | Price: {p.price:<10} | Name: {p.item_name}")
+            print(f"Store: {p.store:<15} | Price: {p.price or '-':<10} | Name: {p.item_name}")
             print(f"Link : {p.item_link}")
             if p.item_image_links:
                 print("Images:")

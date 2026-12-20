@@ -93,3 +93,9 @@ def test_emit_discovery_summary_logs(caplog: pytest.LogCaptureFixture) -> None:
     with caplog.at_level("INFO"):
         emit_discovery_summary(entries)
     assert "Discovery complete" in caplog.text or "Total URLs" in caplog.text
+
+
+def test_emit_products_text_missing_price_prints_dash(capsys: pytest.CaptureFixture) -> None:
+    p = Product(store="S", item_name="Shirt", item_image_links=[], item_link="https://x.com/p/1", price=None, tags=[])
+    emit_products([p], format="text")
+    assert "Price: -" in capsys.readouterr().out

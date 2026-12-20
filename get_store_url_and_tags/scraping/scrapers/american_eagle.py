@@ -70,16 +70,16 @@ class AmericanEagleScraper(BaseScraper):
 
             link_elem = card.find("a")
 
-            name = name_elem.text.strip() if name_elem else 'None'
-            price = price_elem.text.strip() if price_elem else 'None'
+            name = name_elem.text.strip() if name_elem else None
+            price = price_elem.text.strip() if price_elem else None
 
-            link = link_elem['href'] if link_elem and link_elem.has_attr('href') else 'None'
+            link = link_elem['href'] if link_elem and link_elem.has_attr('href') else None
             item_image_links = _collect_image_links(card)
 
-            if link != 'None' and link.startswith('/'):
+            if link and link.startswith('/'):
                 link = self.base_url + link
 
-            if name != "None":
+            if name:
                 item_descriptions = _american_eagle_item_descriptions(card, name)
                 products.append(Product(
                     store=self.store_name,

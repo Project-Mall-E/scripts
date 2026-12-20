@@ -12,6 +12,18 @@ from ..utils.logger import get_logger
 logger = get_logger(__name__)
 
 
+def is_complete(product: Product) -> str | None:
+    """Return why a product must be dropped (no name, no price, no link), or None if it is complete."""
+    if not (product.item_name or "").strip():
+        return "no name"
+    if not (product.price or "").strip():
+        return "no price"
+    link = (product.item_link or "").strip()
+    if not link.lower().startswith(("http://", "https://")):
+        return "no link"
+    return None
+
+
 class BaseScraper:
     """Base class for per-store product listing parsers. Subclasses must implement parse_html()."""
 
@@ -74,10 +86,28 @@ class BaseScraper:
             logger.info(f"[{self.store_name}] Calling parse_html ...")
             products = self.parse_html(soup, tags)
             logger.info(f"[{self.store_name}] parse_html returned %d products", len(products))
-            return products
+            return self._drop_incomplete(products, url)
         except Exception as e:
             logger.error(f"[{self.store_name}] Failed to scrape {url}: {e}")
             return []
+
+    def _drop_incomplete(self, products: List[Product], url: str) -> List[Product]:
+        """Keep only products with a name, a price and an absolute http(s) link; log what was dropped."""
+        kept: List[Product] = []
+        drops: dict[str, int] = {}
+        for p in products:
+            reason = is_complete(p)
+            if reason is None:
+                kept.append(p)
+            else:
+                drops[reason] = drops.get(reason, 0) + 1
+        if drops:
+            detail = ", ".join(f"{n} {r}" for r, n in drops.items())
+            logger.warning(
+                f"[{self.store_name}] Dropped %d incomplete cards on {url} (%s)",
+                sum(drops.values()), detail,
+            )
+        return kept
 
     def parse_html(self, soup: BeautifulSoup, tags: list[str]) -> List[Product]:
         """
