@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..models import StoreDefinition
+from ..models.store import DEFAULT_MAX_PAGES
 
 
 DEFAULT_USER_AGENT = (
@@ -79,6 +80,7 @@ def load_config(config_path: str | None = None) -> Config:
             seed_urls=s.get("seed_urls", []),
             extra_domains=s.get("extra_domains", []),
             parser=s.get("parser"),
+            max_pages=s.get("max_pages", DEFAULT_MAX_PAGES),
             disabled_reason=s.get("disabled_reason"),
         )
         for s in data.get("stores", [])
@@ -123,6 +125,7 @@ def save_config(config: Config, config_path: str) -> None:
                 "extra_category_patterns": s.extra_category_patterns,
                 "extra_exclude_patterns": s.extra_exclude_patterns,
                 "max_path_depth": s.max_path_depth,
+                "max_pages": s.max_pages,
             }
             for s in config.stores
         ],

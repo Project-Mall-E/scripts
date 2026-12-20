@@ -68,6 +68,16 @@ class BaseScraper:
         """Optional: CSS selector to wait for before capturing HTML. Override in subclasses if content is JS-rendered."""
         return None
 
+    def next_page_url(self, soup: BeautifulSoup, current_url: str) -> str | None:
+        """Optional: URL of the next page of this category, or None when paging is not by URL.
+        Override in a store scraper whose category pages take a URL parameter."""
+        return None
+
+    async def load_more(self, page: Page, scroll_delay_seconds: float = 0.6) -> bool:
+        """Optional: load more products into the current page (scroll or "load more" button).
+        Return True if an attempt was made. The loop stops when no new product appears."""
+        return False
+
     async def scrape(
         self,
         page: Page,
@@ -80,69 +90,101 @@ class BaseScraper:
         timeout_ms: float = 30000,
         debug_dir: Path | None = None,
         html_sink: Callable[[str, str], None] | None = None,
+        max_pages: int = 1,
+        between_pages_seconds: float = 0.0,
     ) -> list[Product]:
         """
         Navigate to the category URL, wait for content, then parse HTML into Product list.
+        Then keep going (next_page_url or load_more) until a page adds no new product or
+        max_pages pages were read; a product seen twice in one category is kept once.
         If dump_html is True, saves HTML to <debug_dir>/<safe name>-dump.html for parser development
         (debug_dir defaults to ./debug). html_sink(url, html) is called with the raw page HTML.
         """
-        logger.info("[%s] Navigating to %s ...", self.store_name, url)
-
+        collected: list[Product] = []
+        seen: set[str] = set()
+        page_url = url
         try:
-            await page.goto(url, wait_until="domcontentloaded", timeout=timeout_ms)
-            logger.info(
-                "[%s] Page loaded. Waiting for any bot checks to complete...",
-                self.store_name,
-            )
-            await asyncio.sleep(page_wait_seconds)
-            # Wait for product grid if scraper defines a selector (e.g. JS-rendered catalog)
-            ready_selector = self.content_ready_selector()
-            if ready_selector:
-                try:
-                    logger.info(
-                        "[%s] Waiting for content selector: %r",
-                        self.store_name,
-                        ready_selector,
+            for page_number in range(1, max(1, max_pages) + 1):
+                if page_number == 1:
+                    soup = await self._open_page(
+                        page, page_url, dump_html, page_wait_seconds, scroll_delay_seconds,
+                        scroll_count, timeout_ms, debug_dir, html_sink,
                     )
-                    await page.wait_for_selector(ready_selector, timeout=timeout_ms / 2)
-                except Exception as e:
-                    logger.warning(
-                        "[%s] Timeout or error waiting for selector: %s",
-                        self.store_name,
-                        e,
-                    )
-            # Add some scrolling to seem human
-            for _ in range(scroll_count):
-                await page.mouse.wheel(0, 500)
-                await asyncio.sleep(scroll_delay_seconds)
-
-            logger.info("[%s] Fetching page content ...", self.store_name)
-            html = await page.content()
-            logger.info(
-                "[%s] Content received (%d bytes), parsing HTML ...", self.store_name, len(html)
-            )
-
-            if html_sink is not None:
-                html_sink(url, html)
-            if dump_html:
-                dump_path = write_text_safely(
-                    Path(debug_dir or "debug") / dump_file_name(url), html
-                )
-                if dump_path is None:
-                    logger.warning("[%s] Could not write the HTML dump for %s", self.store_name, url)
                 else:
-                    logger.info("[%s] Dumped HTML to %s", self.store_name, dump_path)
-
-            soup = BeautifulSoup(html, "html.parser")
-            logger.info("[%s] Calling parse_html ...", self.store_name)
-            products = self.parse_html(soup, tags)
-            for product in products:
-                product.categories = [{"url": url, "tags": list(tags)}]
-            logger.info("[%s] parse_html returned %d products", self.store_name, len(products))
-            return self._drop_incomplete(products, url)
+                    await asyncio.sleep(between_pages_seconds)
+                    next_url = self.next_page_url(soup, page_url)
+                    if next_url and next_url != page_url:
+                        page_url = next_url
+                        soup = await self._open_page(
+                            page, page_url, dump_html, page_wait_seconds, scroll_delay_seconds,
+                            scroll_count, timeout_ms, debug_dir, html_sink,
+                        )
+                    elif await self.load_more(page, scroll_delay_seconds):
+                        await asyncio.sleep(page_wait_seconds)
+                        html = await page.content()
+                        if html_sink is not None:
+                            html_sink(page_url, html)
+                        soup = BeautifulSoup(html, "html.parser")
+                    else:
+                        break
+                logger.info("[%s] Calling parse_html (page %d) ...", self.store_name, page_number)
+                parsed = self.parse_html(soup, tags)
+                for product in parsed:
+                    product.categories = [{"url": url, "tags": list(tags)}]
+                products = self._drop_incomplete(parsed, page_url)
+                fresh = [p for p in products if self._first_seen(p, seen)]
+                logger.info(
+                    "[%s] Page %d: %d products, %d new",
+                    self.store_name, page_number, len(products), len(fresh),
+                )
+                collected.extend(fresh)
+                if not fresh:
+                    break
+            else:
+                logger.info("[%s] Stopped at max_pages=%d for %s", self.store_name, max_pages, url)
+            return collected
         except Exception as e:
-            logger.error("[%s] Failed to scrape %s: %s", self.store_name, url, e)
-            return []
+            logger.error("[%s] Failed to scrape %s: %s", self.store_name, page_url, e)
+            return collected
+
+    @staticmethod
+    def _first_seen(product: Product, seen: set[str]) -> bool:
+        key = (product.item_link or "").strip().split("#", 1)[0].rstrip("/")
+        if key in seen:
+            return False
+        seen.add(key)
+        return True
+
+    async def _open_page(
+        self, page, url, dump_html, page_wait_seconds, scroll_delay_seconds, scroll_count,
+        timeout_ms, debug_dir, html_sink,
+    ) -> BeautifulSoup:
+        """Load one page, wait for content, scroll a little, hand out the HTML, return the soup."""
+        logger.info("[%s] Navigating to %s ...", self.store_name, url)
+        await page.goto(url, wait_until="domcontentloaded", timeout=timeout_ms)
+        logger.info("[%s] Page loaded. Waiting for any bot checks to complete...", self.store_name)
+        await asyncio.sleep(page_wait_seconds)
+        ready_selector = self.content_ready_selector()
+        if ready_selector:
+            try:
+                logger.info("[%s] Waiting for content selector: %r", self.store_name, ready_selector)
+                await page.wait_for_selector(ready_selector, timeout=timeout_ms / 2)
+            except Exception as e:
+                logger.warning("[%s] Timeout or error waiting for selector: %s", self.store_name, e)
+        for _ in range(scroll_count):
+            await page.mouse.wheel(0, 500)
+            await asyncio.sleep(scroll_delay_seconds)
+        html = await page.content()
+        logger.info("[%s] Content received (%d bytes)", self.store_name, len(html))
+        if html_sink is not None:
+            html_sink(url, html)
+        if dump_html:
+            dump_path = write_text_safely(Path(debug_dir or "debug") / dump_file_name(url), html)
+            if dump_path is None:
+                logger.warning("[%s] Could not write the HTML dump for %s", self.store_name, url)
+            else:
+                logger.info("[%s] Dumped HTML to %s", self.store_name, dump_path)
+        return BeautifulSoup(html, "html.parser")
 
     def _drop_incomplete(self, products: list[Product], url: str) -> list[Product]:
         """Keep only products with a name, a price and an absolute http(s) link; log what was dropped."""

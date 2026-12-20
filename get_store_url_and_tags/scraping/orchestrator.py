@@ -85,6 +85,7 @@ class ScrapingOrchestrator:
         structured_stores: Iterable[str] = (),
         debug_dir: Path | None = None,
         html_sink: Callable[[str, str], None] | None = None,
+        max_pages: dict[str, int] | None = None,
     ):
         self.headless = headless
         self.dump_item_html = dump_item_html
@@ -92,6 +93,7 @@ class ScrapingOrchestrator:
         self.structured_stores = set(structured_stores)  # stores set to "parser": "structured"
         self.debug_dir = debug_dir  # where --dump-item-html writes (same folder as the URL dumps)
         self.html_sink = html_sink  # called with (url, html) for every page scraped
+        self.max_pages = max_pages or {}  # store name -> pages per category (default 1)
         self.max_concurrent_stores = max_concurrent_stores
         self._owns_pool = pool is None
         self.pool = pool or BrowserPool(headless=headless)
@@ -135,6 +137,9 @@ class ScrapingOrchestrator:
             timeout_s = (
                 getattr(self.settings, "request_timeout_seconds", 30.0) if self.settings else 30.0
             )
+            between_pages = (
+                getattr(self.settings, "rate_limit_seconds", 0.0) if self.settings else 0.0
+            )
             for entry in store_entries:
                 logger.info("Scraping products for %s at %s", store_name, entry.url)
                 batch = await scraper.scrape(
@@ -148,6 +153,8 @@ class ScrapingOrchestrator:
                     timeout_ms=timeout_s * 1000,
                     debug_dir=self.debug_dir,
                     html_sink=self.html_sink,
+                    max_pages=self.max_pages.get(store_name, 1),
+                    between_pages_seconds=between_pages,
                 )
                 logger.info("Found %d products at %s", len(batch), entry.url)
                 products.extend(batch)

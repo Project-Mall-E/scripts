@@ -1,5 +1,7 @@
 """Abercrombie product listing scraper."""
 
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
 from ..card_descriptions import collect_item_descriptions_from_card
 from ..card_scraper import CardScraper
 from ..parsing import class_contains
@@ -54,6 +56,9 @@ def _product_name_only(raw: str) -> str:
         if idx != -1:
             first_line = first_line[:idx]
     return first_line.strip()
+
+
+PAGE_SIZE = 90  # products per Abercrombie category page
 
 
 class AbercrombieScraper(CardScraper):
@@ -120,3 +125,11 @@ class AbercrombieScraper(CardScraper):
 
     def extract_descriptions(self, card, name):
         return collect_item_descriptions_from_card(card, name)
+
+    def next_page_url(self, soup, current_url):
+        """Abercrombie pages by the `start` offset in the query string, 90 products a page."""
+        parts = urlsplit(current_url)
+        query = dict(parse_qsl(parts.query))
+        query["start"] = str(int(query.get("start", 0)) + PAGE_SIZE)
+        query.setdefault("rows", str(PAGE_SIZE))
+        return urlunsplit(parts._replace(query=urlencode(query)))

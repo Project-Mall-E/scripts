@@ -4,6 +4,8 @@ from dataclasses import dataclass, field
 
 from ..utils.urls import same_site
 
+DEFAULT_MAX_PAGES = 5  # pages (or "load more" steps) read per category when a store sets none
+
 
 @dataclass
 class StoreDefinition:
@@ -35,6 +37,7 @@ class StoreDefinition:
     parser: str | None = (
         None  # "structured" = read JSON-LD only; None = registered parser, else JSON-LD fallback
     )
+    max_pages: int = DEFAULT_MAX_PAGES  # pages / load-more steps read per category
     disabled_reason: str | None = None  # when set, the store is skipped with one log line
 
     def is_own_site(self, url: str) -> bool:

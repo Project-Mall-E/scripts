@@ -5,13 +5,15 @@
       "homepage": "https://www.ae.com/us/en/",
       "domain": "ae.com",
       "discovery_strategy": "auto",
-      "max_path_depth": 6
+      "max_path_depth": 6,
+      "max_pages": 5
     },
     {
       "name": "Abercrombie",
       "homepage": "https://www.abercrombie.com/shop/us/",
       "domain": "abercrombie.com",
       "discovery_strategy": "sitemap",
+      "max_pages": 5,
       "sitemap_urls": ["https://www.abercrombie.com/api/ecomm/util/sitemap/category?targetStoreId=10051&targetLangId=-1"]
     },
     {

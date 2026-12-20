@@ -167,6 +167,7 @@ async def _run_pipeline(
             settings=config.settings,
             pool=pool,
             structured_stores=[st.name for st in config.stores if st.parser == PARSER_STRUCTURED],
+            max_pages={st.name: st.max_pages for st in config.stores},
         )
         products = await scraping_orchestrator.run(
             entries,
