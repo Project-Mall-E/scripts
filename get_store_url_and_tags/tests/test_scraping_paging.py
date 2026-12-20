@@ -3,7 +3,6 @@
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from bs4 import BeautifulSoup
 
 from get_store_url_and_tags.config import load_config
 from get_store_url_and_tags.models import Product
@@ -121,12 +120,33 @@ async def test_load_more_grows_the_same_page() -> None:
     assert scraper.calls == 2  # second load_more added nothing, loop stopped
 
 
-def test_abercrombie_next_page_url_steps_the_offset() -> None:
-    s = AbercrombieScraper()
-    soup = BeautifulSoup("", "html.parser")
-    first = s.next_page_url(soup, "https://www.abercrombie.com/shop/us/mens-tops")
-    assert "start=90" in first and "rows=90" in first
-    assert "start=180" in s.next_page_url(soup, first)
+@pytest.mark.asyncio
+async def test_abercrombie_load_more_clicks_next_and_waits_for_new_cards() -> None:
+    button = MagicMock()
+    button.count = AsyncMock(return_value=1)
+    button.is_disabled = AsyncMock(return_value=False)
+    button.scroll_into_view_if_needed = AsyncMock()
+    button.click = AsyncMock()
+    card = MagicMock()
+    card.get_attribute = AsyncMock(return_value="KIC_first")
+    page = MagicMock()
+    page.locator = lambda sel: MagicMock(first=button if "next page" in sel else card)
+    page.wait_for_function = AsyncMock()
+    assert await AbercrombieScraper().load_more(page) is True
+    button.click.assert_awaited_once()
+    assert page.wait_for_function.await_args.kwargs["arg"] == "KIC_first"
+
+
+@pytest.mark.asyncio
+async def test_abercrombie_load_more_stops_on_the_last_page() -> None:
+    button = MagicMock()
+    button.count = AsyncMock(return_value=1)
+    button.is_disabled = AsyncMock(return_value=True)
+    button.click = AsyncMock()
+    page = MagicMock()
+    page.locator = lambda sel: MagicMock(first=button)
+    assert await AbercrombieScraper().load_more(page) is False
+    button.click.assert_not_awaited()
 
 
 def test_every_store_has_a_positive_max_pages() -> None:

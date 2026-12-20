@@ -1,7 +1,8 @@
 """Abercrombie product listing scraper."""
 
 import re
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
 from ..card_descriptions import collect_item_descriptions_from_card
 from ..card_scraper import CardScraper
@@ -92,7 +93,7 @@ def gallery_from_page(soup) -> list[dict]:
     return images
 
 
-PAGE_SIZE = 90  # products per Abercrombie category page
+NEXT_BUTTON = "button[aria-label='Go to next page']"
 
 
 class AbercrombieScraper(CardScraper):
@@ -162,10 +163,24 @@ class AbercrombieScraper(CardScraper):
     def gallery_images(self, soup):
         return gallery_from_page(soup)
 
-    def next_page_url(self, soup, current_url):
-        """Abercrombie pages by the `start` offset in the query string, 90 products a page."""
-        parts = urlsplit(current_url)
-        query = dict(parse_qsl(parts.query))
-        query["start"] = str(int(query.get("start", 0)) + PAGE_SIZE)
-        query.setdefault("rows", str(PAGE_SIZE))
-        return urlunsplit(parts._replace(query=urlencode(query)))
+    async def load_more(self, page, scroll_delay_seconds: float = 0.6) -> bool:
+        """Click "Go to next page". Opening the next page's URL directly gets Abercrombie's
+        "Client Challenge" page, so the page is changed from inside the session. The click
+        swaps the grid for the next 90 products; wait until the first card changes."""
+        button = page.locator(NEXT_BUTTON).first
+        if await button.count() == 0 or await button.is_disabled():
+            return False
+        first_card = page.locator("[data-intlkic]").first
+        before = await first_card.get_attribute("data-intlkic")
+        await button.scroll_into_view_if_needed()
+        await button.click()
+        try:
+            await page.wait_for_function(
+                "(b) => { const c = document.querySelector('[data-intlkic]');"
+                " return c && c.dataset.intlkic !== b; }",
+                arg=before,
+                timeout=15000,
+            )
+        except PlaywrightTimeoutError:
+            return False
+        return True
