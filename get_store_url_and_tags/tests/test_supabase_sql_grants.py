@@ -77,3 +77,27 @@ def test_schema_products_has_numeric_price_columns_and_fallback():
     assert "original_price_amount numeric(12, 2)" in sql
     assert "p ->> 'original_price_amount'" in sql
     assert "Fallback for old clients" in sql
+
+
+PDP_MIGRATION = SUPABASE / "migrations" / "20261219150000_product_page_facts.sql"
+PDP_COLUMNS = (
+    "description", "brand", "sku", "color_name", "material", "list_price", "sale_price",
+    "in_stock", "pdp_fetched_at",
+)
+
+
+def test_product_page_migration_and_schema_add_columns_table_and_fill_them():
+    migration = PDP_MIGRATION.read_text()
+    schema = PRODUCTS.read_text()
+    for column in PDP_COLUMNS:
+        assert f"add column if not exists {column} " in migration
+        assert f"p ->> '{column}'" in migration or column == "pdp_fetched_at"
+        assert f"  {column} " in schema
+        assert f"  p.{column}," in migration and f"  p.{column}," in schema
+    for sql in (migration, schema):
+        assert "create table if not exists public.product_images" in sql
+        assert "primary key (product_id, url)" in sql
+        assert "insert into public.product_images (product_id, url, view, width, position)" in sql
+        assert "enable row level security" in sql and "product_images_select_authenticated" in sql
+        assert GRANT_UPSERT in sql
+        assert "pdp_fetched_at" in sql and "v_has_pdp" in sql

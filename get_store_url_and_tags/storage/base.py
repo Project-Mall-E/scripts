@@ -18,6 +18,13 @@ class StorageProvider(ABC):
         """Return the stored item for the given URL, or None if not found."""
         ...
 
+    def get_pdp_fetched_at(self, urls: list[str]) -> dict[str, str | None]:
+        """Map each stored URL to when its product page was last read (ISO 8601) or None.
+
+        A URL that is not stored is left out. Backends that cannot answer return {}, and the
+        caller then treats every product as new."""
+        return {}
+
     def delete_items_not_updated_since(
         self, cutoff_utc: datetime, store_names: list[str] | None = None
     ) -> int:

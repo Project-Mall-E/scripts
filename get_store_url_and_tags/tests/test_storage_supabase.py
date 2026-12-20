@@ -180,3 +180,36 @@ def test_supabase_upsert_sends_every_category_page() -> None:
     name, args = mock_client.rpc.call_args.args
     assert name == "upsert_product_from_json"
     assert args["p"]["categories"] == categories
+
+
+def test_supabase_get_pdp_fetched_at_chunks_and_maps_rows() -> None:
+    calls = []
+
+    def fake_in(column, values):
+        calls.append(list(values))
+        rows = [{"item_link": v, "pdp_fetched_at": "2026-12-01T00:00:00+00:00"} for v in values[:1]]
+        builder = MagicMock()
+        builder.execute.return_value.data = rows
+        return builder
+
+    client = MagicMock()
+    client.from_.return_value.select.return_value.in_.side_effect = fake_in
+    provider = SupabaseStorageProvider(url="http://x", key="k")
+    provider._client = client
+    urls = [f"https://s.com/p{i}" for i in range(250)]
+    found = provider.get_pdp_fetched_at(urls)
+    assert [len(c) for c in calls] == [100, 100, 50]
+    assert found == {"https://s.com/p0": "2026-12-01T00:00:00+00:00",
+                     "https://s.com/p100": "2026-12-01T00:00:00+00:00",
+                     "https://s.com/p200": "2026-12-01T00:00:00+00:00"}
+    client.from_.assert_called_with("products")
+
+
+def test_base_provider_default_treats_every_product_as_new() -> None:
+    from get_store_url_and_tags.storage.base import StorageProvider
+
+    class Minimal(StorageProvider):
+        def upsert(self, item): ...
+        def get_by_url(self, url): ...
+
+    assert Minimal().get_pdp_fetched_at(["https://s.com/p"]) == {}

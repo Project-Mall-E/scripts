@@ -53,6 +53,16 @@ create table if not exists public.products (
   original_price_amount numeric(12, 2),
   currency text,
   item_descriptions text[] not null default array[]::text[],
+  -- product page facts (scraping/pdp.py); null until a product page was read
+  description text,
+  brand text,
+  sku text,
+  color_name text,
+  material text,
+  list_price numeric(12, 2),
+  sale_price numeric(12, 2),
+  in_stock boolean,
+  pdp_fetched_at timestamptz,
   search_vector tsvector generated always as (
     public.products_search_vector_from_row(item_name, item_descriptions)
   ) stored,
@@ -94,6 +104,18 @@ create table if not exists public.product_categories (
 
 create index if not exists idx_product_categories_url on public.product_categories (category_url);
 
+-- 3c) Photos from the product page (one row per product and image URL)
+create table if not exists public.product_images (
+  product_id bigint not null references public.products (id) on delete cascade,
+  url text not null,
+  view text,
+  width integer,
+  position integer not null default 1,
+  primary key (product_id, url)
+);
+
+create index if not exists idx_product_images_product on public.product_images (product_id, position);
+
 -- 4) updated_at trigger (public.set_updated_at() is defined in stores.sql, applied first)
 drop trigger if exists trg_products_set_updated_at on public.products;
 
@@ -118,6 +140,15 @@ select
   p.price_amount as price,
   p.original_price_amount as original_price,
   p.currency,
+  p.description,
+  p.brand,
+  p.sku,
+  p.color_name,
+  p.material,
+  p.list_price,
+  p.sale_price,
+  p.in_stock,
+  p.pdp_fetched_at,
   p.item_descriptions,
   p.search_vector,
   p.raw,
@@ -166,6 +197,10 @@ declare
   v_descriptions text[];
   v_primary_image text;
   v_store_name text;
+  v_pdp_fetched timestamptz;
+  v_has_pdp boolean;
+  v_image jsonb;
+  v_in_stock boolean;
 begin
   v_item_link := nullif(trim(p ->> 'item_link'), '');
   if v_item_link is null then
@@ -217,6 +252,11 @@ begin
   )
   into v_descriptions;
 
+  -- Product page facts (scraping/pdp.py) arrive only after a product page was read. A listing-only
+  -- upsert sends pdp_fetched_at null and must not blank earlier page facts or their photos.
+  v_pdp_fetched := nullif(trim(coalesce(p ->> 'pdp_fetched_at', '')), '')::timestamptz;
+  v_has_pdp := v_pdp_fetched is not null;
+
   v_primary_image := nullif(trim(p ->> 'item_image_link'), '');
   if v_primary_image is null and cardinality(v_image_links) > 0 then
     v_primary_image := v_image_links[1];
@@ -255,8 +295,17 @@ begin
   on conflict (item_link) do update set
     store = excluded.store,
     item_name = excluded.item_name,
-    item_image_link = excluded.item_image_link,
-    item_image_links = excluded.item_image_links,
+    -- item_image_links stays filled from product_images until the app reads that table
+    item_image_link = case
+      when not v_has_pdp and exists (select 1 from public.product_images i where i.product_id = public.products.id)
+        then public.products.item_image_link
+      else excluded.item_image_link
+    end,
+    item_image_links = case
+      when not v_has_pdp and exists (select 1 from public.product_images i where i.product_id = public.products.id)
+        then public.products.item_image_links
+      else excluded.item_image_links
+    end,
     price_text = excluded.price_text,
     price_amount = excluded.price_amount,
     original_price_amount = excluded.original_price_amount,
@@ -264,6 +313,43 @@ begin
     item_descriptions = excluded.item_descriptions,
     raw = excluded.raw
   returning id into v_product_id;
+
+  if v_has_pdp then
+    v_in_stock := case lower(coalesce(p ->> 'in_stock', ''))
+      when 'true' then true when 'false' then false else null end;
+    update public.products set
+      description = nullif(trim(coalesce(p ->> 'description', '')), ''),
+      brand = nullif(trim(coalesce(p ->> 'brand', '')), ''),
+      sku = nullif(trim(coalesce(p ->> 'sku', '')), ''),
+      color_name = nullif(trim(coalesce(p ->> 'color_name', '')), ''),
+      material = nullif(trim(coalesce(p ->> 'material', '')), ''),
+      list_price = nullif(trim(coalesce(p ->> 'list_price', '')), '')::numeric,
+      sale_price = nullif(trim(coalesce(p ->> 'sale_price', '')), '')::numeric,
+      in_stock = v_in_stock,
+      pdp_fetched_at = v_pdp_fetched
+    where id = v_product_id;
+
+    -- The page's photos replace the earlier set, in page order.
+    if jsonb_typeof(p -> 'product_images') = 'array' and jsonb_array_length(p -> 'product_images') > 0 then
+      delete from public.product_images where product_id = v_product_id;
+      for v_image in select * from jsonb_array_elements(p -> 'product_images')
+      loop
+        if nullif(trim(coalesce(v_image ->> 'url', '')), '') is null then
+          continue;
+        end if;
+        insert into public.product_images (product_id, url, view, width, position)
+        values (
+          v_product_id,
+          trim(v_image ->> 'url'),
+          nullif(trim(coalesce(v_image ->> 'view', '')), ''),
+          nullif(v_image ->> 'width', '')::integer,
+          coalesce(nullif(v_image ->> 'position', '')::integer, 1)
+        )
+        on conflict (product_id, url) do update
+          set view = excluded.view, width = excluded.width, position = excluded.position;
+      end loop;
+    end if;
+  end if;
 
   -- Tags only accumulate: a product seen on several category pages, or in several runs,
   -- keeps every tag. Nothing is deleted here.
@@ -324,6 +410,7 @@ grant select on public.products to authenticated;
 grant select on public.tags to authenticated;
 grant select on public.product_tags to authenticated;
 grant select on public.product_categories to authenticated;
+grant select on public.product_images to authenticated;
 grant select on public.products_with_tags to authenticated;
 
 revoke execute on function public.upsert_product_from_json(jsonb) from public, anon, authenticated;
@@ -333,6 +420,7 @@ alter table public.products enable row level security;
 alter table public.tags enable row level security;
 alter table public.product_tags enable row level security;
 alter table public.product_categories enable row level security;
+alter table public.product_images enable row level security;
 
 drop policy if exists products_select_authenticated on public.products;
 create policy products_select_authenticated
@@ -358,6 +446,13 @@ create policy product_tags_select_authenticated
 drop policy if exists product_categories_select_authenticated on public.product_categories;
 create policy product_categories_select_authenticated
   on public.product_categories
+  for select
+  to authenticated
+  using (true);
+
+drop policy if exists product_images_select_authenticated on public.product_images;
+create policy product_images_select_authenticated
+  on public.product_images
   for select
   to authenticated
   using (true);

@@ -14,6 +14,12 @@ class Product:
     price keeps the raw display string; price_amount, original_price_amount and currency
     are the numbers parsed from it (original is the list price when on sale).
     categories lists every category page the item was seen on, as {"url": ..., "tags": [...]}.
+
+    The fields from description down come from the product page (see scraping/pdp.py) and stay
+    empty until that page is read. pdp_fetched_at (ISO 8601, UTC) is set only after a page was
+    read, so a product whose page failed is tried again on a later run. sale_price is what the
+    shopper pays now; list_price is set only when the page also shows a higher struck-through price.
+    product_images holds {"url", "view", "width", "position"} for each photo on the page.
     """
 
     store: str
@@ -27,3 +33,13 @@ class Product:
     original_price_amount: Decimal | None = None
     currency: str | None = None
     categories: list[dict] = field(default_factory=list)
+    description: str | None = None
+    brand: str | None = None
+    sku: str | None = None
+    color_name: str | None = None
+    material: str | None = None
+    list_price: Decimal | None = None
+    sale_price: Decimal | None = None
+    in_stock: bool | None = None
+    pdp_fetched_at: str | None = None
+    product_images: list[dict] = field(default_factory=list)

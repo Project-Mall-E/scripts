@@ -11,6 +11,7 @@ from ..summary import ScrapeStats
 from ..utils.browser import BrowserPool
 from ..utils.crawl_guard import CrawlGuard
 from ..utils.logger import get_logger
+from .pdp import PdpEnricher
 from .scrapers import get_scraper_for_store
 from .structured import StructuredScraper
 
@@ -90,6 +91,8 @@ class ScrapingOrchestrator:
         budgets: dict[str, int] | None = None,
         crawl_state_path: Path | None = None,
         guard: CrawlGuard | None = None,
+        enrich_pdp: bool = False,
+        pdp_select: Callable[[list[Product]], list[Product]] | None = None,
     ):
         self.headless = headless
         self.dump_item_html = dump_item_html
@@ -99,6 +102,8 @@ class ScrapingOrchestrator:
         self.html_sink = html_sink  # called with (url, html) for every page scraped
         self.max_pages = max_pages or {}  # store name -> pages per category (default 1)
         self.max_concurrent_stores = max_concurrent_stores
+        self.enrich_pdp = enrich_pdp  # --enrich-pdp: read each product page after the listings
+        self.pdp_select = pdp_select  # picks the products whose page is due; None = all
         self.guard = guard or self._build_guard(settings, budgets, crawl_state_path)
         self._owns_pool = pool is None
         self.pool = pool or BrowserPool(headless=headless)
@@ -203,6 +208,8 @@ class ScrapingOrchestrator:
             )
         products, merged_count = merge_duplicate_products(products)
         stats.products = len(products)
+        if self.enrich_pdp and products:
+            await self._enrich_store(page, store_name, products, stats, timeout_s)
         logger.info(
             "[%s] Merged %d duplicate products (same link on several pages); %d unique products",
             store_name,
@@ -210,6 +217,36 @@ class ScrapingOrchestrator:
             len(products),
         )
         return products
+
+    async def _enrich_store(
+        self, page, store_name: str, products: list[Product], stats: ScrapeStats, timeout_s: float
+    ) -> None:
+        """Product page stage: same page (browser context) and same guard as the listings."""
+        due = await asyncio.to_thread(self.pdp_select, products) if self.pdp_select else products
+        if not due:
+            logger.info("[%s] No product pages are due", store_name)
+            return
+        page_wait = (
+            getattr(self.settings, "scrape_page_wait_seconds", 2.5) if self.settings else 2.5
+        )
+        enricher = PdpEnricher(
+            store_name,
+            self.guard,
+            page_wait_seconds=page_wait,
+            timeout_ms=timeout_s * 1000,
+            html_sink=self.html_sink,
+        )
+        try:
+            await enricher.enrich(page, due)
+        finally:
+            stats.pdp_fetched = enricher.stats.fetched
+            stats.pdp_failed = enricher.stats.failed
+            counts = self.guard.counts.get(store_name)
+            if counts is not None:
+                stats.pages_fetched = counts.fetched
+                stats.pages_skipped = counts.skipped
+                stats.blocks = counts.blocks
+                stats.stopped_reason = counts.stopped_reason
 
     async def run(
         self,

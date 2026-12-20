@@ -153,6 +153,22 @@ Examples:
         help="Persist scraped products to storage backend (default: Supabase)",
     )
     parser.add_argument(
+        "--enrich-pdp",
+        action="store_true",
+        help=(
+            "After the listings, open the product page of each new product, or each product "
+            "not read in the last --pdp-refresh-days days, and store its JSON-LD facts "
+            "(description, brand, colour, material, prices, stock, images)."
+        ),
+    )
+    parser.add_argument(
+        "--pdp-refresh-days",
+        type=_positive_int,
+        metavar="DAYS",
+        default=None,
+        help="With --enrich-pdp: read a product page again after DAYS days (default: config, 30).",
+    )
+    parser.add_argument(
         "--delete-stale-items",
         type=_positive_int,
         metavar="DAYS",
@@ -187,6 +203,8 @@ def args_to_options(args: argparse.Namespace) -> PipelineOptions:
         max_urls_per_shop=args.max_urls_per_shop,
         store_in_database=args.store_in_database,
         delete_stale_items_days=args.delete_stale_items,
+        enrich_pdp=args.enrich_pdp,
+        pdp_refresh_days=args.pdp_refresh_days,
         summary_json=args.summary_json,
         debug_dir=Path(__file__).resolve().parent / "debug",
     )

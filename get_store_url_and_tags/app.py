@@ -69,6 +69,8 @@ class PipelineOptions:
     summary_json: Path | None = (
         None  # --summary-json: write the per-store summary here (main.py writes it)
     )
+    enrich_pdp: bool = False  # --enrich-pdp: read each due product page (JSON-LD) after the listings
+    pdp_refresh_days: float | None = None  # --pdp-refresh-days: None = the config setting
     debug_dir: Path | None = None  # where to write dump_store_urls / dump_item_html
     html_sink: Callable[[str, str], None] | None = None  # gets (url, html) of each page scraped
 
@@ -172,6 +174,8 @@ async def _run_pipeline(
                 st.name: st.daily_page_budget for st in config.stores if st.daily_page_budget
             },
             crawl_state_path=options.debug_dir / "crawl_state.json",
+            enrich_pdp=options.enrich_pdp,
+            pdp_select=_pdp_selector(options, config.settings) if options.enrich_pdp else None,
         )
         products = await scraping_orchestrator.run(
             entries,
@@ -233,6 +237,45 @@ async def _run_pipeline(
         scraped=not options.disable_fetch_clothing_items,
     )
     return PipelineResult(entries=entries, products=products, summaries=summaries)
+
+
+def pdp_due(fetched_at: str | None, refresh_days: float, now: datetime | None = None) -> bool:
+    """True when a product page was never read (None), cannot be dated, or was read more than
+    refresh_days ago."""
+    if not fetched_at:
+        return True
+    try:
+        when = datetime.fromisoformat(fetched_at.replace("Z", "+00:00"))
+    except ValueError:
+        return True
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=UTC)
+    return (now or datetime.now(UTC)) - when > timedelta(days=refresh_days)
+
+
+def _pdp_selector(options: PipelineOptions, settings) -> Callable[[list[Product]], list[Product]]:
+    """Pick the products whose page is due: new, never read (or failed), or older than N days.
+
+    With --store-in-database the read times come from storage. Without it nothing is stored,
+    so every product is due and only the crawl guard's recent-page memory skips pages."""
+    refresh_days = (
+        options.pdp_refresh_days
+        if options.pdp_refresh_days is not None
+        else getattr(settings, "pdp_refresh_days", 30.0)
+    )
+
+    def select(products: list[Product]) -> list[Product]:
+        stamps: dict[str, str | None] = {}
+        if options.store_in_database:
+            links = [p.item_link for p in products if p.item_link]
+            try:
+                stamps = _get_storage_provider().get_pdp_fetched_at(links)
+            except Exception as e:
+                logger.error("Could not look up product page times, reading every page: %s", e)
+        now = datetime.now(UTC)
+        return [p for p in products if pdp_due(stamps.get(p.item_link or ""), refresh_days, now)]
+
+    return select
 
 
 def _delete_stale_for_refreshed_stores(

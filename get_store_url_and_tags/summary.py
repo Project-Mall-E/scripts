@@ -33,6 +33,8 @@ class ScrapeStats:
     pages_skipped: int = 0  # pages not fetched because they were fetched recently
     blocks: int = 0  # HTTP 403/429 or bot-check pages met
     stopped_reason: str | None = None  # why the store stopped early (block or budget)
+    pdp_fetched: int = 0  # product pages read by --enrich-pdp
+    pdp_failed: int = 0  # product pages that failed; tried again on a later run
 
 
 @dataclass

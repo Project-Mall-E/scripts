@@ -31,6 +31,7 @@ class Settings:
     crawl_delay_min_seconds: float = 2.0  # random wait between two page loads on one store
     crawl_delay_max_seconds: float = 5.0
     daily_page_budget: int = 500  # page loads per store per day; a store may set its own
+    pdp_refresh_days: float = 30.0  # --enrich-pdp reads a product page again after this many days
     recent_page_days: float = 7.0  # a product page fetched within this many days is not fetched again
     image_delay_min_seconds: float = 0.5  # image servers (e.g. Scene7) have their own, lighter limit
     image_delay_max_seconds: float = 1.5
@@ -107,6 +108,7 @@ def load_config(config_path: str | None = None) -> Config:
         crawl_delay_min_seconds=settings_data.get("crawl_delay_min_seconds", 2.0),
         crawl_delay_max_seconds=settings_data.get("crawl_delay_max_seconds", 5.0),
         daily_page_budget=settings_data.get("daily_page_budget", 500),
+        pdp_refresh_days=settings_data.get("pdp_refresh_days", 30.0),
         recent_page_days=settings_data.get("recent_page_days", 7.0),
         image_delay_min_seconds=settings_data.get("image_delay_min_seconds", 0.5),
         image_delay_max_seconds=settings_data.get("image_delay_max_seconds", 1.5),
@@ -157,6 +159,7 @@ def save_config(config: Config, config_path: str) -> None:
             "crawl_delay_min_seconds": config.settings.crawl_delay_min_seconds,
             "crawl_delay_max_seconds": config.settings.crawl_delay_max_seconds,
             "daily_page_budget": config.settings.daily_page_budget,
+            "pdp_refresh_days": config.settings.pdp_refresh_days,
             "recent_page_days": config.settings.recent_page_days,
             "image_delay_min_seconds": config.settings.image_delay_min_seconds,
             "image_delay_max_seconds": config.settings.image_delay_max_seconds,

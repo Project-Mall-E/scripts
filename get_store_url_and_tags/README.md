@@ -52,6 +52,17 @@ mall-e-scrape --headless=false
 mall-e-scrape --config ./my-stores.json
 ```
 
+### Product page facts (`--enrich-pdp`)
+
+```bash
+# After the listings, read each due product page and store its facts
+mall-e-scrape --stores AmericanEagle --enrich-pdp --store-in-database
+# Read a page again after 14 days instead of the default 30 (setting: pdp_refresh_days)
+mall-e-scrape --enrich-pdp --pdp-refresh-days 14 --store-in-database
+```
+
+A product is due when it is new, was never read, or was read more than `pdp_refresh_days` days ago. The stage reads the schema.org `Product` JSON-LD (also inside `@graph`) and fills `description`, `brand`, `sku`, `color_name`, `material`, `list_price`, `sale_price`, `in_stock`, `pdp_fetched_at` and the `product_images` table. `sale_price` is what the shopper pays now; `list_price` is set only when the page shows a higher struck-through price. A page that fails (block, timeout, no JSON-LD) is skipped, leaves `pdp_fetched_at` empty, and is tried again on the next run. Every page load goes through the crawl guard (pacing, block stop, daily budget). Without `--store-in-database` nothing records the read time, so every product is due and only the guard's recent-page memory skips pages. Apply `supabase/migrations/20261219150000_product_page_facts.sql` before using `--store-in-database` with this flag.
+
 ### Verify stores with debug options
 
 ```bash

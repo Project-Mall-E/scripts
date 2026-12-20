@@ -323,3 +323,14 @@ async def test_check_store_main_unknown_store_exits_1(capsys, monkeypatch) -> No
 
     assert await check_store_main(["NoSuchStore"]) == 1
     assert "Unknown store" in capsys.readouterr().err
+
+
+def test_enrich_pdp_flags_reach_the_options(monkeypatch):
+    from get_store_url_and_tags import main
+
+    monkeypatch.setattr("sys.argv", ["prog", "--enrich-pdp", "--pdp-refresh-days", "9"])
+    options = main.args_to_options(main.parse_args())
+    assert options.enrich_pdp is True and options.pdp_refresh_days == 9
+    monkeypatch.setattr("sys.argv", ["prog"])
+    options = main.args_to_options(main.parse_args())
+    assert options.enrich_pdp is False and options.pdp_refresh_days is None

@@ -7,6 +7,8 @@ from typing import Any
 from .base import StorageProvider
 from .common import item_to_dict
 
+PDP_LOOKUP_CHUNK = 100  # URLs per query: keeps the request URL short
+
 
 class SupabaseStorageProvider(StorageProvider):
     """Persist items via Supabase RPC upsert_product_from_json; read via products_with_tags view."""
@@ -53,6 +55,21 @@ class SupabaseStorageProvider(StorageProvider):
             return None
         row = resp.data[0]
         return dict(row) if isinstance(row, dict) else row
+
+    def get_pdp_fetched_at(self, urls: list[str]) -> dict[str, str | None]:
+        self._ensure_client()
+        found: dict[str, str | None] = {}
+        for start in range(0, len(urls), PDP_LOOKUP_CHUNK):
+            chunk = urls[start : start + PDP_LOOKUP_CHUNK]
+            resp = (
+                self._client.from_("products")
+                .select("item_link,pdp_fetched_at")
+                .in_("item_link", chunk)
+                .execute()
+            )
+            for row in resp.data or []:
+                found[row["item_link"]] = row.get("pdp_fetched_at")
+        return found
 
     def delete_items_not_updated_since(
         self, cutoff_utc: datetime, store_names: list[str] | None = None
