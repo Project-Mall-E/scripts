@@ -2,7 +2,6 @@
 
 import os
 import sys
-from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -34,11 +33,17 @@ def test_parse_args_delete_stale_items_positive_required() -> None:
 
 
 def test_parse_args_stores_and_config() -> None:
-    with patch.object(sys, "argv", [
-        "get_store_url_and_tags",
-        "--stores", "Abercrombie,AmericanEagle",
-        "--config", "/path/to/stores.json",
-    ]):
+    with patch.object(
+        sys,
+        "argv",
+        [
+            "get_store_url_and_tags",
+            "--stores",
+            "Abercrombie,AmericanEagle",
+            "--config",
+            "/path/to/stores.json",
+        ],
+    ):
         args = parse_args()
     assert args.stores == "Abercrombie,AmericanEagle"
     assert args.config == "/path/to/stores.json"
@@ -51,12 +56,16 @@ def test_parse_args_headless_false() -> None:
 
 
 def test_parse_args_sequential_and_dump() -> None:
-    with patch.object(sys, "argv", [
-        "get_store_url_and_tags",
-        "--sequential",
-        "--dump-store-urls",
-        "--disable-fetch-clothing-items",
-    ]):
+    with patch.object(
+        sys,
+        "argv",
+        [
+            "get_store_url_and_tags",
+            "--sequential",
+            "--dump-store-urls",
+            "--disable-fetch-clothing-items",
+        ],
+    ):
         args = parse_args()
     assert args.sequential is True
     assert args.dump_store_urls is True
@@ -75,9 +84,7 @@ def test_args_to_options_defaults() -> None:
 
 
 def test_args_to_options_delete_stale_items() -> None:
-    with patch.object(
-        sys, "argv", ["get_store_url_and_tags", "--delete-stale-items", "30"]
-    ):
+    with patch.object(sys, "argv", ["get_store_url_and_tags", "--delete-stale-items", "30"]):
         args = parse_args()
     opts = args_to_options(args)
     assert opts.delete_stale_items_days == 30
@@ -100,15 +107,22 @@ def test_args_to_options_headless_false() -> None:
 @pytest.mark.asyncio
 async def test_main_success() -> None:
     from get_store_url_and_tags.main import main
+
     with patch.object(sys, "argv", ["get_store_url_and_tags", "--stores", "X"]):
         with patch("get_store_url_and_tags.main.load_config") as mock_load:
-            from get_store_url_and_tags.config import Config
+            from get_store_url_and_tags.config import Config, Settings
             from get_store_url_and_tags.models.store import StoreDefinition
-            from get_store_url_and_tags.config import Settings
-            mock_load.return_value = Config(stores=[StoreDefinition(name="X", homepage="https://x.com", domain="x.com")], settings=Settings())
+
+            mock_load.return_value = Config(
+                stores=[StoreDefinition(name="X", homepage="https://x.com", domain="x.com")],
+                settings=Settings(),
+            )
+
             async def run_mock(c, o):
                 from get_store_url_and_tags.app import PipelineResult
+
                 return PipelineResult(entries=[], products=None)
+
             with patch("get_store_url_and_tags.main.run_pipeline", side_effect=run_mock):
                 with patch("get_store_url_and_tags.main.setup_logging"):
                     exit_code = await main()
@@ -118,8 +132,11 @@ async def test_main_success() -> None:
 @pytest.mark.asyncio
 async def test_main_config_not_found() -> None:
     from get_store_url_and_tags.main import main
+
     with patch.object(sys, "argv", ["get_store_url_and_tags"]):
-        with patch("get_store_url_and_tags.main.load_config", side_effect=FileNotFoundError("no file")):
+        with patch(
+            "get_store_url_and_tags.main.load_config", side_effect=FileNotFoundError("no file")
+        ):
             with patch("get_store_url_and_tags.main.setup_logging"):
                 exit_code = await main()
     assert exit_code == 1
@@ -128,10 +145,9 @@ async def test_main_config_not_found() -> None:
 @pytest.mark.asyncio
 async def test_main_delete_stale_from_env() -> None:
     from get_store_url_and_tags.app import PipelineResult
-    from get_store_url_and_tags.config import Config
+    from get_store_url_and_tags.config import Config, Settings
     from get_store_url_and_tags.main import main
     from get_store_url_and_tags.models.store import StoreDefinition
-    from get_store_url_and_tags.config import Settings
 
     captured: dict = {}
 
@@ -143,9 +159,7 @@ async def test_main_delete_stale_from_env() -> None:
         with patch.object(sys, "argv", ["get_store_url_and_tags", "--store-in-database"]):
             with patch("get_store_url_and_tags.main.load_config") as mock_load:
                 mock_load.return_value = Config(
-                    stores=[
-                        StoreDefinition(name="X", homepage="https://x.com", domain="x.com")
-                    ],
+                    stores=[StoreDefinition(name="X", homepage="https://x.com", domain="x.com")],
                     settings=Settings(),
                 )
                 with patch("get_store_url_and_tags.main.run_pipeline", side_effect=capture_run):
@@ -158,10 +172,9 @@ async def test_main_delete_stale_from_env() -> None:
 @pytest.mark.asyncio
 async def test_main_delete_stale_cli_overrides_env() -> None:
     from get_store_url_and_tags.app import PipelineResult
-    from get_store_url_and_tags.config import Config
+    from get_store_url_and_tags.config import Config, Settings
     from get_store_url_and_tags.main import main
     from get_store_url_and_tags.models.store import StoreDefinition
-    from get_store_url_and_tags.config import Settings
 
     captured: dict = {}
 
@@ -177,9 +190,7 @@ async def test_main_delete_stale_cli_overrides_env() -> None:
         ):
             with patch("get_store_url_and_tags.main.load_config") as mock_load:
                 mock_load.return_value = Config(
-                    stores=[
-                        StoreDefinition(name="X", homepage="https://x.com", domain="x.com")
-                    ],
+                    stores=[StoreDefinition(name="X", homepage="https://x.com", domain="x.com")],
                     settings=Settings(),
                 )
                 with patch("get_store_url_and_tags.main.run_pipeline", side_effect=capture_run):
@@ -191,18 +202,15 @@ async def test_main_delete_stale_cli_overrides_env() -> None:
 
 @pytest.mark.asyncio
 async def test_main_invalid_delete_stale_env() -> None:
-    from get_store_url_and_tags.config import Config
+    from get_store_url_and_tags.config import Config, Settings
     from get_store_url_and_tags.main import main
     from get_store_url_and_tags.models.store import StoreDefinition
-    from get_store_url_and_tags.config import Settings
 
     with patch.dict(os.environ, {"DELETE_STALE_ITEMS_DAYS": "0"}, clear=False):
         with patch.object(sys, "argv", ["get_store_url_and_tags"]):
             with patch("get_store_url_and_tags.main.load_config") as mock_load:
                 mock_load.return_value = Config(
-                    stores=[
-                        StoreDefinition(name="X", homepage="https://x.com", domain="x.com")
-                    ],
+                    stores=[StoreDefinition(name="X", homepage="https://x.com", domain="x.com")],
                     settings=Settings(),
                 )
                 with patch("get_store_url_and_tags.main.run_pipeline"):
@@ -213,18 +221,20 @@ async def test_main_invalid_delete_stale_env() -> None:
 
 @pytest.mark.asyncio
 async def test_main_value_error() -> None:
+    from get_store_url_and_tags.config import Config, Settings
     from get_store_url_and_tags.main import main
-    from get_store_url_and_tags.config import Config
     from get_store_url_and_tags.models.store import StoreDefinition
-    from get_store_url_and_tags.config import Settings
+
     with patch.object(sys, "argv", ["get_store_url_and_tags"]):
         with patch("get_store_url_and_tags.main.load_config") as mock_load:
             mock_load.return_value = Config(
                 stores=[StoreDefinition(name="X", homepage="https://x.com", domain="x.com")],
                 settings=Settings(),
             )
+
             async def run_raise(c, o):
                 raise ValueError("category not found")
+
             with patch("get_store_url_and_tags.main.run_pipeline", side_effect=run_raise):
                 with patch("get_store_url_and_tags.main.setup_logging"):
                     exit_code = await main()
@@ -233,10 +243,9 @@ async def test_main_value_error() -> None:
 
 @pytest.mark.asyncio
 async def test_main_delete_stale_without_store_in_database_exits_nonzero() -> None:
-    from get_store_url_and_tags.config import Config
+    from get_store_url_and_tags.config import Config, Settings
     from get_store_url_and_tags.main import main
     from get_store_url_and_tags.models.store import StoreDefinition
-    from get_store_url_and_tags.config import Settings
 
     with patch.object(sys, "argv", ["get_store_url_and_tags", "--delete-stale-items", "5"]):
         with patch("get_store_url_and_tags.main.load_config") as mock_load:
@@ -253,10 +262,9 @@ async def test_main_delete_stale_without_store_in_database_exits_nonzero() -> No
 
 @pytest.mark.asyncio
 async def test_main_delete_stale_env_without_store_in_database_exits_nonzero() -> None:
-    from get_store_url_and_tags.config import Config
+    from get_store_url_and_tags.config import Config, Settings
     from get_store_url_and_tags.main import main
     from get_store_url_and_tags.models.store import StoreDefinition
-    from get_store_url_and_tags.config import Settings
 
     with patch.dict(os.environ, {"DELETE_STALE_ITEMS_DAYS": "10"}, clear=False):
         with patch.object(sys, "argv", ["get_store_url_and_tags"]):

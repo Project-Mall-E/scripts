@@ -2,12 +2,14 @@
 Base scraper for product listing pages. Subclass and implement parse_html().
 Use --dump-item-html to save page HTML to debug/ when writing a new parser.
 """
+
 import asyncio
-from typing import List
+
 from bs4 import BeautifulSoup
 from playwright.async_api import Page
-from .product import Product
+
 from ..utils.logger import get_logger
+from .product import Product
 
 logger = get_logger(__name__)
 
@@ -46,39 +48,48 @@ class BaseScraper:
         page_wait_seconds: float = 2.5,
         scroll_delay_seconds: float = 0.6,
         scroll_count: int = 2,
-    ) -> List[Product]:
+    ) -> list[Product]:
         """
         Navigate to the category URL, wait for content, then parse HTML into Product list.
         If dump_html is True, saves HTML to debug/<safe_url>-dump.html for parser development.
         """
         logger.info(f"[{self.store_name}] Navigating to {url} ...")
-        
+
         try:
             await page.goto(url, wait_until="domcontentloaded", timeout=30000)
-            logger.info(f"[{self.store_name}] Page loaded. Waiting for any bot checks to complete...")
+            logger.info(
+                f"[{self.store_name}] Page loaded. Waiting for any bot checks to complete..."
+            )
             await asyncio.sleep(page_wait_seconds)
             # Wait for product grid if scraper defines a selector (e.g. JS-rendered catalog)
             ready_selector = self.content_ready_selector()
             if ready_selector:
                 try:
-                    logger.info(f"[{self.store_name}] Waiting for content selector: {ready_selector!r}")
+                    logger.info(
+                        f"[{self.store_name}] Waiting for content selector: {ready_selector!r}"
+                    )
                     await page.wait_for_selector(ready_selector, timeout=15000)
                 except Exception as e:
-                    logger.warning(f"[{self.store_name}] Timeout or error waiting for selector: {e}")
+                    logger.warning(
+                        f"[{self.store_name}] Timeout or error waiting for selector: {e}"
+                    )
             # Add some scrolling to seem human
             for _ in range(scroll_count):
                 await page.mouse.wheel(0, 500)
                 await asyncio.sleep(scroll_delay_seconds)
-                
+
             logger.info(f"[{self.store_name}] Fetching page content ...")
             html = await page.content()
-            logger.info(f"[{self.store_name}] Content received (%d bytes), parsing HTML ...", len(html))
+            logger.info(
+                f"[{self.store_name}] Content received (%d bytes), parsing HTML ...", len(html)
+            )
 
             if dump_html:
                 import urllib.parse
                 from pathlib import Path
+
                 debug_dir = Path("debug")
-                debug_dir.mkdir(exist_ok=True)
+                debug_dir.mkdir(exist_ok=True)  # noqa: ASYNC240 (debug dump on failure path)
                 safe_url = urllib.parse.quote_plus(url)
                 dump_path = debug_dir / f"{safe_url}-dump.html"
                 dump_path.write_text(html, encoding="utf-8")
@@ -93,9 +104,9 @@ class BaseScraper:
             logger.error(f"[{self.store_name}] Failed to scrape {url}: {e}")
             return []
 
-    def _drop_incomplete(self, products: List[Product], url: str) -> List[Product]:
+    def _drop_incomplete(self, products: list[Product], url: str) -> list[Product]:
         """Keep only products with a name, a price and an absolute http(s) link; log what was dropped."""
-        kept: List[Product] = []
+        kept: list[Product] = []
         drops: dict[str, int] = {}
         for p in products:
             reason = is_complete(p)
@@ -108,11 +119,12 @@ class BaseScraper:
             detail = ", ".join(f"{n} {r}" for r, n in drops.items())
             logger.warning(
                 f"[{self.store_name}] Dropped %d incomplete cards on {url} (%s)",
-                sum(drops.values()), detail,
+                sum(drops.values()),
+                detail,
             )
         return kept
 
-    def parse_html(self, soup: BeautifulSoup, tags: list[str]) -> List[Product]:
+    def parse_html(self, soup: BeautifulSoup, tags: list[str]) -> list[Product]:
         """
         Parse product listing HTML into Product objects. Implement in each store scraper.
         tags are the category tags (e.g. from breadcrumbs) to attach to each product.

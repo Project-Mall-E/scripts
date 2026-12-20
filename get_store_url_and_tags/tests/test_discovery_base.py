@@ -1,7 +1,5 @@
 """Tests for discovery.base."""
 
-from unittest.mock import AsyncMock
-
 import pytest
 
 from get_store_url_and_tags.discovery.base import DiscoveryStrategy
@@ -13,11 +11,7 @@ class ConcreteStrategy(DiscoveryStrategy):
 
     name = "concrete"
 
-    async def discover(
-        self,
-        store: StoreDefinition,
-        **kwargs
-    ) -> list:
+    async def discover(self, store: StoreDefinition, **kwargs) -> list:
         return [
             DiscoveredURL(
                 url="https://example.com/cat",

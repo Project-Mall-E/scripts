@@ -85,22 +85,26 @@ class LoftScraper(BaseScraper):
         cards = soup.find_all("div", class_="product-card-class")  # use real selectors
 
         for card in cards:
-            name = ...   # extract from card
+            name = ...  # extract from card
             price = ...
             link = ...
             image_urls = [...]  # collect from card.find_all("img"), normalize, dedupe
-            item_descriptions = [...]  # unique words: collect_item_descriptions_from_card(card, name)
+            item_descriptions = [
+                ...
+            ]  # unique words: collect_item_descriptions_from_card(card, name)
             if link and link.startswith("/"):
                 link = self.base_url + link
-            products.append(Product(
-                store=self.store_name,
-                item_name=name,
-                item_image_links=image_urls,
-                item_link=link,
-                price=price,
-                tags=tags,
-                item_descriptions=item_descriptions,
-            ))
+            products.append(
+                Product(
+                    store=self.store_name,
+                    item_name=name,
+                    item_image_links=image_urls,
+                    item_link=link,
+                    price=price,
+                    tags=tags,
+                    item_descriptions=item_descriptions,
+                )
+            )
         return products
 ```
 
@@ -118,12 +122,12 @@ Example:
 ```python
 from . import abercrombie
 from . import american_eagle
-from . import loft   # add this
+from . import loft  # add this
 
 _REGISTRY: dict[str, type[BaseScraper]] = {
     abercrombie.STORE_NAME: abercrombie.AbercrombieScraper,
     american_eagle.STORE_NAME: american_eagle.AmericanEagleScraper,
-    loft.STORE_NAME: loft.LoftScraper,   # add this
+    loft.STORE_NAME: loft.LoftScraper,  # add this
 }
 ```
 
@@ -145,5 +149,6 @@ To see which stores have scrapers registered:
 
 ```python
 from get_store_url_and_tags.scraping.scrapers import get_registered_store_names
+
 print(get_registered_store_names())
 ```

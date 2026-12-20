@@ -50,12 +50,15 @@ def test_firestore_upsert_no_item_link_raises() -> None:
     @dataclass
     class BadItem:
         name: str
+
     bad = BadItem(name="x")
     with patch.object(FirestoreStorageProvider, "_ensure_client"):
         provider = FirestoreStorageProvider(credentials_path="/nonexistent/path.json")
         provider._client = None
         provider._collection = None
-        with patch("get_store_url_and_tags.storage.firestore_provider.item_to_dict", return_value={}):
+        with patch(
+            "get_store_url_and_tags.storage.firestore_provider.item_to_dict", return_value={}
+        ):
             with pytest.raises(ValueError, match="item_link"):
                 provider.upsert(bad)
 
@@ -108,7 +111,10 @@ def test_firestore_get_by_url_found(sample_product: Product) -> None:
     mock_doc_ref = MagicMock()
     mock_snapshot = MagicMock()
     mock_snapshot.exists = True
-    mock_snapshot.to_dict.return_value = {"item_link": sample_product.item_link, "item_name": sample_product.item_name}
+    mock_snapshot.to_dict.return_value = {
+        "item_link": sample_product.item_link,
+        "item_name": sample_product.item_name,
+    }
     mock_doc_ref.get.return_value = mock_snapshot
 
     mock_collection = MagicMock()

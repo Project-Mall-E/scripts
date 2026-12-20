@@ -1,6 +1,6 @@
 """Tests for discovery.sitemap."""
 
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 import pytest
 
@@ -70,8 +70,10 @@ async def test_discover_mocked_fetch(sample_store_definition: StoreDefinition) -
         <url><loc>https://www.teststore.com/womens/tops</loc></url>
     </urlset>
     """
+
     async def mock_fetch(url):
         return sitemap_xml
+
     discovery._fetch_sitemap = mock_fetch
     result = await discovery.discover(sample_store_definition)
     assert len(result) >= 1
@@ -103,7 +105,9 @@ async def test_discover_and_classifier_open_no_files(
 @pytest.mark.asyncio
 async def test_discover_tries_configured_sitemap_urls_first() -> None:
     store = StoreDefinition(
-        name="S", homepage="https://s.com/shop/us/", domain="s.com",
+        name="S",
+        homepage="https://s.com/shop/us/",
+        domain="s.com",
         sitemap_urls=["https://s.com/api/sitemap/category"],
     )
     fetched = []

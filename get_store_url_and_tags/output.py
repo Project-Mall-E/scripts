@@ -4,7 +4,6 @@ import json
 import time
 from dataclasses import asdict
 from pathlib import Path
-from typing import List
 
 from .models import Product, StoreLink
 from .utils.logger import get_logger
@@ -12,7 +11,7 @@ from .utils.logger import get_logger
 logger = get_logger(__name__)
 
 
-def dump_discovered_urls(entries: List[StoreLink], debug_dir: Path) -> None:
+def dump_discovered_urls(entries: list[StoreLink], debug_dir: Path) -> None:
     """Write discovered StoreLinks to debug/{store}_urls_{timestamp}.json per store."""
     if not entries:
         return
@@ -36,7 +35,7 @@ def dump_discovered_urls(entries: List[StoreLink], debug_dir: Path) -> None:
 
 
 def emit_products(
-    products: List[Product],
+    products: list[Product],
     *,
     format: str = "text",
 ) -> None:
@@ -67,7 +66,7 @@ def emit_products(
             print("-" * 80)
 
 
-def emit_discovery_summary(entries: List[StoreLink]) -> None:
+def emit_discovery_summary(entries: list[StoreLink]) -> None:
     """Log a short summary of discovery results (stores and tag count)."""
     if not entries:
         return

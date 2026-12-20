@@ -6,7 +6,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from get_store_url_and_tags.models import Product, StoreLink
-from get_store_url_and_tags.scraping.orchestrator import ScrapingOrchestrator, merge_duplicate_products
+from get_store_url_and_tags.scraping.orchestrator import (
+    ScrapingOrchestrator,
+    merge_duplicate_products,
+)
 
 
 @pytest.mark.asyncio
@@ -54,8 +57,14 @@ async def test_run_max_urls_per_shop() -> None:
     mock_playwright = MagicMock()
     mock_playwright.__aenter__ = AsyncMock(return_value=mock_p)
     mock_playwright.__aexit__ = AsyncMock(return_value=None)
-    with patch("get_store_url_and_tags.scraping.orchestrator.async_playwright", return_value=mock_playwright):
-        with patch("get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store", return_value=mock_scraper):
+    with patch(
+        "get_store_url_and_tags.scraping.orchestrator.async_playwright",
+        return_value=mock_playwright,
+    ):
+        with patch(
+            "get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store",
+            return_value=mock_scraper,
+        ):
             orch = ScrapingOrchestrator(headless=True)
             result = await orch.run(entries, max_urls_per_shop=2, sequential=True)
     assert len(result) == 2
@@ -82,8 +91,14 @@ async def test_run_sequential(sample_store_link, sample_product) -> None:
     mock_playwright = MagicMock()
     mock_playwright.__aenter__ = AsyncMock(return_value=mock_p)
     mock_playwright.__aexit__ = AsyncMock(return_value=None)
-    with patch("get_store_url_and_tags.scraping.orchestrator.async_playwright", return_value=mock_playwright):
-        with patch("get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store", return_value=mock_scraper):
+    with patch(
+        "get_store_url_and_tags.scraping.orchestrator.async_playwright",
+        return_value=mock_playwright,
+    ):
+        with patch(
+            "get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store",
+            return_value=mock_scraper,
+        ):
             orch = ScrapingOrchestrator(headless=True)
             result = await orch.run(entries, sequential=True)
     assert len(result) == 1
@@ -108,8 +123,13 @@ async def test_run_no_scraper_for_store() -> None:
     mock_playwright = MagicMock()
     mock_playwright.__aenter__ = AsyncMock(return_value=mock_p)
     mock_playwright.__aexit__ = AsyncMock(return_value=None)
-    with patch("get_store_url_and_tags.scraping.orchestrator.async_playwright", return_value=mock_playwright):
-        with patch("get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store", return_value=None):
+    with patch(
+        "get_store_url_and_tags.scraping.orchestrator.async_playwright",
+        return_value=mock_playwright,
+    ):
+        with patch(
+            "get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store", return_value=None
+        ):
             orch = ScrapingOrchestrator(headless=True)
             result = await orch.run(entries, sequential=True)
     assert result == []
@@ -117,8 +137,13 @@ async def test_run_no_scraper_for_store() -> None:
 
 def _product(link, tags, images=None, descs=None, price="$10") -> Product:
     return Product(
-        store="StoreA", item_name="Jean", item_image_links=images or [],
-        item_link=link, price=price, tags=tags, item_descriptions=descs or [],
+        store="StoreA",
+        item_name="Jean",
+        item_image_links=images or [],
+        item_link=link,
+        price=price,
+        tags=tags,
+        item_descriptions=descs or [],
     )
 
 
@@ -189,8 +214,14 @@ async def test_run_merges_same_product_from_two_pages_and_logs_count(caplog) -> 
     mock_playwright.__aenter__ = AsyncMock(return_value=mock_p)
     mock_playwright.__aexit__ = AsyncMock(return_value=None)
     with caplog.at_level(logging.INFO):
-        with patch("get_store_url_and_tags.scraping.orchestrator.async_playwright", return_value=mock_playwright):
-            with patch("get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store", return_value=mock_scraper):
+        with patch(
+            "get_store_url_and_tags.scraping.orchestrator.async_playwright",
+            return_value=mock_playwright,
+        ):
+            with patch(
+                "get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store",
+                return_value=mock_scraper,
+            ):
                 result = await ScrapingOrchestrator(headless=True).run(entries, sequential=True)
     assert len(result) == 1
     assert result[0].tags == ["Womens", "Jeans", "New Arrivals"]
@@ -222,12 +253,20 @@ async def test_run_records_store_stats(sample_product) -> None:
     ]
     scraper = MagicMock()
     scraper.cards_dropped = 4
-    scraper.scrape = AsyncMock(side_effect=[
-        [replace(sample_product, item_link="https://a.com/p/1")],
-        [replace(sample_product, item_link="https://a.com/p/2")],
-    ])
-    with patch("get_store_url_and_tags.scraping.orchestrator.async_playwright", return_value=_fake_playwright()):
-        with patch("get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store", return_value=scraper):
+    scraper.scrape = AsyncMock(
+        side_effect=[
+            [replace(sample_product, item_link="https://a.com/p/1")],
+            [replace(sample_product, item_link="https://a.com/p/2")],
+        ]
+    )
+    with patch(
+        "get_store_url_and_tags.scraping.orchestrator.async_playwright",
+        return_value=_fake_playwright(),
+    ):
+        with patch(
+            "get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store",
+            return_value=scraper,
+        ):
             orch = ScrapingOrchestrator(headless=True)
             await orch.run(entries, sequential=True)
     stats = orch.store_stats["StoreA"]
@@ -239,8 +278,14 @@ async def test_run_records_store_error() -> None:
     entries = [StoreLink(name="StoreA", url="https://a.com/1", tags=[])]
     scraper = MagicMock()
     scraper.scrape = AsyncMock(side_effect=RuntimeError("boom"))
-    with patch("get_store_url_and_tags.scraping.orchestrator.async_playwright", return_value=_fake_playwright()):
-        with patch("get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store", return_value=scraper):
+    with patch(
+        "get_store_url_and_tags.scraping.orchestrator.async_playwright",
+        return_value=_fake_playwright(),
+    ):
+        with patch(
+            "get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store",
+            return_value=scraper,
+        ):
             orch = ScrapingOrchestrator(headless=True)
             await orch.run(entries, sequential=False)
     assert orch.store_stats["StoreA"].error == "boom"

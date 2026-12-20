@@ -32,7 +32,10 @@ async def test_fetch_robots_success_caches() -> None:
     mock_session.__aenter__ = AsyncMock(return_value=mock_session)
     mock_session.__aexit__ = AsyncMock(return_value=None)
 
-    with patch("get_store_url_and_tags.filters.robots_checker.aiohttp.ClientSession", return_value=mock_session):
+    with patch(
+        "get_store_url_and_tags.filters.robots_checker.aiohttp.ClientSession",
+        return_value=mock_session,
+    ):
         parser1 = await c._fetch_robots("example.com", "https://example.com/robots.txt")
         parser2 = await c._fetch_robots("example.com", "https://example.com/robots.txt")
     assert parser1 is not None

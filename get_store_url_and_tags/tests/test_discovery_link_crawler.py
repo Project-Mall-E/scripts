@@ -44,7 +44,9 @@ async def test_link_crawler_discover_mocked() -> None:
     mock_browser.is_connected = MagicMock(return_value=True)
     with patch.object(crawler, "_get_browser", new_callable=AsyncMock, return_value=mock_browser):
         with patch.object(crawler.rate_limiter, "acquire", new_callable=AsyncMock):
-            with patch.object(crawler.robots_checker, "is_allowed", new_callable=AsyncMock, return_value=True):
+            with patch.object(
+                crawler.robots_checker, "is_allowed", new_callable=AsyncMock, return_value=True
+            ):
                 result = await crawler.discover(store)
     assert isinstance(result, list)
     await crawler.close()

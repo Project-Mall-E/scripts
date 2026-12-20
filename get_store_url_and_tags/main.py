@@ -26,6 +26,7 @@ from pathlib import Path
 # Load .env into os.environ so STORAGE_BACKEND, SUPABASE_*, etc. work from a .env file
 try:
     from dotenv import load_dotenv
+
     load_dotenv()
 except ImportError:
     pass
@@ -61,7 +62,7 @@ Examples:
     %(prog)s --dump-store-urls         Dump discovered store URLs to debug/
     %(prog)s --config ./my-stores.json Use custom config file
     %(prog)s --sequential               Run one store at a time (no parallel)
-        """
+        """,
     )
 
     # --- Store selection and config ---
@@ -69,31 +70,31 @@ Examples:
         "--stores",
         type=str,
         default=None,
-        help="Comma-separated list of store names to process (default: all)"
+        help="Comma-separated list of store names to process (default: all)",
     )
     parser.add_argument(
         "--config",
         type=str,
         default=None,
-        help="Path to stores.json config file (default: config/stores.json)"
+        help="Path to stores.json config file (default: config/stores.json)",
     )
 
     # --- Debug / verification (see README §5) ---
     parser.add_argument(
         "--dump-store-urls",
         action="store_true",
-        help="Dump discovered category URLs to debug/<store>_urls_<timestamp>.json"
+        help="Dump discovered category URLs to debug/<store>_urls_<timestamp>.json",
     )
     parser.add_argument(
         "--max-urls-per-shop",
         type=int,
         default=None,
-        help="Cap category URLs scraped per store (for quick verification; e.g. 2)"
+        help="Cap category URLs scraped per store (for quick verification; e.g. 2)",
     )
     parser.add_argument(
         "--dump-item-html",
         action="store_true",
-        help="Save product listing HTML to debug/<safe_url>-dump.html for writing new parsers"
+        help="Save product listing HTML to debug/<safe_url>-dump.html for writing new parsers",
     )
 
     # --- Browser and pipeline ---
@@ -102,17 +103,17 @@ Examples:
         type=str,
         default="true",
         choices=["true", "false"],
-        help="Run browser headless (default: true); use false if site has bot checks"
+        help="Run browser headless (default: true); use false if site has bot checks",
     )
     parser.add_argument(
         "--disable-fetch-clothing-items",
         action="store_true",
-        help="Run discovery only; do not scrape product listings"
+        help="Run discovery only; do not scrape product listings",
     )
     parser.add_argument(
         "--sequential",
         action="store_true",
-        help="Run discovery and scraping one store at a time (no parallel stores)"
+        help="Run discovery and scraping one store at a time (no parallel stores)",
     )
     parser.add_argument(
         "--category",
@@ -121,7 +122,7 @@ Examples:
         help=(
             "After discovery, keep URLs whose tag path contains this segment sequence "
             "(e.g. Bottoms matches Womens/Bottoms/Jeans; New Arrivals matches …/New Arrivals/…)"
-        )
+        ),
     )
 
     # --- Output ---
@@ -130,22 +131,18 @@ Examples:
         type=Path,
         default=None,
         metavar="PATH",
-        help="Write the per-store run summary as JSON to PATH (the table always goes to stderr)"
+        help="Write the per-store run summary as JSON to PATH (the table always goes to stderr)",
     )
     parser.add_argument(
-        "--json",
-        action="store_true",
-        help="Emit scraped products as JSON to stdout"
+        "--json", action="store_true", help="Emit scraped products as JSON to stdout"
     )
     parser.add_argument(
-        "--verbose", "-v",
-        action="store_true",
-        help="Enable verbose (DEBUG) logging"
+        "--verbose", "-v", action="store_true", help="Enable verbose (DEBUG) logging"
     )
     parser.add_argument(
         "--store-in-database",
         action="store_true",
-        help="Persist scraped products to storage backend (default: Supabase)"
+        help="Persist scraped products to storage backend (default: Supabase)",
     )
     parser.add_argument(
         "--delete-stale-items",
@@ -242,7 +239,7 @@ async def main() -> int:
         logger.error("%s", e)
         return 1
     except Exception as e:
-        logger.error("Pipeline failed: %s", e, exc_info=True)
+        logger.exception("Pipeline failed: %s", e)
         return 1
 
     if result.products is not None:

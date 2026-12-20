@@ -4,20 +4,18 @@ Post-processing pipeline: filter by robots.txt, deduplicate, then tag.
 Turns raw DiscoveredURL list into List[StoreLink] for scraping.
 """
 
-from typing import Dict, List
-
-from ..models import DiscoveredURL, StoreLink
 from ..filters.robots_checker import RobotsChecker
-from ..tagging.rules import TagExtractor
+from ..models import DiscoveredURL, StoreLink
 from ..tagging.normalizer import TagNormalizer
+from ..tagging.rules import TagExtractor
 from ..utils.logger import get_logger
 
 logger = get_logger(__name__)
 
 
-def deduplicate_urls(urls: List[DiscoveredURL]) -> List[DiscoveredURL]:
+def deduplicate_urls(urls: list[DiscoveredURL]) -> list[DiscoveredURL]:
     """Remove duplicate URLs, keeping the one with most metadata."""
-    seen: Dict[str, DiscoveredURL] = {}
+    seen: dict[str, DiscoveredURL] = {}
 
     for url in urls:
         key = url.url.rstrip("/")
@@ -26,9 +24,11 @@ def deduplicate_urls(urls: List[DiscoveredURL]) -> List[DiscoveredURL]:
             seen[key] = url
         else:
             existing = seen[key]
-            if (url.nav_text and not existing.nav_text) or \
-               (url.page_title and not existing.page_title) or \
-               (url.breadcrumb_text and not existing.breadcrumb_text):
+            if (
+                (url.nav_text and not existing.nav_text)
+                or (url.page_title and not existing.page_title)
+                or (url.breadcrumb_text and not existing.breadcrumb_text)
+            ):
                 merged = DiscoveredURL(
                     url=url.url,
                     store_name=url.store_name,
@@ -36,7 +36,7 @@ def deduplicate_urls(urls: List[DiscoveredURL]) -> List[DiscoveredURL]:
                     page_title=url.page_title or existing.page_title,
                     breadcrumb_text=url.breadcrumb_text or existing.breadcrumb_text,
                     discovery_method=url.discovery_method,
-                    depth=min(url.depth, existing.depth)
+                    depth=min(url.depth, existing.depth),
                 )
                 seen[key] = merged
 
@@ -44,10 +44,10 @@ def deduplicate_urls(urls: List[DiscoveredURL]) -> List[DiscoveredURL]:
 
 
 def tag_urls(
-    urls: List[DiscoveredURL],
+    urls: list[DiscoveredURL],
     tag_extractor: TagExtractor,
     tag_normalizer: TagNormalizer,
-) -> List[StoreLink]:
+) -> list[StoreLink]:
     """Extract and normalize tags for discovered URLs."""
     entries = []
 
@@ -56,17 +56,13 @@ def tag_urls(
             url=url.url,
             nav_text=url.nav_text,
             page_title=url.page_title,
-            breadcrumb_text=url.breadcrumb_text
+            breadcrumb_text=url.breadcrumb_text,
         )
 
         normalized_tags = tag_normalizer.normalize(raw_tags)
 
         if normalized_tags:
-            entries.append(StoreLink(
-                name=url.store_name,
-                url=url.url,
-                tags=normalized_tags
-            ))
+            entries.append(StoreLink(name=url.store_name, url=url.url, tags=normalized_tags))
         else:
             logger.warning("No tags extracted for %s, skipping", url.url)
 
@@ -74,11 +70,11 @@ def tag_urls(
 
 
 async def process(
-    discovered_urls: List[DiscoveredURL],
+    discovered_urls: list[DiscoveredURL],
     robots_checker: RobotsChecker,
     tag_extractor: TagExtractor,
     tag_normalizer: TagNormalizer,
-) -> List[StoreLink]:
+) -> list[StoreLink]:
     """
     Filter by robots.txt, deduplicate, then tag.
     Returns list of StoreLink ready for scraping.

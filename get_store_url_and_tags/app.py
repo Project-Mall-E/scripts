@@ -2,15 +2,14 @@
 
 import os
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import List, Optional
 
-from .config import Config, load_config
+from .config import Config
 from .models import Product, StoreLink
 from .orchestrator import DiscoveryOrchestrator
+from .output import dump_discovered_urls, emit_discovery_summary
 from .summary import ScrapeStats, StoreSummary, build_summaries, exit_code_for
-from .output import dump_discovered_urls, emit_discovery_summary, emit_products
 from .tagging.normalizer import TagNormalizer
 from .utils.logger import get_logger
 
@@ -19,17 +18,17 @@ logger = get_logger(__name__)
 _tag_normalizer = TagNormalizer()
 
 
-def _category_path_segments(category: str) -> List[str]:
+def _category_path_segments(category: str) -> list[str]:
     """Split CLI category path into segments; normalize each via TagNormalizer when possible."""
     raw = [p.strip() for p in category.split("/") if p.strip()]
-    out: List[str] = []
+    out: list[str] = []
     for part in raw:
         canonical = _tag_normalizer.normalize_tag(part)
         out.append(canonical if canonical is not None else part)
     return out
 
 
-def _tags_match_category_filter(entry_tags: List[str], needle: List[str]) -> bool:
+def _tags_match_category_filter(entry_tags: list[str], needle: list[str]) -> bool:
     """
     True if needle appears as a contiguous subsequence of entry_tags (segment equality, case-insensitive).
     So ``Bottoms`` matches ``Womens/Bottoms/Jeans``, and ``Womens/Bottoms`` matches that path and ``Womens/Bottoms``.
@@ -40,9 +39,7 @@ def _tags_match_category_filter(entry_tags: List[str], needle: List[str]) -> boo
     if n > len(entry_tags):
         return False
     for i in range(len(entry_tags) - n + 1):
-        if all(
-            entry_tags[i + j].casefold() == needle[j].casefold() for j in range(n)
-        ):
+        if all(entry_tags[i + j].casefold() == needle[j].casefold() for j in range(n)):
             return True
     return False
 
@@ -53,27 +50,33 @@ class PipelineOptions:
     Options for run_pipeline (filled from CLI or callers).
     See README.md for full config docs; main.py parse_args() maps CLI here.
     """
-    stores_filter: Optional[List[str]] = None  # None = all stores
+
+    stores_filter: list[str] | None = None  # None = all stores
     headless: bool = True
     dump_urls: bool = False  # --dump-store-urls: write discovered URLs to debug/
     disable_fetch_clothing_items: bool = False  # discovery only, no scraping
     sequential: bool = False  # --sequential: run discovery and scraping one store at a time
-    category: Optional[str] = None  # e.g. "Bottoms" or "Womens/Bottoms/Jeans"; filter discovery entries
+    category: str | None = (
+        None  # e.g. "Bottoms" or "Womens/Bottoms/Jeans"; filter discovery entries
+    )
     output_json: bool = False
     dump_item_html: bool = False  # save listing page HTML to debug/ for parser development
-    max_urls_per_shop: Optional[int] = None  # cap URLs per store (verification/debug)
+    max_urls_per_shop: int | None = None  # cap URLs per store (verification/debug)
     store_in_database: bool = False
-    delete_stale_items_days: Optional[int] = None  # if set, delete products older than this many days
-    summary_json: Optional[Path] = None  # --summary-json: write the per-store summary here (main.py writes it)
-    debug_dir: Optional[Path] = None  # where to write dump_store_urls / dump_item_html
+    delete_stale_items_days: int | None = None  # if set, delete products older than this many days
+    summary_json: Path | None = (
+        None  # --summary-json: write the per-store summary here (main.py writes it)
+    )
+    debug_dir: Path | None = None  # where to write dump_store_urls / dump_item_html
 
 
 @dataclass
 class PipelineResult:
     """Result of run_pipeline."""
-    entries: List[StoreLink] = field(default_factory=list)
-    products: Optional[List[Product]] = None
-    summaries: List[StoreSummary] = field(default_factory=list)
+
+    entries: list[StoreLink] = field(default_factory=list)
+    products: list[Product] | None = None
+    summaries: list[StoreSummary] = field(default_factory=list)
 
     @property
     def exit_code(self) -> int:
@@ -100,12 +103,14 @@ async def run_pipeline(
         )
 
     if options.debug_dir is None:
-        options.debug_dir = Path(__file__).resolve().parent / "debug"
+        options.debug_dir = Path(__file__).resolve().parent / "debug"  # noqa: ASYNC240 (path math only, no I/O)
 
     logger.info("Discovery phase starting ...")
     orchestrator = DiscoveryOrchestrator(config=config, headless=options.headless)
     try:
-        entries = await orchestrator.run(stores=options.stores_filter, sequential=options.sequential)
+        entries = await orchestrator.run(
+            stores=options.stores_filter, sequential=options.sequential
+        )
     finally:
         await orchestrator.close()
     found_before_filter = {e.name for e in entries}
@@ -129,8 +134,8 @@ async def run_pipeline(
     if options.dump_urls and entries:
         dump_discovered_urls(entries, options.debug_dir)
 
-    products: Optional[List[Product]] = None
-    scrape_stats: Optional[dict[str, ScrapeStats]] = None
+    products: list[Product] | None = None
+    scrape_stats: dict[str, ScrapeStats] | None = None
     if entries and not options.disable_fetch_clothing_items:
         from .scraping.orchestrator import ScrapingOrchestrator
 
@@ -176,14 +181,14 @@ async def run_pipeline(
     from .scraping.scrapers import get_registered_store_names
 
     in_scope = [
-        st for st in config.stores
-        if not options.stores_filter or st.name in options.stores_filter
+        st for st in config.stores if not options.stores_filter or st.name in options.stores_filter
     ]
     if options.category:
         # Only stores that have the category were asked about; a store whose
         # discovery found nothing at all is still reported.
         in_scope = [
-            st for st in in_scope
+            st
+            for st in in_scope
             if st.name not in found_before_filter or any(e.name == st.name for e in entries)
         ]
     strategies = getattr(orchestrator, "strategies_used", {})
@@ -201,9 +206,9 @@ async def run_pipeline(
 
 def _delete_stale_for_refreshed_stores(
     days: int,
-    products: List[Product],
-    stores_filter: Optional[List[str]],
-    entries: List[StoreLink],
+    products: list[Product],
+    stores_filter: list[str] | None,
+    entries: list[StoreLink],
 ) -> None:
     """Delete stale rows only for stores that produced at least one product this run.
 
@@ -221,14 +226,14 @@ def _delete_stale_for_refreshed_stores(
         logger.info("Stale product delete skipped: no store produced products in this run.")
         return
 
-    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    cutoff = datetime.now(UTC) - timedelta(days=days)
     provider = _get_storage_provider()
     try:
         removed = provider.delete_items_not_updated_since(cutoff, store_names=store_scope)
     except NotImplementedError as e:
         logger.error("Stale product delete is not supported for this storage backend (%s)", e)
     except Exception as e:
-        logger.error("Stale product delete failed: %s", e, exc_info=True)
+        logger.exception("Stale product delete failed: %s", e)
     else:
         logger.info(
             "Stale product delete: removed %d row(s) (stores %r; updated_at before %s)",
@@ -245,6 +250,7 @@ def _get_storage_provider():
     Used for `--store-in-database` upserts and for `--delete-stale-items` when configured.
     """
     from .storage import FirestoreStorageProvider, SupabaseStorageProvider
+
     backend = os.environ.get("STORAGE_BACKEND", "").strip().lower()
     if backend == "firestore":
         return FirestoreStorageProvider()

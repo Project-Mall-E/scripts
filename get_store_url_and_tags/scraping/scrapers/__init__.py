@@ -9,13 +9,10 @@ How to add a new parser (see README §3):
   3. Import the module and add STORE_NAME -> ScraperClass to _REGISTRY below.
 """
 
-from typing import Optional
-
 from ..base import BaseScraper
 
 # Import each store scraper and register by STORE_NAME
-from . import abercrombie
-from . import american_eagle
+from . import abercrombie, american_eagle
 
 _REGISTRY: dict[str, type[BaseScraper]] = {
     abercrombie.STORE_NAME: abercrombie.AbercrombieScraper,
@@ -23,7 +20,7 @@ _REGISTRY: dict[str, type[BaseScraper]] = {
 }
 
 
-def get_scraper_for_store(store_name: str) -> Optional[BaseScraper]:
+def get_scraper_for_store(store_name: str) -> BaseScraper | None:
     """Return a scraper instance for the given store name, or None if none is implemented."""
     scraper_class = _REGISTRY.get(store_name)
     if scraper_class is None:

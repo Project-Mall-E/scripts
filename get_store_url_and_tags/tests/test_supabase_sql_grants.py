@@ -12,9 +12,7 @@ REVOKE_UPSERT = (
     "revoke execute on function public.upsert_product_from_json(jsonb) "
     "from public, anon, authenticated;"
 )
-GRANT_UPSERT = (
-    "grant execute on function public.upsert_product_from_json(jsonb) to service_role;"
-)
+GRANT_UPSERT = "grant execute on function public.upsert_product_from_json(jsonb) to service_role;"
 
 
 def test_migration_revokes_upsert_from_api_roles_and_grants_service_role():

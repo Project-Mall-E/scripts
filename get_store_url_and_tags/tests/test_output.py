@@ -96,6 +96,13 @@ def test_emit_discovery_summary_logs(caplog: pytest.LogCaptureFixture) -> None:
 
 
 def test_emit_products_text_missing_price_prints_dash(capsys: pytest.CaptureFixture) -> None:
-    p = Product(store="S", item_name="Shirt", item_image_links=[], item_link="https://x.com/p/1", price=None, tags=[])
+    p = Product(
+        store="S",
+        item_name="Shirt",
+        item_image_links=[],
+        item_link="https://x.com/p/1",
+        price=None,
+        tags=[],
+    )
     emit_products([p], format="text")
     assert "Price: -" in capsys.readouterr().out

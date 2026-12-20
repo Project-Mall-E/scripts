@@ -1,6 +1,5 @@
 """Abercrombie product listing scraper."""
 
-from typing import List
 from bs4 import BeautifulSoup
 
 from ..base import BaseScraper
@@ -18,10 +17,7 @@ def _is_placeholder_1x1_gif_data_uri(src: str) -> bool:
     if not src:
         return False
     s = src.strip()
-    return (
-        s.startswith("data:image/gif;base64,")
-        and _PLACEHOLDER_1X1_GIF_DATA_URI_BASE64 in s
-    )
+    return s.startswith("data:image/gif;base64,") and _PLACEHOLDER_1X1_GIF_DATA_URI_BASE64 in s
 
 
 def _is_usable_abercrombie_cdn_image(url: str) -> bool:
@@ -74,10 +70,7 @@ def _image_url_from_intlkic(intlkic: str) -> str | None:
         image_id = kic
     else:
         image_id = f"{kic}_prod1"
-    return (
-        "https://img.abercrombie.com/is/image/anf/"
-        f"{image_id}?policy=product-medium"
-    )
+    return f"https://img.abercrombie.com/is/image/anf/{image_id}?policy=product-medium"
 
 
 def _class_contains(classes, substring: str, case_sensitive: bool = True) -> bool:
@@ -87,8 +80,7 @@ def _class_contains(classes, substring: str, case_sensitive: bool = True) -> boo
     sub = substring if case_sensitive else substring.lower()
     if isinstance(classes, list):
         return any(
-            (sub in (c or "")) if case_sensitive else (sub in (c or "").lower())
-            for c in classes
+            (sub in (c or "")) if case_sensitive else (sub in (c or "").lower()) for c in classes
         )
     s = classes or ""
     return sub in s if case_sensitive else sub in s.lower()
@@ -116,12 +108,14 @@ class AbercrombieScraper(BaseScraper):
         """Catalog is JS-rendered; wait for product cards to appear (testid or class)."""
         return '[data-testid="catalog-product-card"], li[class*="productCard-module__productCard"]'
 
-    def parse_html(self, soup: BeautifulSoup, tags: list[str]) -> List[Product]:
+    def parse_html(self, soup: BeautifulSoup, tags: list[str]) -> list[Product]:
         products = []
         # Prefer stable data-testid; fall back to li with productCard class (handles prefixed classes)
         cards = soup.find_all(attrs={"data-testid": "catalog-product-card"})
         if not cards:
-            cards = soup.find_all("li", class_=lambda c: _class_contains(c, "productCard-module__productCard"))
+            cards = soup.find_all(
+                "li", class_=lambda c: _class_contains(c, "productCard-module__productCard")
+            )
 
         for card in cards:
             name = None
@@ -137,12 +131,16 @@ class AbercrombieScraper(BaseScraper):
             if name and "Activating this element" in name:
                 name = None
             if not name:
-                el = card.find(lambda tag: tag.has_attr("data-cmp") and tag.get("data-cmp") == "productName")
+                el = card.find(
+                    lambda tag: tag.has_attr("data-cmp") and tag.get("data-cmp") == "productName"
+                )
                 if el:
                     name = _product_name_only(el.get_text())
             # Fallback: use the product link's text (one get_text instead of iterating all <a>).
             if not name:
-                _link = card.find("a", class_=lambda c: _class_contains(c, "link", case_sensitive=False)) or card.find("a")
+                _link = card.find(
+                    "a", class_=lambda c: _class_contains(c, "link", case_sensitive=False)
+                ) or card.find("a")
                 if _link:
                     _raw = _product_name_only(_link.get_text())
                     if _raw and len(_raw) > 3:
@@ -152,14 +150,26 @@ class AbercrombieScraper(BaseScraper):
             if name:
                 name = name.replace("New!", "")
 
-
             price_elem = card.find(attrs={"data-testid": "product-price"})
             if not price_elem:
-                price_elem = card.find("span", class_=lambda c: _class_contains(c, "price", case_sensitive=False) and not _class_contains(c, "original") and not _class_contains(c, "discount"))
+                price_elem = card.find(
+                    "span",
+                    class_=lambda c: (
+                        _class_contains(c, "price", case_sensitive=False)
+                        and not _class_contains(c, "original")
+                        and not _class_contains(c, "discount")
+                    ),
+                )
             if not price_elem:
-                price_elem = card.find(lambda tag: tag.has_attr("data-cmp") and "price" in (tag.get("data-cmp") or "").lower())
+                price_elem = card.find(
+                    lambda tag: (
+                        tag.has_attr("data-cmp") and "price" in (tag.get("data-cmp") or "").lower()
+                    )
+                )
 
-            link_elem = card.find("a", class_=lambda c: _class_contains(c, "link", case_sensitive=False))
+            link_elem = card.find(
+                "a", class_=lambda c: _class_contains(c, "link", case_sensitive=False)
+            )
             if not link_elem:
                 link_elem = card.find("a")
 
@@ -177,7 +187,7 @@ class AbercrombieScraper(BaseScraper):
                 if len(parts) > 2 and parts[1] == parts[2]:
                     price = f"${parts[1]}"
 
-            link = link_elem['href'] if link_elem and link_elem.has_attr('href') else None
+            link = link_elem["href"] if link_elem and link_elem.has_attr("href") else None
             collected: list[str] = []
             for candidate in img_candidates:
                 normalized = _normalize_image_src(candidate, base_url=self.base_url)
@@ -195,18 +205,20 @@ class AbercrombieScraper(BaseScraper):
                     if fallback:
                         item_image_links = [fallback]
 
-            if link and link.startswith('/'):
+            if link and link.startswith("/"):
                 link = self.base_url + link
 
             if name:
                 item_descriptions = collect_item_descriptions_from_card(card, name)
-                products.append(Product(
-                    store=self.store_name,
-                    item_name=name,
-                    item_image_links=item_image_links,
-                    item_link=link,
-                    price=price,
-                    tags=tags,
-                    item_descriptions=item_descriptions,
-                ))
+                products.append(
+                    Product(
+                        store=self.store_name,
+                        item_name=name,
+                        item_image_links=item_image_links,
+                        item_link=link,
+                        price=price,
+                        tags=tags,
+                        item_descriptions=item_descriptions,
+                    )
+                )
         return products

@@ -9,7 +9,7 @@ from get_store_url_and_tags.discovery.pipeline import (
     process,
     tag_urls,
 )
-from get_store_url_and_tags.models import DiscoveredURL, StoreLink
+from get_store_url_and_tags.models import DiscoveredURL
 from get_store_url_and_tags.tagging.normalizer import TagNormalizer
 from get_store_url_and_tags.tagging.rules import TagExtractor
 

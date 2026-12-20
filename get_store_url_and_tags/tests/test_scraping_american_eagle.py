@@ -2,8 +2,6 @@
 
 from bs4 import BeautifulSoup
 
-import pytest
-
 from get_store_url_and_tags.scraping.scrapers.american_eagle import AmericanEagleScraper
 
 

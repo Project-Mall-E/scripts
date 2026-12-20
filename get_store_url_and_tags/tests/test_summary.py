@@ -41,9 +41,21 @@ def _rows(**kw):
 def test_one_healthy_one_empty_store_gives_exit_2_and_both_rows() -> None:
     rows = _rows()
     good, empty = rows
-    assert (good.store, good.strategy, good.urls_found, good.urls_scraped, good.products, good.cards_dropped, good.status) == (
-        "Good", "sitemap", 2, 2, 7, 3, "ok")
-    assert (empty.store, empty.urls_found, empty.products, empty.status) == ("Empty", 1, 0, "no-products")
+    assert (
+        good.store,
+        good.strategy,
+        good.urls_found,
+        good.urls_scraped,
+        good.products,
+        good.cards_dropped,
+        good.status,
+    ) == ("Good", "sitemap", 2, 2, 7, 3, "ok")
+    assert (empty.store, empty.urls_found, empty.products, empty.status) == (
+        "Empty",
+        1,
+        0,
+        "no-products",
+    )
     assert exit_code_for(rows) == 2
 
 
@@ -120,7 +132,10 @@ def test_pipeline_result_success_follows_summaries() -> None:
 def _run_main(argv, result):
     from get_store_url_and_tags.main import main
 
-    cfg = Config(stores=[StoreDefinition(name="Good", homepage="https://g.com", domain="g.com")], settings=Settings())
+    cfg = Config(
+        stores=[StoreDefinition(name="Good", homepage="https://g.com", domain="g.com")],
+        settings=Settings(),
+    )
 
     async def fake_run(c, o):
         return result
@@ -131,12 +146,20 @@ def _run_main(argv, result):
                 with patch("get_store_url_and_tags.main.run_pipeline", side_effect=fake_run):
                     with patch("get_store_url_and_tags.main.setup_logging"):
                         return await main()
+
     return go()
 
 
 @pytest.mark.asyncio
 async def test_main_exit_code_2_summary_on_stderr_json_on_stdout(capsys, tmp_path) -> None:
-    product = Product(store="Good", item_name="P", item_image_links=[], item_link="https://g.com/p", price="$1", tags=[])
+    product = Product(
+        store="Good",
+        item_name="P",
+        item_image_links=[],
+        item_link="https://g.com/p",
+        price="$1",
+        tags=[],
+    )
     result = PipelineResult(entries=[], products=[product], summaries=_rows())
     out_path = tmp_path / "sum.json"
     code = await _run_main(["--json", "--summary-json", str(out_path)], result)
@@ -149,8 +172,10 @@ async def test_main_exit_code_2_summary_on_stderr_json_on_stdout(capsys, tmp_pat
 
 @pytest.mark.asyncio
 async def test_main_exit_code_0_when_healthy() -> None:
-    rows = _rows(entries=[_link("Good"), _link("Empty")],
-                 scrape_stats={"Good": ScrapeStats(1, 4), "Empty": ScrapeStats(1, 1)})
+    rows = _rows(
+        entries=[_link("Good"), _link("Empty")],
+        scrape_stats={"Good": ScrapeStats(1, 4), "Empty": ScrapeStats(1, 1)},
+    )
     assert await _run_main([], PipelineResult(summaries=rows)) == 0
 
 
@@ -172,6 +197,7 @@ async def test_main_returns_1_when_pipeline_crashes() -> None:
 
 def test_logging_console_handler_uses_stderr(tmp_path) -> None:
     import logging
+
     from get_store_url_and_tags.utils.logger import setup_logging
 
     setup_logging(log_file=str(tmp_path / "l.log"))

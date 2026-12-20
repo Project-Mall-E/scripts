@@ -1,7 +1,5 @@
 """Tests for tagging.rules."""
 
-import pytest
-
 from get_store_url_and_tags.tagging.rules import TAG_RULES, TagExtractor
 
 

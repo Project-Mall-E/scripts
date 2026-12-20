@@ -37,8 +37,10 @@ async def test_acquire_waits_when_elapsed_less_than_delay() -> None:
         mock_time.monotonic.side_effect = [1.0, 2.0]
         r = RateLimiter(default_delay=2.0, jitter_seconds=0.0)
         slept = []
+
         async def capture_sleep(sec):
             slept.append(sec)
+
         with patch("asyncio.sleep", side_effect=capture_sleep):
             await r.acquire("x.com")
         assert len(slept) == 1

@@ -1,7 +1,5 @@
 """Tests for models.store."""
 
-import pytest
-
 from get_store_url_and_tags.models.store import StoreDefinition
 
 

@@ -3,7 +3,6 @@
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Optional
 
 from ..models import StoreDefinition
 
@@ -11,6 +10,7 @@ from ..models import StoreDefinition
 @dataclass
 class Settings:
     """Global settings for the discovery system (from config JSON "settings" block)."""
+
     rate_limit_seconds: float = 1.2  # delay between requests per domain (polite crawler default)
     rate_limit_jitter: float = 0.0  # optional ± seconds added to rate limit (e.g. 0.2 for ±0.2s)
     max_retries: int = 3
@@ -25,17 +25,20 @@ class Settings:
     navigation_hover_delay_seconds: float = 0.2  # delay per hover
     navigation_post_hover_seconds: float = 0.5  # delay after hover block before extracting links
     # Link crawler
-    link_crawler_post_goto_seconds: float = 0.5  # wait after each page.goto (rate_limiter handles main delay)
+    link_crawler_post_goto_seconds: float = (
+        0.5  # wait after each page.goto (rate_limiter handles main delay)
+    )
 
 
 @dataclass
 class Config:
     """Configuration container: list of stores + global settings. See README §2."""
-    stores: List[StoreDefinition]
+
+    stores: list[StoreDefinition]
     settings: Settings
 
 
-def load_config(config_path: Optional[str] = None) -> Config:
+def load_config(config_path: str | None = None) -> Config:
     """
     Load configuration from JSON file.
 
@@ -50,7 +53,7 @@ def load_config(config_path: Optional[str] = None) -> Config:
     else:
         config_path = Path(config_path)
 
-    with open(config_path, "r") as f:
+    with open(config_path) as f:
         data = json.load(f)
 
     stores = [
@@ -119,7 +122,7 @@ def save_config(config: Config, config_path: str) -> None:
             "navigation_hover_delay_seconds": config.settings.navigation_hover_delay_seconds,
             "navigation_post_hover_seconds": config.settings.navigation_post_hover_seconds,
             "link_crawler_post_goto_seconds": config.settings.link_crawler_post_goto_seconds,
-        }
+        },
     }
 
     with open(config_path, "w") as f:

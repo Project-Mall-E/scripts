@@ -1,10 +1,8 @@
 """Discovery strategy abstraction. Data models live in models package."""
 
 from abc import ABC, abstractmethod
-from typing import List
 
 from ..models import DiscoveredURL, StoreDefinition
-
 
 # Re-export for backward compatibility
 __all__ = ["DiscoveryStrategy", "DiscoveredURL", "StoreDefinition"]
@@ -23,11 +21,7 @@ class DiscoveryStrategy(ABC):
     name: str = "base"
 
     @abstractmethod
-    async def discover(
-        self,
-        store: StoreDefinition,
-        **kwargs
-    ) -> List[DiscoveredURL]:
+    async def discover(self, store: StoreDefinition, **kwargs) -> list[DiscoveredURL]:
         """
         Discover category URLs for a store.
 

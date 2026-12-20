@@ -1,7 +1,7 @@
 """Supabase implementation of StorageProvider using RPC and products_with_tags view."""
 
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from .base import StorageProvider
@@ -29,6 +29,7 @@ class SupabaseStorageProvider(StorageProvider):
                 "to be set (in environment or passed to the constructor)."
             )
         from supabase import create_client
+
         self._client = create_client(self._url, self._key)
 
     def upsert(self, item: Any) -> None:
@@ -59,8 +60,8 @@ class SupabaseStorageProvider(StorageProvider):
         """Delete from ``products`` where ``updated_at`` < cutoff; ``product_tags`` cascade."""
         self._ensure_client()
         if cutoff_utc.tzinfo is None:
-            cutoff_utc = cutoff_utc.replace(tzinfo=timezone.utc)
-        cutoff_utc = cutoff_utc.astimezone(timezone.utc)
+            cutoff_utc = cutoff_utc.replace(tzinfo=UTC)
+        cutoff_utc = cutoff_utc.astimezone(UTC)
         cutoff_iso = cutoff_utc.isoformat().replace("+00:00", "Z")
 
         # postgrest-py v2+: delete() returns SyncFilterRequestBuilder — no chained .select().

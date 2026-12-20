@@ -3,8 +3,6 @@
 import logging
 from pathlib import Path
 
-import pytest
-
 from get_store_url_and_tags.utils.logger import get_logger, setup_logging
 
 

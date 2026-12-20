@@ -1,19 +1,15 @@
 """Tests for scraping.scrapers registry."""
 
-import pytest
-
 from get_store_url_and_tags.scraping.scrapers import (
     get_registered_store_names,
     get_scraper_for_store,
 )
-from get_store_url_and_tags.scraping.scrapers.abercrombie import (
-    STORE_NAME as ABERCROMBIE_NAME,
-    AbercrombieScraper,
-)
+from get_store_url_and_tags.scraping.scrapers.abercrombie import STORE_NAME as ABERCROMBIE_NAME
+from get_store_url_and_tags.scraping.scrapers.abercrombie import AbercrombieScraper
 from get_store_url_and_tags.scraping.scrapers.american_eagle import (
     STORE_NAME as AMERICAN_EAGLE_NAME,
-    AmericanEagleScraper,
 )
+from get_store_url_and_tags.scraping.scrapers.american_eagle import AmericanEagleScraper
 
 
 def test_get_scraper_for_store_abercrombie() -> None:

@@ -27,6 +27,9 @@ dev = [
     "pytest>=7.0.0",
     "pytest-cov>=4.0.0",
     "pytest-asyncio>=0.21.0",
+    "ruff>=0.17.8",
+    "mypy>=2.5.0",
+    "pre-commit>=4.7.0",
 ]
 
 [tool.setuptools.packages.find]
@@ -35,3 +38,44 @@ exclude = ["get_store_url_and_tags.tests*"]
 
 [tool.setuptools.package-data]
 get_store_url_and_tags = ["config/*.json"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "G", "ASYNC"]
+# E501: ruff format wraps code; long strings and comments are left alone.
+# G004: about 50 f-string logger calls; converting them is a separate cleanup.
+ignore = ["E501", "G004"]
+
+[tool.mypy]
+python_version = "3.11"
+no_implicit_optional = true
+ignore_missing_imports = true
+files = ["get_store_url_and_tags"]
+
+[[tool.mypy.overrides]]
+# Tests assign mocks to methods; typing them adds noise, not safety.
+module = "get_store_url_and_tags.tests.*"
+ignore_errors = true
+
+[[tool.mypy.overrides]]
+# Existing type errors, kept out of the first pass so the gate can be switched on.
+# Follow-up: remove one module at a time. Most are BeautifulSoup attribute types,
+# Playwright handles typed as None, and asyncio.gather results mixed with exceptions.
+module = [
+    "get_store_url_and_tags.utils.logger",
+    "get_store_url_and_tags.utils.retry",
+    "get_store_url_and_tags.filters.robots_checker",
+    "get_store_url_and_tags.scraping.scrapers.american_eagle",
+    "get_store_url_and_tags.scraping.scrapers.abercrombie",
+    "get_store_url_and_tags.config",
+    "get_store_url_and_tags.tagging.rules",
+    "get_store_url_and_tags.scraping.scrapers",
+    "get_store_url_and_tags.discovery.navigation",
+    "get_store_url_and_tags.discovery.link_crawler",
+    "get_store_url_and_tags.scraping.orchestrator",
+    "get_store_url_and_tags.orchestrator",
+]
+ignore_errors = true

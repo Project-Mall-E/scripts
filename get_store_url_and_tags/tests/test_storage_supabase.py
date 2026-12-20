@@ -1,7 +1,7 @@
 """Tests for storage.supabase_provider (mocked Supabase client)."""
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -14,11 +14,14 @@ def test_supabase_upsert_no_item_link_raises() -> None:
     @dataclass
     class BadItem:
         name: str
+
     bad = BadItem(name="x")
     with patch.object(SupabaseStorageProvider, "_ensure_client"):
         provider = SupabaseStorageProvider(url="https://fake.supabase.co", key="fake-key")
         provider._client = None
-        with patch("get_store_url_and_tags.storage.supabase_provider.item_to_dict", return_value={}):
+        with patch(
+            "get_store_url_and_tags.storage.supabase_provider.item_to_dict", return_value={}
+        ):
             with pytest.raises(ValueError, match="item_link"):
                 provider.upsert(bad)
 
@@ -50,7 +53,9 @@ def test_supabase_upsert_calls_rpc(sample_product: Product) -> None:
 
 def test_supabase_get_by_url_found(sample_product: Product) -> None:
     mock_execute = MagicMock()
-    mock_execute.return_value = MagicMock(data=[{"item_link": sample_product.item_link, "item_name": sample_product.item_name}])
+    mock_execute.return_value = MagicMock(
+        data=[{"item_link": sample_product.item_link, "item_name": sample_product.item_name}]
+    )
     mock_limit = MagicMock()
     mock_limit.execute = mock_execute
     mock_eq = MagicMock()
@@ -114,7 +119,7 @@ def test_supabase_delete_stale_items_all_stores() -> None:
     mock_client = MagicMock()
     mock_client.table.return_value = table_ret
 
-    cutoff = datetime(2025, 1, 1, tzinfo=timezone.utc)
+    cutoff = datetime(2025, 1, 1, tzinfo=UTC)
     with patch.object(SupabaseStorageProvider, "_ensure_client"):
         provider = SupabaseStorageProvider(url="https://fake.supabase.co", key="fake-key")
         provider._client = mock_client
@@ -141,7 +146,7 @@ def test_supabase_delete_stale_items_scoped_stores() -> None:
     mock_client = MagicMock()
     mock_client.table.return_value = table_ret
 
-    cutoff = datetime(2025, 6, 15, 12, 30, tzinfo=timezone.utc)
+    cutoff = datetime(2025, 6, 15, 12, 30, tzinfo=UTC)
     with patch.object(SupabaseStorageProvider, "_ensure_client"):
         provider = SupabaseStorageProvider(url="https://fake.supabase.co", key="fake-key")
         provider._client = mock_client

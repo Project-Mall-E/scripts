@@ -84,15 +84,20 @@ ABF_HTML = """
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("scraper_path,html", [
-    ("american_eagle.AmericanEagleScraper", AE_HTML),
-    ("abercrombie.AbercrombieScraper", ABF_HTML),
-])
+@pytest.mark.parametrize(
+    "scraper_path,html",
+    [
+        ("american_eagle.AmericanEagleScraper", AE_HTML),
+        ("abercrombie.AbercrombieScraper", ABF_HTML),
+    ],
+)
 async def test_scrape_drops_cards_without_link_or_price(scraper_path, html, caplog) -> None:
     import importlib
+
     mod, cls = scraper_path.split(".")
-    scraper = getattr(importlib.import_module(
-        f"get_store_url_and_tags.scraping.scrapers.{mod}"), cls)()
+    scraper = getattr(
+        importlib.import_module(f"get_store_url_and_tags.scraping.scrapers.{mod}"), cls
+    )()
     with patch("asyncio.sleep", new_callable=AsyncMock):
         result = await scraper.scrape(_scrape_html(scraper, html), "https://x.test/c", [])
     assert [p.item_name for p in result] == [result[0].item_name]
@@ -103,7 +108,10 @@ async def test_scrape_drops_cards_without_link_or_price(scraper_path, html, capl
 
 def test_drop_incomplete_logs_counts_by_reason(caplog) -> None:
     s = BaseScraper("X")
-    mk = lambda name, link, price: Product("X", name, [], link, price, [])
+
+    def mk(name, link, price):
+        return Product("X", name, [], link, price, [])
+
     items = [
         mk("ok", "https://a.test/1", "$1"),
         mk("", "https://a.test/2", "$2"),

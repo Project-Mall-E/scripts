@@ -1,7 +1,6 @@
 """Discovered URL model."""
 
 from dataclasses import dataclass
-from typing import Optional
 
 
 @dataclass
@@ -10,9 +9,9 @@ class DiscoveredURL:
 
     url: str
     store_name: str
-    nav_text: Optional[str] = None
-    page_title: Optional[str] = None
-    breadcrumb_text: Optional[str] = None
+    nav_text: str | None = None
+    page_title: str | None = None
+    breadcrumb_text: str | None = None
     discovery_method: str = "unknown"
     depth: int = 0
 

@@ -1,11 +1,10 @@
 """Tests for app."""
 
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-
-from datetime import datetime, timedelta, timezone
 
 from get_store_url_and_tags.app import (
     PipelineOptions,
@@ -13,10 +12,9 @@ from get_store_url_and_tags.app import (
     _get_storage_provider,
     run_pipeline,
 )
-from get_store_url_and_tags.config import Config
+from get_store_url_and_tags.config import Config, Settings
 from get_store_url_and_tags.models import Product, StoreLink
 from get_store_url_and_tags.models.store import StoreDefinition
-from get_store_url_and_tags.config import Settings
 
 
 def _make_config() -> Config:
@@ -48,6 +46,7 @@ def test_get_storage_provider_returns_supabase_by_default() -> None:
     with patch.dict("os.environ", {"STORAGE_BACKEND": ""}, clear=False):
         provider = _get_storage_provider()
     from get_store_url_and_tags.storage import SupabaseStorageProvider
+
     assert isinstance(provider, SupabaseStorageProvider)
 
 
@@ -55,6 +54,7 @@ def test_get_storage_provider_returns_firestore_when_explicit() -> None:
     with patch.dict("os.environ", {"STORAGE_BACKEND": "firestore"}, clear=False):
         provider = _get_storage_provider()
     from get_store_url_and_tags.storage import FirestoreStorageProvider
+
     assert isinstance(provider, FirestoreStorageProvider)
 
 
@@ -70,6 +70,7 @@ def test_get_storage_provider_returns_supabase_when_configured() -> None:
     ):
         provider = _get_storage_provider()
     from get_store_url_and_tags.storage import SupabaseStorageProvider
+
     assert isinstance(provider, SupabaseStorageProvider)
 
 
@@ -95,7 +96,9 @@ async def test_run_pipeline_returns_entries_and_products() -> None:
         mock_orch.run = AsyncMock(return_value=[link])
         mock_orch.close = AsyncMock()
         mock_orch_class.return_value = mock_orch
-        with patch("get_store_url_and_tags.scraping.orchestrator.ScrapingOrchestrator") as mock_scrape_class:
+        with patch(
+            "get_store_url_and_tags.scraping.orchestrator.ScrapingOrchestrator"
+        ) as mock_scrape_class:
             mock_scrape = MagicMock()
             mock_scrape.run = AsyncMock(return_value=[product])
             mock_scrape_class.return_value = mock_scrape
@@ -117,7 +120,9 @@ async def test_run_pipeline_category_filter() -> None:
         debug_dir=Path("/tmp/test_debug"),
     )
     matching = StoreLink(name="TestStore", url="https://test.com/w/tops", tags=["Womens", "Tops"])
-    non_matching = StoreLink(name="TestStore", url="https://test.com/m/jeans", tags=["Mens", "Jeans"])
+    non_matching = StoreLink(
+        name="TestStore", url="https://test.com/m/jeans", tags=["Mens", "Jeans"]
+    )
     with patch("get_store_url_and_tags.app.DiscoveryOrchestrator") as mock_orch_class:
         mock_orch = MagicMock()
         mock_orch.run = AsyncMock(return_value=[matching, non_matching])
@@ -245,7 +250,9 @@ async def test_run_pipeline_store_in_database_calls_upsert(tmp_path: Path) -> No
         mock_orch.run = AsyncMock(return_value=[link])
         mock_orch.close = AsyncMock()
         mock_orch_class.return_value = mock_orch
-        with patch("get_store_url_and_tags.scraping.orchestrator.ScrapingOrchestrator") as mock_scrape_class:
+        with patch(
+            "get_store_url_and_tags.scraping.orchestrator.ScrapingOrchestrator"
+        ) as mock_scrape_class:
             mock_scrape = MagicMock()
             mock_scrape.run = AsyncMock(return_value=[product])
             mock_scrape_class.return_value = mock_scrape
@@ -275,7 +282,9 @@ async def _run_stale(options: PipelineOptions, links, products):
         mock_orch.run = AsyncMock(return_value=links)
         mock_orch.close = AsyncMock()
         mock_orch_class.return_value = mock_orch
-        with patch("get_store_url_and_tags.scraping.orchestrator.ScrapingOrchestrator") as scrape_cls:
+        with patch(
+            "get_store_url_and_tags.scraping.orchestrator.ScrapingOrchestrator"
+        ) as scrape_cls:
             scrape = MagicMock()
             scrape.run = AsyncMock(return_value=products)
             scrape_cls.return_value = scrape
@@ -303,7 +312,7 @@ async def test_run_pipeline_delete_stale_items_only_stores_with_products(tmp_pat
     provider.delete_items_not_updated_since.assert_called_once()
     assert provider.delete_items_not_updated_since.call_args.kwargs["store_names"] == ["Alpha"]
     cutoff = provider.delete_items_not_updated_since.call_args.args[0]
-    delta = datetime.now(timezone.utc) - cutoff
+    delta = datetime.now(UTC) - cutoff
     assert timedelta(days=6, hours=23) < delta < timedelta(days=7, minutes=5)
 
 

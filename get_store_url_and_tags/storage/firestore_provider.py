@@ -1,7 +1,7 @@
 """Firestore implementation of StorageProvider."""
 
 import base64
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -62,7 +62,7 @@ class FirestoreStorageProvider(StorageProvider):
         doc_id = _url_to_document_id(url)
         doc_ref = self._collection.document(doc_id)
         snapshot = doc_ref.get()
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         if not snapshot.exists:
             payload = {
                 **data,

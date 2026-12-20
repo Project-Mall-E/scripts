@@ -1,17 +1,16 @@
 """Discovery orchestrator: runs strategies and returns tagged StoreLinks via pipeline."""
 
 import asyncio
-from typing import List, Optional
 
 from .config import Config, load_config
-from .models import DiscoveredURL, StoreDefinition, StoreLink
-from .discovery.sitemap import SitemapDiscovery
-from .discovery.navigation import NavigationDiscovery
 from .discovery.link_crawler import LinkCrawlerDiscovery
+from .discovery.navigation import NavigationDiscovery
 from .discovery.pipeline import process as pipeline_process
+from .discovery.sitemap import SitemapDiscovery
 from .filters.robots_checker import RobotsChecker
-from .tagging.rules import TagExtractor
+from .models import DiscoveredURL, StoreDefinition, StoreLink
 from .tagging.normalizer import TagNormalizer
+from .tagging.rules import TagExtractor
 from .utils.logger import get_logger, setup_logging
 from .utils.rate_limiter import RateLimiter
 
@@ -24,11 +23,7 @@ class DiscoveryOrchestrator:
     Returns List[StoreLink]. Dump/output is handled by the app layer.
     """
 
-    def __init__(
-        self,
-        config: Config = None,
-        headless: bool = True
-    ):
+    def __init__(self, config: Config | None = None, headless: bool = True):
         self.config = config or load_config()
         self.headless = headless
         # store name -> strategies that found URLs ("sitemap", "seed", ...); read by the run summary
@@ -38,9 +33,7 @@ class DiscoveryOrchestrator:
             default_delay=self.config.settings.rate_limit_seconds,
             jitter_seconds=self.config.settings.rate_limit_jitter,
         )
-        self.robots_checker = RobotsChecker(
-            timeout=self.config.settings.request_timeout_seconds
-        )
+        self.robots_checker = RobotsChecker(timeout=self.config.settings.request_timeout_seconds)
         self.tag_extractor = TagExtractor()
         self.tag_normalizer = TagNormalizer()
 
@@ -60,13 +53,10 @@ class DiscoveryOrchestrator:
             timeout=self.config.settings.request_timeout_seconds * 1000,
             post_goto_seconds=self.config.settings.link_crawler_post_goto_seconds,
             rate_limiter=self.rate_limiter,
-            robots_checker=self.robots_checker
+            robots_checker=self.robots_checker,
         )
 
-    async def _discover_store(
-        self,
-        store: StoreDefinition
-    ) -> List[DiscoveredURL]:
+    async def _discover_store(self, store: StoreDefinition) -> list[DiscoveredURL]:
         """
         Run discovery strategies for a single store.
 
@@ -85,7 +75,7 @@ class DiscoveryOrchestrator:
 
         discovered = []
         tried = []
-        used: List[str] = []
+        used: list[str] = []
 
         if store.discovery_strategy in ("auto", "sitemap"):
             tried.append("sitemap")
@@ -96,7 +86,11 @@ class DiscoveryOrchestrator:
                     used.append("sitemap")
 
                 if results and store.discovery_strategy == "auto":
-                    logger.info("[%s] Sitemap found %d URLs, skipping other strategies", store.name, len(results))
+                    logger.info(
+                        "[%s] Sitemap found %d URLs, skipping other strategies",
+                        store.name,
+                        len(results),
+                    )
                     self.strategies_used[store.name] = "+".join(used)
                     return discovered
             except Exception as e:
@@ -111,7 +105,11 @@ class DiscoveryOrchestrator:
                     used.append("navigation")
 
                 if results and store.discovery_strategy == "auto":
-                    logger.info("[%s] Navigation found %d URLs, skipping link crawler", store.name, len(results))
+                    logger.info(
+                        "[%s] Navigation found %d URLs, skipping link crawler",
+                        store.name,
+                        len(results),
+                    )
                     self.strategies_used[store.name] = "+".join(used)
                     return discovered
             except Exception as e:
@@ -129,7 +127,12 @@ class DiscoveryOrchestrator:
 
         if not discovered and store.seed_urls:
             used.append("seed")
-            logger.info("[%s] No URLs from %s; using %d seed URLs", store.name, ", ".join(tried), len(store.seed_urls))
+            logger.info(
+                "[%s] No URLs from %s; using %d seed URLs",
+                store.name,
+                ", ".join(tried),
+                len(store.seed_urls),
+            )
             discovered = [
                 DiscoveredURL(url=url, store_name=store.name, discovery_method="seed")
                 for url in store.seed_urls
@@ -148,9 +151,9 @@ class DiscoveryOrchestrator:
 
     async def run(
         self,
-        stores: Optional[List[str]] = None,
+        stores: list[str] | None = None,
         sequential: bool = False,
-    ) -> List[StoreLink]:
+    ) -> list[StoreLink]:
         """
         Run discovery for configured stores, then filter/dedupe/tag via pipeline.
 
@@ -177,20 +180,20 @@ class DiscoveryOrchestrator:
             "sequential" if sequential else "parallel",
         )
 
-        all_discovered: List[DiscoveredURL] = []
+        all_discovered: list[DiscoveredURL] = []
         if sequential:
             for store in stores_to_process:
                 try:
                     urls = await self._discover_store(store)
                     all_discovered.extend(urls)
                 except Exception as e:
-                    logger.error("[%s] Discovery failed: %s", store.name, e, exc_info=True)
+                    logger.exception("[%s] Discovery failed: %s", store.name, e)
         else:
             results = await asyncio.gather(
                 *[self._discover_store(store) for store in stores_to_process],
                 return_exceptions=True,
             )
-            for store, result in zip(stores_to_process, results):
+            for store, result in zip(stores_to_process, results, strict=False):
                 if isinstance(result, Exception):
                     logger.error("[%s] Discovery failed: %s", store.name, result, exc_info=True)
                 else:

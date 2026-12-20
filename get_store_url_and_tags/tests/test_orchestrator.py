@@ -4,11 +4,10 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from get_store_url_and_tags.config import Config
+from get_store_url_and_tags.config import Config, Settings
 from get_store_url_and_tags.models import DiscoveredURL, StoreLink
-from get_store_url_and_tags.orchestrator import DiscoveryOrchestrator
 from get_store_url_and_tags.models.store import StoreDefinition
-from get_store_url_and_tags.config import Settings
+from get_store_url_and_tags.orchestrator import DiscoveryOrchestrator
 
 
 def _make_config() -> Config:
@@ -30,7 +29,9 @@ async def test_run_returns_entries_from_pipeline() -> None:
         url="https://www.teststore.com/womens/tops",
         tags=["Womens", "Tops"],
     )
-    with patch.object(DiscoveryOrchestrator, "_discover_store", new_callable=AsyncMock) as mock_discover:
+    with patch.object(
+        DiscoveryOrchestrator, "_discover_store", new_callable=AsyncMock
+    ) as mock_discover:
         mock_discover.return_value = [
             DiscoveredURL(
                 url=expected_link.url,
@@ -39,7 +40,9 @@ async def test_run_returns_entries_from_pipeline() -> None:
                 discovery_method="sitemap",
             )
         ]
-        with patch("get_store_url_and_tags.orchestrator.pipeline_process", new_callable=AsyncMock) as mock_pipeline:
+        with patch(
+            "get_store_url_and_tags.orchestrator.pipeline_process", new_callable=AsyncMock
+        ) as mock_pipeline:
             mock_pipeline.return_value = [expected_link]
             with patch("get_store_url_and_tags.orchestrator.setup_logging"):
                 orch = DiscoveryOrchestrator(config=config)
@@ -58,8 +61,14 @@ async def test_run_returns_entries_from_pipeline() -> None:
 @pytest.mark.asyncio
 async def test_run_stores_filter() -> None:
     config = _make_config()
-    with patch.object(DiscoveryOrchestrator, "_discover_store", new_callable=AsyncMock, return_value=[]):
-        with patch("get_store_url_and_tags.orchestrator.pipeline_process", new_callable=AsyncMock, return_value=[]):
+    with patch.object(
+        DiscoveryOrchestrator, "_discover_store", new_callable=AsyncMock, return_value=[]
+    ):
+        with patch(
+            "get_store_url_and_tags.orchestrator.pipeline_process",
+            new_callable=AsyncMock,
+            return_value=[],
+        ):
             with patch("get_store_url_and_tags.orchestrator.setup_logging"):
                 orch = DiscoveryOrchestrator(config=config)
                 orch._sitemap_discovery.close = AsyncMock()
@@ -94,7 +103,9 @@ async def test_discover_store_sitemap_strategy_returns_early() -> None:
     config = Config(stores=[store], settings=Settings())
     orch = DiscoveryOrchestrator(config=config)
     orch._sitemap_discovery.discover = AsyncMock(
-        return_value=[DiscoveredURL(url="https://s.com/cat", store_name="S", discovery_method="sitemap")]
+        return_value=[
+            DiscoveredURL(url="https://s.com/cat", store_name="S", discovery_method="sitemap")
+        ]
     )
     orch._nav_discovery.discover = AsyncMock()
     orch._link_discovery.discover = AsyncMock()
@@ -116,7 +127,9 @@ def _orch_with_empty_strategies(store: StoreDefinition) -> DiscoveryOrchestrator
 @pytest.mark.asyncio
 async def test_discover_store_uses_seed_urls_when_strategies_find_nothing() -> None:
     store = StoreDefinition(
-        name="S", homepage="https://s.com", domain="s.com",
+        name="S",
+        homepage="https://s.com",
+        domain="s.com",
         seed_urls=["https://s.com/shop/a", "https://s.com/shop/b"],
     )
     result = await _orch_with_empty_strategies(store)._discover_store(store)
@@ -137,7 +150,10 @@ async def test_discover_store_zero_urls_logs_warning_naming_strategies(caplog) -
 @pytest.mark.asyncio
 async def test_discover_store_disabled_is_skipped_with_one_log_line(caplog) -> None:
     store = StoreDefinition(
-        name="Off", homepage="https://o.com", domain="o.com", disabled_reason="blocks bots",
+        name="Off",
+        homepage="https://o.com",
+        domain="o.com",
+        disabled_reason="blocks bots",
     )
     orch = _orch_with_empty_strategies(store)
     with caplog.at_level("INFO"):

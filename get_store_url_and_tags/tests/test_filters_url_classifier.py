@@ -1,7 +1,5 @@
 """Tests for filters.url_classifier."""
 
-import pytest
-
 from get_store_url_and_tags.filters.url_classifier import URLClassifier
 
 
