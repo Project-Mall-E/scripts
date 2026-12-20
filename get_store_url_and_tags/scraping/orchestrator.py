@@ -1,6 +1,8 @@
 import asyncio
 from collections import defaultdict
+from dataclasses import replace
 from typing import List, Optional, TYPE_CHECKING
+from urllib.parse import urldefrag
 from playwright.async_api import async_playwright
 from .scrapers import get_scraper_for_store
 from .product import Product
@@ -14,6 +16,51 @@ logger = get_logger(__name__)
 
 # Max concurrent store tasks (browser contexts) to limit memory/CPU
 MAX_CONCURRENT_STORES = 5
+
+
+def _link_key(link: Optional[str]) -> Optional[str]:
+    """Key for matching the same product across pages: no fragment, no trailing slash."""
+    if not link:
+        return None
+    return urldefrag(link.strip())[0].rstrip("/")
+
+
+def _extend_unique(target: list, extra: list) -> None:
+    for item in extra:
+        if item not in target:
+            target.append(item)
+
+
+def merge_duplicate_products(products: List[Product]) -> tuple[List[Product], int]:
+    """
+    Merge products that share a link into one, keeping first-seen order and
+    the union of tags, image links and descriptions. Returns (merged, duplicates_merged).
+    Products without a link are kept as they are.
+    """
+    merged: List[Product] = []
+    by_key: dict[str, Product] = {}
+    duplicates = 0
+    for product in products:
+        key = _link_key(product.item_link)
+        if key is None:
+            merged.append(product)
+            continue
+        first = by_key.get(key)
+        if first is None:
+            first = replace(
+                product,
+                tags=list(product.tags),
+                item_image_links=list(product.item_image_links),
+                item_descriptions=list(product.item_descriptions),
+            )
+            by_key[key] = first
+            merged.append(first)
+            continue
+        duplicates += 1
+        _extend_unique(first.tags, product.tags)
+        _extend_unique(first.item_image_links, product.item_image_links)
+        _extend_unique(first.item_descriptions, product.item_descriptions)
+    return merged, duplicates
 
 
 class ScrapingOrchestrator:
@@ -76,6 +123,11 @@ class ScrapingOrchestrator:
                     products.extend(batch)
             finally:
                 await context.close()
+            products, merged_count = merge_duplicate_products(products)
+            logger.info(
+                "[%s] Merged %d duplicate products (same link on several pages); %d unique products",
+                store_name, merged_count, len(products),
+            )
             return products
 
     async def run(
