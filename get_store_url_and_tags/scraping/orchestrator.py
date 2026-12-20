@@ -1,7 +1,8 @@
 import asyncio
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import replace
+from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 from urllib.parse import urldefrag
 
@@ -81,11 +82,15 @@ class ScrapingOrchestrator:
         max_concurrent_stores: int = MAX_CONCURRENT_STORES,
         pool: BrowserPool | None = None,
         structured_stores: Iterable[str] = (),
+        debug_dir: Path | None = None,
+        html_sink: Callable[[str, str], None] | None = None,
     ):
         self.headless = headless
         self.dump_item_html = dump_item_html
         self.settings = settings
         self.structured_stores = set(structured_stores)  # stores set to "parser": "structured"
+        self.debug_dir = debug_dir  # where --dump-item-html writes (same folder as the URL dumps)
+        self.html_sink = html_sink  # called with (url, html) for every page scraped
         self.max_concurrent_stores = max_concurrent_stores
         self._owns_pool = pool is None
         self.pool = pool or BrowserPool(headless=headless)
@@ -140,6 +145,8 @@ class ScrapingOrchestrator:
                     scroll_delay_seconds=scroll_delay,
                     scroll_count=scroll_count,
                     timeout_ms=timeout_s * 1000,
+                    debug_dir=self.debug_dir,
+                    html_sink=self.html_sink,
                 )
                 logger.info("Found %d products at %s", len(batch), entry.url)
                 products.extend(batch)

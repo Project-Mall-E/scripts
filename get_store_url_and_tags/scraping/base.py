@@ -4,10 +4,13 @@ Use --dump-item-html to save page HTML to debug/ when writing a new parser.
 """
 
 import asyncio
+from collections.abc import Callable
+from pathlib import Path
 
 from bs4 import BeautifulSoup
 from playwright.async_api import Page
 
+from ..fixtures import dump_file_name, write_text_safely
 from ..utils.logger import get_logger
 from .product import Product
 
@@ -75,10 +78,13 @@ class BaseScraper:
         scroll_delay_seconds: float = 0.6,
         scroll_count: int = 2,
         timeout_ms: float = 30000,
+        debug_dir: Path | None = None,
+        html_sink: Callable[[str, str], None] | None = None,
     ) -> list[Product]:
         """
         Navigate to the category URL, wait for content, then parse HTML into Product list.
-        If dump_html is True, saves HTML to debug/<safe_url>-dump.html for parser development.
+        If dump_html is True, saves HTML to <debug_dir>/<safe name>-dump.html for parser development
+        (debug_dir defaults to ./debug). html_sink(url, html) is called with the raw page HTML.
         """
         logger.info("[%s] Navigating to %s ...", self.store_name, url)
 
@@ -116,16 +122,16 @@ class BaseScraper:
                 "[%s] Content received (%d bytes), parsing HTML ...", self.store_name, len(html)
             )
 
+            if html_sink is not None:
+                html_sink(url, html)
             if dump_html:
-                import urllib.parse
-                from pathlib import Path
-
-                debug_dir = Path("debug")
-                debug_dir.mkdir(exist_ok=True)  # noqa: ASYNC240 (debug dump on failure path)
-                safe_url = urllib.parse.quote_plus(url)
-                dump_path = debug_dir / f"{safe_url}-dump.html"
-                dump_path.write_text(html, encoding="utf-8")
-                logger.info("[%s] Dumped HTML to %s", self.store_name, dump_path)
+                dump_path = write_text_safely(
+                    Path(debug_dir or "debug") / dump_file_name(url), html
+                )
+                if dump_path is None:
+                    logger.warning("[%s] Could not write the HTML dump for %s", self.store_name, url)
+                else:
+                    logger.info("[%s] Dumped HTML to %s", self.store_name, dump_path)
 
             soup = BeautifulSoup(html, "html.parser")
             logger.info("[%s] Calling parse_html ...", self.store_name)

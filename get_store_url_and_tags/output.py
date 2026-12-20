@@ -5,6 +5,7 @@ import time
 from dataclasses import asdict
 from pathlib import Path
 
+from .fixtures import store_slug
 from .models import Product, StoreLink
 from .utils.logger import get_logger
 
@@ -27,8 +28,7 @@ def dump_discovered_urls(entries: list[StoreLink], debug_dir: Path) -> None:
 
     for store_name, store_urls in by_store.items():
         timestamp = int(time.time())
-        safe_name = store_name.lower().replace(" ", "_")
-        debug_file = debug_dir / f"{safe_name}_urls_{timestamp}.json"
+        debug_file = debug_dir / f"{store_slug(store_name)}_urls_{timestamp}.json"
         with open(debug_file, "w") as f:
             json.dump(store_urls, f, indent=2)
         logger.info("Dumped %d URLs for %s to %s", len(store_urls), store_name, debug_file)

@@ -12,6 +12,7 @@ Usage (after `uv sync`, from the repo root):
     mall-e-scrape --disable-fetch-clothing-items  # discovery only
     mall-e-scrape --headless=false
     mall-e-scrape --dump-store-urls --max-urls-per-shop 2  # verify stores
+    mall-e-scrape check-store Abercrombie [--save-fixture]  # one store, one page, a short report
 
 See README.md for full docs: config options, adding stores, scrapers (parsers), and debug options.
 """
@@ -32,9 +33,10 @@ except ImportError:
     pass
 
 from get_store_url_and_tags.app import PipelineOptions, run_pipeline
+from get_store_url_and_tags.check_store import check_store, format_check
 from get_store_url_and_tags.config import load_config
 from get_store_url_and_tags.output import emit_products
-from get_store_url_and_tags.summary import format_summary, write_summary_json
+from get_store_url_and_tags.summary import EXIT_STORE_FAILED, format_summary, write_summary_json
 from get_store_url_and_tags.utils.logger import get_logger, setup_logging
 
 logger = get_logger(__name__)
@@ -190,7 +192,54 @@ def args_to_options(args: argparse.Namespace) -> PipelineOptions:
     )
 
 
+def parse_check_store_args(argv: list[str]) -> argparse.Namespace:
+    """Arguments of the check-store command: python -m get_store_url_and_tags check-store <Name>."""
+    parser = argparse.ArgumentParser(
+        prog="get_store_url_and_tags check-store",
+        description=(
+            "Run discovery for one store, scrape one category page and print whether the store "
+            "works: strategy, URL count, sample URLs, product count, missing fields, samples."
+        ),
+    )
+    parser.add_argument("store", help="Store name as in config/stores.json (case-insensitive)")
+    parser.add_argument("--config", default=None, help="Path to stores.json")
+    parser.add_argument(
+        "--save-fixture",
+        action="store_true",
+        help="Save the scraped page (cleaned) to tests/fixtures/<store_slug>/<name>.html",
+    )
+    parser.add_argument("--dump-store-urls", action="store_true", help="Also dump discovered URLs")
+    parser.add_argument("--dump-item-html", action="store_true", help="Also dump the raw page HTML")
+    parser.add_argument("--headless", default="true", choices=["true", "false"])
+    parser.add_argument("--verbose", "-v", action="store_true")
+    parser.add_argument("--log-dir", default=None)
+    return parser.parse_args(argv)
+
+
+async def check_store_main(argv: list[str]) -> int:
+    """Entry for check-store. Exit 0 when the store gave products, 2 when it did not, 1 on error."""
+    args = parse_check_store_args(argv)
+    setup_logging(level=logging.DEBUG if args.verbose else logging.ERROR, log_dir=args.log_dir)
+    try:
+        config = load_config(args.config)
+        result = await check_store(
+            config,
+            args.store,
+            save_fixture=args.save_fixture,
+            headless=args.headless == "true",
+            dump_item_html=args.dump_item_html,
+            dump_urls=args.dump_store_urls,
+        )
+    except (FileNotFoundError, ValueError) as e:
+        print(f"check-store: {e}", file=sys.stderr)
+        return 1
+    print(format_check(result))
+    return 0 if result.ok else EXIT_STORE_FAILED
+
+
 async def main() -> int:
+    if len(sys.argv) > 1 and sys.argv[1] == "check-store":
+        return await check_store_main(sys.argv[2:])
     args = parse_args()
 
     log_level = logging.DEBUG if args.verbose else logging.INFO

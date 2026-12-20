@@ -61,6 +61,11 @@ mall-e-scrape --dump-store-urls --disable-fetch-clothing-items
 # Limit how many category URLs are scraped per store (quick smoke test)
 mall-e-scrape --max-urls-per-shop 2
 
+# Check one store end to end: discovery, one category page, a short report
+python -m get_store_url_and_tags check-store AmericanEagle
+# Same, and save the cleaned page as tests/fixtures/<store_slug>/<name>.html
+python -m get_store_url_and_tags check-store AmericanEagle --save-fixture
+
 # Dump product page HTML to debug/ for building new parsers
 mall-e-scrape --dump-item-html --max-urls-per-shop 1 --stores AmericanEagle
 ```
@@ -82,7 +87,7 @@ mall-e-scrape --dump-item-html --max-urls-per-shop 1 --stores AmericanEagle
 | `--category` | (none) | After discovery, keep URLs whose normalized tags contain this path as **consecutive** segments (e.g. `Bottoms` matches `Womens/Bottoms` and `Womens/Bottoms/Jeans`|
 | `--json` | false | Emit products as JSON to stdout |
 | `--summary-json PATH` | - | Write the per-store run summary as JSON to PATH. The table always prints to stderr at the end of a run |
-| `--dump-item-html` | false | Save product listing page HTML to `debug/<safe_url>-dump.html` for parser development |
+| `--dump-item-html` | false | Save product listing page HTML to `debug/<host-path-words>-<hash>-dump.html` (same `debug/` folder as the URL dumps, name capped well under 255 bytes) |
 | `--max-urls-per-shop` | (none) | Cap number of category URLs scraped per store (for debugging) |
 | `--verbose` / `-v` | false | DEBUG logging |
 | `--store-in-database` | false | Persist scraped products to the configured storage backend (see below) |
@@ -319,3 +324,17 @@ Tests are configured in `pytest.ini` (e.g. `asyncio_mode = auto`, `testpaths = t
 uv run python -m pytest get_store_url_and_tags/tests/test_config.py -v
 uv run python -m pytest get_store_url_and_tags/tests/test_config.py::test_load_config_explicit_path -v
 ```
+
+
+## check-store and parser fixtures
+
+`check-store <Name>` runs discovery for one store, scrapes the first category page and prints the
+strategy, URL count, 5 sample URLs with tags, product count, the share of products missing each
+field, and 3 sample products. Exit code 0 when the store gave products, 2 when it did not, 1 for
+an unknown store. `--save-fixture` strips scripts (JSON data scripts stay), styles, comments and
+inline handlers, and saves the page under `tests/fixtures/<store_slug>/`. No cookies or headers
+are saved.
+
+Every registered parser needs a fixture and a row in `EXPECTED` in
+`tests/test_parser_fixtures.py` (file, product count, one known product). The test fails when a
+new parser has none. Fixture tests run offline.

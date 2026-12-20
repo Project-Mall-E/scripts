@@ -1,6 +1,7 @@
 """High-level pipeline: discovery -> optional scraping -> optional storage. Used by main."""
 
 import os
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -69,6 +70,7 @@ class PipelineOptions:
         None  # --summary-json: write the per-store summary here (main.py writes it)
     )
     debug_dir: Path | None = None  # where to write dump_store_urls / dump_item_html
+    html_sink: Callable[[str, str], None] | None = None  # gets (url, html) of each page scraped
 
 
 @dataclass
@@ -164,6 +166,8 @@ async def _run_pipeline(
         scraping_orchestrator = ScrapingOrchestrator(
             headless=options.headless,
             dump_item_html=options.dump_item_html,
+            debug_dir=options.debug_dir,
+            html_sink=options.html_sink,
             settings=config.settings,
             pool=pool,
             structured_stores=[st.name for st in config.stores if st.parser == PARSER_STRUCTURED],

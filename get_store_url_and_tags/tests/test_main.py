@@ -304,3 +304,22 @@ def test_run_handles_keyboard_interrupt_with_exit_130() -> None:
         with pytest.raises(SystemExit) as exc:
             main_module.run()
     assert exc.value.code == 130
+
+
+def test_parse_check_store_args() -> None:
+    from get_store_url_and_tags.main import parse_check_store_args
+
+    args = parse_check_store_args(["Abercrombie", "--save-fixture"])
+    assert args.store == "Abercrombie"
+    assert args.save_fixture is True
+    assert args.headless == "true"
+
+
+async def test_check_store_main_unknown_store_exits_1(capsys, monkeypatch) -> None:
+    from get_store_url_and_tags import main as main_mod
+    from get_store_url_and_tags.main import check_store_main
+
+    monkeypatch.setattr(main_mod, "setup_logging", lambda **kw: None)
+
+    assert await check_store_main(["NoSuchStore"]) == 1
+    assert "Unknown store" in capsys.readouterr().err

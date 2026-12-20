@@ -1,0 +1,64 @@
+"""Every registered parser parses its saved HTML fixture offline (no network, no browser)."""
+
+from pathlib import Path
+
+import pytest
+from bs4 import BeautifulSoup
+
+from get_store_url_and_tags.fixtures import store_slug
+from get_store_url_and_tags.scraping.base import SCRAPER_REGISTRY
+from get_store_url_and_tags.scraping.scrapers import get_scraper_for_store
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+# store -> (fixture file, product count, one known product: name, price, link)
+EXPECTED = {
+    "AmericanEagle": (
+        "tops-cat10025.html",
+        30,
+        (
+            "AE Relaxed Fit Long-Sleeve Sport T-Shirt",
+            "$30.00",
+            "https://www.ae.com/us/en/p/men/tops/t-shirts/ae-relaxed-fit-long-sleeve-sport-t-shirt/2171_5524_100",
+        ),
+    ),
+    "Abercrombie": (
+        "handmade-listing.html",
+        3,
+        (
+            "Wide Leg Jean",
+            "$89.00",
+            "https://www.abercrombie.com/shop/us/p/wide-leg-jean-222",
+        ),
+    ),
+}
+
+
+def _parse(store: str, file_name: str):
+    html = (FIXTURES / store_slug(store) / file_name).read_text(encoding="utf-8")
+    scraper = get_scraper_for_store(store)
+    return scraper.parse_html(BeautifulSoup(html, "html.parser"), ["Test", "Tag"])
+
+
+def test_every_registered_parser_has_a_fixture_and_expectation() -> None:
+    assert set(SCRAPER_REGISTRY) <= set(EXPECTED), "add a fixture and EXPECTED row for new parser"
+    for store, (file_name, _, _) in EXPECTED.items():
+        assert (FIXTURES / store_slug(store) / file_name).is_file(), store
+
+
+@pytest.mark.parametrize("store", sorted(EXPECTED))
+def test_parser_finds_the_expected_products_in_its_fixture(store: str) -> None:
+    file_name, count, (name, price, link) = EXPECTED[store]
+    products = _parse(store, file_name)
+    assert len(products) == count
+    match = [p for p in products if p.item_link == link]
+    assert len(match) == 1
+    assert match[0].item_name == name
+    assert match[0].price == price
+    assert match[0].tags == ["Test", "Tag"]
+
+
+def test_fixtures_hold_no_tracking_scripts() -> None:
+    for path in FIXTURES.rglob("*.html"):
+        text = path.read_text(encoding="utf-8")
+        assert "<script src" not in text, path
