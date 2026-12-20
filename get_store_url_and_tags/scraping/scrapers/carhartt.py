@@ -29,7 +29,7 @@ class CarharttScraper(CardScraper):
     link_selectors = ["a.product-name-link", "a.cx-product-image-container"]
     ready_selector = CARD
     # Skip the warmth-rating badge and the icon SVGs; keep the product photos.
-    image_keep = _is_product_photo
+    image_keep = staticmethod(_is_product_photo)  # type: ignore[assignment]
 
     async def load_more(self, page, scroll_delay_seconds: float = 0.6) -> bool:
         """Click "See N more" and wait until the grid holds more cards than before."""
