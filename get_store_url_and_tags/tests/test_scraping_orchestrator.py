@@ -195,3 +195,52 @@ async def test_run_merges_same_product_from_two_pages_and_logs_count(caplog) -> 
     assert len(result) == 1
     assert result[0].tags == ["Womens", "Jeans", "New Arrivals"]
     assert any("[StoreA] Merged 1 duplicate" in r.getMessage() for r in caplog.records)
+
+
+def _fake_playwright():
+    mock_page = MagicMock()
+    mock_page.add_init_script = AsyncMock()
+    mock_context = MagicMock()
+    mock_context.new_page = AsyncMock(return_value=mock_page)
+    mock_context.close = AsyncMock()
+    mock_browser = MagicMock()
+    mock_browser.new_context = AsyncMock(return_value=mock_context)
+    mock_browser.close = AsyncMock()
+    mock_p = MagicMock()
+    mock_p.chromium.launch = AsyncMock(return_value=mock_browser)
+    mock_playwright = MagicMock()
+    mock_playwright.__aenter__ = AsyncMock(return_value=mock_p)
+    mock_playwright.__aexit__ = AsyncMock(return_value=None)
+    return mock_playwright
+
+
+@pytest.mark.asyncio
+async def test_run_records_store_stats(sample_product) -> None:
+    entries = [
+        StoreLink(name="StoreA", url="https://a.com/1", tags=[]),
+        StoreLink(name="StoreA", url="https://a.com/2", tags=[]),
+    ]
+    scraper = MagicMock()
+    scraper.cards_dropped = 4
+    scraper.scrape = AsyncMock(side_effect=[
+        [replace(sample_product, item_link="https://a.com/p/1")],
+        [replace(sample_product, item_link="https://a.com/p/2")],
+    ])
+    with patch("get_store_url_and_tags.scraping.orchestrator.async_playwright", return_value=_fake_playwright()):
+        with patch("get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store", return_value=scraper):
+            orch = ScrapingOrchestrator(headless=True)
+            await orch.run(entries, sequential=True)
+    stats = orch.store_stats["StoreA"]
+    assert (stats.urls_scraped, stats.products, stats.cards_dropped, stats.error) == (2, 2, 4, None)
+
+
+@pytest.mark.asyncio
+async def test_run_records_store_error() -> None:
+    entries = [StoreLink(name="StoreA", url="https://a.com/1", tags=[])]
+    scraper = MagicMock()
+    scraper.scrape = AsyncMock(side_effect=RuntimeError("boom"))
+    with patch("get_store_url_and_tags.scraping.orchestrator.async_playwright", return_value=_fake_playwright()):
+        with patch("get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store", return_value=scraper):
+            orch = ScrapingOrchestrator(headless=True)
+            await orch.run(entries, sequential=False)
+    assert orch.store_stats["StoreA"].error == "boom"

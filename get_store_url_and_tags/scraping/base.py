@@ -27,6 +27,8 @@ def is_complete(product: Product) -> str | None:
 class BaseScraper:
     """Base class for per-store product listing parsers. Subclasses must implement parse_html()."""
 
+    cards_dropped = 0  # incomplete cards dropped by this instance (read by the run summary)
+
     def __init__(self, store_name: str):
         self.store_name = store_name
         self.base_url = ""  # e.g. https://www.ae.com for resolving relative links
@@ -101,6 +103,7 @@ class BaseScraper:
                 kept.append(p)
             else:
                 drops[reason] = drops.get(reason, 0) + 1
+        self.cards_dropped += sum(drops.values())
         if drops:
             detail = ", ".join(f"{n} {r}" for r, n in drops.items())
             logger.warning(

@@ -9,6 +9,7 @@ from typing import List, Optional
 from .config import Config, load_config
 from .models import Product, StoreLink
 from .orchestrator import DiscoveryOrchestrator
+from .summary import ScrapeStats, StoreSummary, build_summaries, exit_code_for
 from .output import dump_discovered_urls, emit_discovery_summary, emit_products
 from .tagging.normalizer import TagNormalizer
 from .utils.logger import get_logger
@@ -63,6 +64,7 @@ class PipelineOptions:
     max_urls_per_shop: Optional[int] = None  # cap URLs per store (verification/debug)
     store_in_database: bool = False
     delete_stale_items_days: Optional[int] = None  # if set, delete products older than this many days
+    summary_json: Optional[Path] = None  # --summary-json: write the per-store summary here (main.py writes it)
     debug_dir: Optional[Path] = None  # where to write dump_store_urls / dump_item_html
 
 
@@ -71,10 +73,16 @@ class PipelineResult:
     """Result of run_pipeline."""
     entries: List[StoreLink] = field(default_factory=list)
     products: Optional[List[Product]] = None
+    summaries: List[StoreSummary] = field(default_factory=list)
+
+    @property
+    def exit_code(self) -> int:
+        """0 when every store with a parser returned products, 2 otherwise."""
+        return exit_code_for(self.summaries)
 
     @property
     def success(self) -> bool:
-        return True  # Caller uses exceptions for failure
+        return self.exit_code == 0  # Crashes still raise; the caller maps them to exit code 1
 
 
 async def run_pipeline(
@@ -100,6 +108,7 @@ async def run_pipeline(
         entries = await orchestrator.run(stores=options.stores_filter, sequential=options.sequential)
     finally:
         await orchestrator.close()
+    found_before_filter = {e.name for e in entries}
     logger.info("Discovery phase complete: %d entries", len(entries))
 
     if options.category:
@@ -121,6 +130,7 @@ async def run_pipeline(
         dump_discovered_urls(entries, options.debug_dir)
 
     products: Optional[List[Product]] = None
+    scrape_stats: Optional[dict[str, ScrapeStats]] = None
     if entries and not options.disable_fetch_clothing_items:
         from .scraping.orchestrator import ScrapingOrchestrator
 
@@ -138,6 +148,8 @@ async def run_pipeline(
             max_urls_per_shop=options.max_urls_per_shop,
             sequential=options.sequential,
         )
+        stats = scraping_orchestrator.store_stats
+        scrape_stats = stats if isinstance(stats, dict) else {}
 
         if options.store_in_database and products:
             provider = _get_storage_provider()
@@ -161,7 +173,30 @@ async def run_pipeline(
                 entries,
             )
 
-    return PipelineResult(entries=entries, products=products)
+    from .scraping.scrapers import get_registered_store_names
+
+    in_scope = [
+        st for st in config.stores
+        if not options.stores_filter or st.name in options.stores_filter
+    ]
+    if options.category:
+        # Only stores that have the category were asked about; a store whose
+        # discovery found nothing at all is still reported.
+        in_scope = [
+            st for st in in_scope
+            if st.name not in found_before_filter or any(e.name == st.name for e in entries)
+        ]
+    strategies = getattr(orchestrator, "strategies_used", {})
+    summaries = build_summaries(
+        store_names=[st.name for st in in_scope],
+        strategies=strategies if isinstance(strategies, dict) else {},
+        entries=entries,
+        scrape_stats=scrape_stats,
+        parser_stores=get_registered_store_names(),
+        disabled_stores=[st.name for st in in_scope if st.disabled_reason],
+        scraped=not options.disable_fetch_clothing_items,
+    )
+    return PipelineResult(entries=entries, products=products, summaries=summaries)
 
 
 def _delete_stale_for_refreshed_stores(

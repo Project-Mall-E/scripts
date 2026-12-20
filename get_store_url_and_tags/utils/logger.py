@@ -35,7 +35,7 @@ def setup_logging(
     handlers.append(file_handler)
     
     if include_console:
-        console_handler = logging.StreamHandler(sys.stdout)
+        console_handler = logging.StreamHandler(sys.stderr)
         console_handler.setLevel(level)
         console_formatter = logging.Formatter(
             "%(levelname)-8s | %(name)s | %(message)s"

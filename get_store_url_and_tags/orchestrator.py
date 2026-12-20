@@ -31,6 +31,8 @@ class DiscoveryOrchestrator:
     ):
         self.config = config or load_config()
         self.headless = headless
+        # store name -> strategies that found URLs ("sitemap", "seed", ...); read by the run summary
+        self.strategies_used: dict[str, str] = {}
 
         self.rate_limiter = RateLimiter(
             default_delay=self.config.settings.rate_limit_seconds,
@@ -75,6 +77,7 @@ class DiscoveryOrchestrator:
         - "links": link_crawler only
         """
         if store.disabled_reason:
+            self.strategies_used[store.name] = "disabled"
             logger.info("[%s] Skipped: store is disabled (%s)", store.name, store.disabled_reason)
             return []
 
@@ -82,15 +85,19 @@ class DiscoveryOrchestrator:
 
         discovered = []
         tried = []
+        used: List[str] = []
 
         if store.discovery_strategy in ("auto", "sitemap"):
             tried.append("sitemap")
             try:
                 results = await self._sitemap_discovery.discover(store)
                 discovered.extend(results)
+                if results:
+                    used.append("sitemap")
 
                 if results and store.discovery_strategy == "auto":
                     logger.info("[%s] Sitemap found %d URLs, skipping other strategies", store.name, len(results))
+                    self.strategies_used[store.name] = "+".join(used)
                     return discovered
             except Exception as e:
                 logger.error("[%s] Sitemap discovery failed: %s", store.name, e)
@@ -100,9 +107,12 @@ class DiscoveryOrchestrator:
             try:
                 results = await self._nav_discovery.discover(store)
                 discovered.extend(results)
+                if results:
+                    used.append("navigation")
 
                 if results and store.discovery_strategy == "auto":
                     logger.info("[%s] Navigation found %d URLs, skipping link crawler", store.name, len(results))
+                    self.strategies_used[store.name] = "+".join(used)
                     return discovered
             except Exception as e:
                 logger.error("[%s] Navigation discovery failed: %s", store.name, e)
@@ -112,16 +122,20 @@ class DiscoveryOrchestrator:
             try:
                 results = await self._link_discovery.discover(store)
                 discovered.extend(results)
+                if results:
+                    used.append("links")
             except Exception as e:
                 logger.error("[%s] Link crawler discovery failed: %s", store.name, e)
 
         if not discovered and store.seed_urls:
+            used.append("seed")
             logger.info("[%s] No URLs from %s; using %d seed URLs", store.name, ", ".join(tried), len(store.seed_urls))
             discovered = [
                 DiscoveredURL(url=url, store_name=store.name, discovery_method="seed")
                 for url in store.seed_urls
             ]
 
+        self.strategies_used[store.name] = "+".join(used) or "none"
         if not discovered:
             logger.warning(
                 "[%s] Discovery found 0 URLs (strategies tried: %s)",

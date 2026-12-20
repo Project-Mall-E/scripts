@@ -117,6 +117,7 @@ PYTHONPATH=scripts python -m get_store_url_and_tags --dump-item-html --max-urls-
 | `--sequential` | false | Run discovery and scraping one store at a time (no parallel stores) |
 | `--category` | (none) | After discovery, keep URLs whose normalized tags contain this path as **consecutive** segments (e.g. `Bottoms` matches `Womens/Bottoms` and `Womens/Bottoms/Jeans`|
 | `--json` | false | Emit products as JSON to stdout |
+| `--summary-json PATH` | - | Write the per-store run summary as JSON to PATH. The table always prints to stderr at the end of a run |
 | `--dump-item-html` | false | Save product listing page HTML to `debug/<safe_url>-dump.html` for parser development |
 | `--max-urls-per-shop` | (none) | Cap number of category URLs scraped per store (for debugging) |
 | `--verbose` / `-v` | false | DEBUG logging |
@@ -209,6 +210,9 @@ Lower delays speed up runs but may increase bot-block risk on strict sites; all 
 **Concurrency:** By default, discovery runs **in parallel** across stores (each store’s link retrieval is concurrent), and scraping runs **one task per store** in parallel (each store uses one browser context and sequential requests within that store to respect per-domain politeness; up to 5 store tasks at once). Use **`--sequential`** to run discovery and scraping one store at a time instead (useful for debugging, low-memory environments, or sites that are sensitive to concurrent traffic).
 
 ---
+
+### Exit codes and run summary
+Logs and the summary go to stderr; stdout holds only the product output. Exit code: `0` when every store with a parser returned products, `2` when one has no URLs, no products or crashed, `1` when the whole run fails. Statuses: `ok`, `no-parser`, `no-urls`, `no-products`, `error`, `disabled` (store turned off in config; never a failure).
 
 ## 3. Scrapers (product parsers)
 

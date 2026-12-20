@@ -40,6 +40,7 @@ except ImportError:
 from get_store_url_and_tags.app import PipelineOptions, run_pipeline
 from get_store_url_and_tags.config import load_config
 from get_store_url_and_tags.output import emit_products
+from get_store_url_and_tags.summary import format_summary, write_summary_json
 from get_store_url_and_tags.utils.logger import get_logger, setup_logging
 
 logger = get_logger(__name__)
@@ -132,6 +133,13 @@ Examples:
 
     # --- Output ---
     parser.add_argument(
+        "--summary-json",
+        type=Path,
+        default=None,
+        metavar="PATH",
+        help="Write the per-store run summary as JSON to PATH (the table always goes to stderr)"
+    )
+    parser.add_argument(
         "--json",
         action="store_true",
         help="Emit scraped products as JSON to stdout"
@@ -181,6 +189,7 @@ def args_to_options(args: argparse.Namespace) -> PipelineOptions:
         max_urls_per_shop=args.max_urls_per_shop,
         store_in_database=args.store_in_database,
         delete_stale_items_days=args.delete_stale_items,
+        summary_json=args.summary_json,
         debug_dir=Path(__file__).resolve().parent / "debug",
     )
 
@@ -253,7 +262,16 @@ async def main() -> int:
             )
 
     logger.info("=" * 60)
-    return 0
+
+    if result.summaries:
+        print(format_summary(result.summaries), file=sys.stderr)
+    if options.summary_json is not None:
+        try:
+            write_summary_json(result.summaries, options.summary_json)
+        except OSError as e:
+            logger.error("Could not write summary to %s: %s", options.summary_json, e)
+            return 1
+    return result.exit_code
 
 
 def run() -> None:

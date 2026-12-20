@@ -7,6 +7,7 @@ from playwright.async_api import async_playwright
 from .scrapers import get_scraper_for_store
 from .product import Product
 from ..discovery.stores_links import StoreLink
+from ..summary import ScrapeStats
 from ..utils.logger import get_logger
 
 if TYPE_CHECKING:
@@ -79,6 +80,7 @@ class ScrapingOrchestrator:
         self.dump_item_html = dump_item_html
         self.settings = settings
         self.max_concurrent_stores = max_concurrent_stores
+        self.store_stats: dict[str, ScrapeStats] = {}  # filled by run(), read by the run summary
 
     async def _scrape_one_store(
         self,
@@ -100,6 +102,8 @@ class ScrapingOrchestrator:
                 })
             """)
             products: List[Product] = []
+            stats = self.store_stats.setdefault(store_name, ScrapeStats())
+            scraper = None
             try:
                 scraper = get_scraper_for_store(store_name)
                 if not scraper:
@@ -121,9 +125,16 @@ class ScrapingOrchestrator:
                     )
                     logger.info("Found %d products at %s", len(batch), entry.url)
                     products.extend(batch)
+                    stats.urls_scraped += 1
+            except Exception as e:
+                stats.error = str(e) or type(e).__name__
+                raise
             finally:
+                dropped = getattr(scraper, "cards_dropped", 0)
+                stats.cards_dropped = dropped if isinstance(dropped, int) else 0
                 await context.close()
             products, merged_count = merge_duplicate_products(products)
+            stats.products = len(products)
             logger.info(
                 "[%s] Merged %d duplicate products (same link on several pages); %d unique products",
                 store_name, merged_count, len(products),
@@ -150,6 +161,7 @@ class ScrapingOrchestrator:
                     shop_counts[e.name] += 1
             entries = filtered_entries
 
+        self.store_stats = {}
         if not entries:
             logger.warning("No entries to scrape")
             return []
