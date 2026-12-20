@@ -144,7 +144,10 @@ You can put these in a **`.env` file** in the current working directory (or pack
 
 After discovery/scrape (and after upserts when `--store-in-database` is enabled), you can delete **Supabase** rows in `public.products` whose `updated_at` is older than **DAYS** days (UTC cutoff = now − DAYS days). `updated_at` is maintained by the DB when a row is upserted via `upsert_product_from_json`. Related `product_tags` rows are removed by `ON DELETE CASCADE`; unused `tags` rows may remain.
 
-- **Scope:** If you pass `--stores A,B`, only products with `store` in that list are deleted. With no `--stores`, stale rows for **all** stores are eligible.
+- **Requires `--store-in-database`.** Without it the run exits with an error before any network work.
+- **Only stores refreshed in this run are cleaned.** A store that produced 0 products (for example its site changed or blocked the bot) keeps all its rows; the log names each skipped store. If no store produced products, nothing is deleted.
+- **Not with `--disable-fetch-clothing-items`.** No store is refreshed then, so cleanup is skipped.
+- **Scope:** If you pass `--stores A,B`, only stores in that list are considered. The delete call always receives an explicit list of store names, never "all stores".
 - **Backend:** Implemented for **Supabase** only today. With `STORAGE_BACKEND=firestore`, the run logs an error and skips the delete (`NotImplementedError`).
 - **Credentials:** Uses the same env vars as upsert (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`); the service role is required to delete past RLS.
 

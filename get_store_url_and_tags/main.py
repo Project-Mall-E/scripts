@@ -154,7 +154,9 @@ Examples:
         dest="delete_stale_items",
         help=(
             "After the run, delete catalog rows with updated_at older than DAYS days "
-            "(Supabase: products table). Use with --stores to limit to those store names."
+            "(Supabase: products table). Requires --store-in-database. Only stores that "
+            "produced products in this run are cleaned; skipped when "
+            "--disable-fetch-clothing-items is set."
         ),
     )
 
@@ -220,6 +222,12 @@ async def main() -> int:
                     raw,
                 )
                 return 1
+
+    if args.delete_stale_items is not None and not args.store_in_database:
+        logger.error(
+            "--delete-stale-items (or DELETE_STALE_ITEMS_DAYS) requires --store-in-database."
+        )
+        return 1
 
     options = args_to_options(args)
 

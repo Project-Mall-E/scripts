@@ -85,6 +85,12 @@ async def run_pipeline(
     Run discovery, optional category filter, optional dump, optional scraping, optional storage.
     Returns PipelineResult(entries, products). Does not emit to stdout; caller calls output.emit_*.
     """
+    if options.delete_stale_items_days is not None and not options.store_in_database:
+        raise ValueError(
+            "--delete-stale-items requires --store-in-database "
+            "(cleanup only makes sense for rows this run refreshes)."
+        )
+
     if options.debug_dir is None:
         options.debug_dir = Path(__file__).resolve().parent / "debug"
 
@@ -142,29 +148,59 @@ async def run_pipeline(
                     logger.error("Failed to persist product %s: %s", p.item_link, e)
 
     if options.delete_stale_items_days is not None:
-        cutoff = datetime.now(timezone.utc) - timedelta(days=options.delete_stale_items_days)
-        provider = _get_storage_provider()
-        store_scope = options.stores_filter
-        try:
-            removed = provider.delete_items_not_updated_since(cutoff, store_names=store_scope)
-        except NotImplementedError as e:
-            logger.error(
-                "Stale product delete is not supported for this storage backend (%s)", e
-            )
-        except Exception as e:
-            logger.error("Stale product delete failed: %s", e, exc_info=True)
-        else:
-            scope_msg = (
-                f"stores {store_scope!r}" if store_scope else "all stores"
-            )
+        if options.disable_fetch_clothing_items:
             logger.info(
-                "Stale product delete: removed %d row(s) (%s; updated_at before %s)",
-                removed,
-                scope_msg,
-                cutoff.isoformat(),
+                "Stale product delete skipped: --disable-fetch-clothing-items is set, "
+                "so no store was refreshed in this run."
+            )
+        else:
+            _delete_stale_for_refreshed_stores(
+                options.delete_stale_items_days,
+                products or [],
+                options.stores_filter,
+                entries,
             )
 
     return PipelineResult(entries=entries, products=products)
+
+
+def _delete_stale_for_refreshed_stores(
+    days: int,
+    products: List[Product],
+    stores_filter: Optional[List[str]],
+    entries: List[StoreLink],
+) -> None:
+    """Delete stale rows only for stores that produced at least one product this run.
+
+    A store with 0 products (failed or blocked scrape) keeps all its rows.
+    """
+    refreshed = {p.store for p in products}
+    in_scope = set(stores_filter) if stores_filter else {e.name for e in entries} | refreshed
+    for name in sorted(in_scope - refreshed):
+        logger.warning(
+            "Stale product delete skipped for store %r: it produced 0 products in this run.",
+            name,
+        )
+    store_scope = sorted(refreshed & in_scope)
+    if not store_scope:
+        logger.info("Stale product delete skipped: no store produced products in this run.")
+        return
+
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    provider = _get_storage_provider()
+    try:
+        removed = provider.delete_items_not_updated_since(cutoff, store_names=store_scope)
+    except NotImplementedError as e:
+        logger.error("Stale product delete is not supported for this storage backend (%s)", e)
+    except Exception as e:
+        logger.error("Stale product delete failed: %s", e, exc_info=True)
+    else:
+        logger.info(
+            "Stale product delete: removed %d row(s) (stores %r; updated_at before %s)",
+            removed,
+            store_scope,
+            cutoff.isoformat(),
+        )
 
 
 def _get_storage_provider():

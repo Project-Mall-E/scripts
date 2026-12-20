@@ -256,56 +256,106 @@ async def test_run_pipeline_store_in_database_calls_upsert(tmp_path: Path) -> No
     mock_provider.upsert.assert_called_once_with(product)
 
 
-@pytest.mark.asyncio
-async def test_run_pipeline_delete_stale_items_calls_provider(tmp_path: Path) -> None:
+def _product(store: str, n: int) -> Product:
+    return Product(
+        store=store,
+        item_name=f"Item {store} {n}",
+        item_image_links=[],
+        item_link=f"https://{store.lower()}.com/p/{n}",
+        price="$10",
+        tags=[],
+    )
+
+
+async def _run_stale(options: PipelineOptions, links, products):
+    """Run the pipeline with discovery/scraping/storage mocked; return the mock provider."""
     config = _make_config()
+    with patch("get_store_url_and_tags.app.DiscoveryOrchestrator") as mock_orch_class:
+        mock_orch = MagicMock()
+        mock_orch.run = AsyncMock(return_value=links)
+        mock_orch.close = AsyncMock()
+        mock_orch_class.return_value = mock_orch
+        with patch("get_store_url_and_tags.scraping.orchestrator.ScrapingOrchestrator") as scrape_cls:
+            scrape = MagicMock()
+            scrape.run = AsyncMock(return_value=products)
+            scrape_cls.return_value = scrape
+            with patch("get_store_url_and_tags.app._get_storage_provider") as mock_get_storage:
+                provider = MagicMock()
+                provider.delete_items_not_updated_since.return_value = 3
+                mock_get_storage.return_value = provider
+                await run_pipeline(config, options)
+    return provider
+
+
+@pytest.mark.asyncio
+async def test_run_pipeline_delete_stale_items_only_stores_with_products(tmp_path: Path) -> None:
     options = PipelineOptions(
-        stores_filter=["TestStore"],
-        disable_fetch_clothing_items=True,
+        store_in_database=True,
         delete_stale_items_days=7,
         debug_dir=tmp_path,
     )
-    link = StoreLink(name="TestStore", url="https://test.com/cat", tags=["Womens"])
-    with patch("get_store_url_and_tags.app.DiscoveryOrchestrator") as mock_orch_class:
-        mock_orch = MagicMock()
-        mock_orch.run = AsyncMock(return_value=[link])
-        mock_orch.close = AsyncMock()
-        mock_orch_class.return_value = mock_orch
-        with patch("get_store_url_and_tags.app._get_storage_provider") as mock_get_storage:
-            mock_provider = MagicMock()
-            mock_provider.delete_items_not_updated_since.return_value = 3
-            mock_get_storage.return_value = mock_provider
-            await run_pipeline(config, options)
-
-    mock_provider.delete_items_not_updated_since.assert_called_once()
-    assert mock_provider.delete_items_not_updated_since.call_args.kwargs["store_names"] == [
-        "TestStore"
+    links = [
+        StoreLink(name="Alpha", url="https://alpha.com/c", tags=["Womens"]),
+        StoreLink(name="Beta", url="https://beta.com/c", tags=["Womens"]),
     ]
-    cutoff = mock_provider.delete_items_not_updated_since.call_args.args[0]
+    provider = await _run_stale(options, links, [_product("Alpha", 1)])
 
+    provider.delete_items_not_updated_since.assert_called_once()
+    assert provider.delete_items_not_updated_since.call_args.kwargs["store_names"] == ["Alpha"]
+    cutoff = provider.delete_items_not_updated_since.call_args.args[0]
     delta = datetime.now(timezone.utc) - cutoff
     assert timedelta(days=6, hours=23) < delta < timedelta(days=7, minutes=5)
 
 
 @pytest.mark.asyncio
-async def test_run_pipeline_delete_stale_items_no_store_scope(tmp_path: Path) -> None:
-    config = _make_config()
+async def test_run_pipeline_delete_stale_items_zero_products_keeps_rows(tmp_path: Path) -> None:
     options = PipelineOptions(
-        stores_filter=None,
-        disable_fetch_clothing_items=True,
-        delete_stale_items_days=1,
+        store_in_database=True,
+        delete_stale_items_days=7,
         debug_dir=tmp_path,
     )
-    link = StoreLink(name="TestStore", url="https://test.com/cat", tags=["Womens"])
-    with patch("get_store_url_and_tags.app.DiscoveryOrchestrator") as mock_orch_class:
-        mock_orch = MagicMock()
-        mock_orch.run = AsyncMock(return_value=[link])
-        mock_orch.close = AsyncMock()
-        mock_orch_class.return_value = mock_orch
-        with patch("get_store_url_and_tags.app._get_storage_provider") as mock_get_storage:
-            mock_provider = MagicMock()
-            mock_provider.delete_items_not_updated_since.return_value = 0
-            mock_get_storage.return_value = mock_provider
-            await run_pipeline(config, options)
+    links = [StoreLink(name="Beta", url="https://beta.com/c", tags=["Womens"])]
+    provider = await _run_stale(options, links, [])
 
-    assert mock_provider.delete_items_not_updated_since.call_args.kwargs["store_names"] is None
+    provider.delete_items_not_updated_since.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_run_pipeline_delete_stale_items_respects_stores_filter(tmp_path: Path) -> None:
+    options = PipelineOptions(
+        stores_filter=["Alpha"],
+        store_in_database=True,
+        delete_stale_items_days=7,
+        debug_dir=tmp_path,
+    )
+    links = [StoreLink(name="Alpha", url="https://alpha.com/c", tags=["Womens"])]
+    provider = await _run_stale(options, links, [_product("Alpha", 1), _product("Gamma", 2)])
+
+    assert provider.delete_items_not_updated_since.call_args.kwargs["store_names"] == ["Alpha"]
+
+
+@pytest.mark.asyncio
+async def test_run_pipeline_delete_stale_items_disabled_fetch_deletes_nothing(
+    tmp_path: Path,
+) -> None:
+    options = PipelineOptions(
+        disable_fetch_clothing_items=True,
+        store_in_database=True,
+        delete_stale_items_days=7,
+        debug_dir=tmp_path,
+    )
+    links = [StoreLink(name="Alpha", url="https://alpha.com/c", tags=["Womens"])]
+    provider = await _run_stale(options, links, [_product("Alpha", 1)])
+
+    provider.delete_items_not_updated_since.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_run_pipeline_delete_stale_items_requires_store_in_database(
+    tmp_path: Path,
+) -> None:
+    options = PipelineOptions(delete_stale_items_days=7, debug_dir=tmp_path)
+    with patch("get_store_url_and_tags.app.DiscoveryOrchestrator") as mock_orch_class:
+        with pytest.raises(ValueError, match="--store-in-database"):
+            await run_pipeline(_make_config(), options)
+    mock_orch_class.assert_not_called()

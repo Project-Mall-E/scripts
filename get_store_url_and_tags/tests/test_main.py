@@ -140,7 +140,7 @@ async def test_main_delete_stale_from_env() -> None:
         return PipelineResult(entries=[], products=None)
 
     with patch.dict(os.environ, {"DELETE_STALE_ITEMS_DAYS": "10"}, clear=False):
-        with patch.object(sys, "argv", ["get_store_url_and_tags"]):
+        with patch.object(sys, "argv", ["get_store_url_and_tags", "--store-in-database"]):
             with patch("get_store_url_and_tags.main.load_config") as mock_load:
                 mock_load.return_value = Config(
                     stores=[
@@ -173,7 +173,7 @@ async def test_main_delete_stale_cli_overrides_env() -> None:
         with patch.object(
             sys,
             "argv",
-            ["get_store_url_and_tags", "--delete-stale-items", "3"],
+            ["get_store_url_and_tags", "--store-in-database", "--delete-stale-items", "3"],
         ):
             with patch("get_store_url_and_tags.main.load_config") as mock_load:
                 mock_load.return_value = Config(
@@ -229,3 +229,44 @@ async def test_main_value_error() -> None:
                 with patch("get_store_url_and_tags.main.setup_logging"):
                     exit_code = await main()
     assert exit_code == 1
+
+
+@pytest.mark.asyncio
+async def test_main_delete_stale_without_store_in_database_exits_nonzero() -> None:
+    from get_store_url_and_tags.config import Config
+    from get_store_url_and_tags.main import main
+    from get_store_url_and_tags.models.store import StoreDefinition
+    from get_store_url_and_tags.config import Settings
+
+    with patch.object(sys, "argv", ["get_store_url_and_tags", "--delete-stale-items", "5"]):
+        with patch("get_store_url_and_tags.main.load_config") as mock_load:
+            mock_load.return_value = Config(
+                stores=[StoreDefinition(name="X", homepage="https://x.com", domain="x.com")],
+                settings=Settings(),
+            )
+            with patch("get_store_url_and_tags.main.run_pipeline") as mock_run:
+                with patch("get_store_url_and_tags.main.setup_logging"):
+                    exit_code = await main()
+    assert exit_code == 1
+    mock_run.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_main_delete_stale_env_without_store_in_database_exits_nonzero() -> None:
+    from get_store_url_and_tags.config import Config
+    from get_store_url_and_tags.main import main
+    from get_store_url_and_tags.models.store import StoreDefinition
+    from get_store_url_and_tags.config import Settings
+
+    with patch.dict(os.environ, {"DELETE_STALE_ITEMS_DAYS": "10"}, clear=False):
+        with patch.object(sys, "argv", ["get_store_url_and_tags"]):
+            with patch("get_store_url_and_tags.main.load_config") as mock_load:
+                mock_load.return_value = Config(
+                    stores=[StoreDefinition(name="X", homepage="https://x.com", domain="x.com")],
+                    settings=Settings(),
+                )
+                with patch("get_store_url_and_tags.main.run_pipeline") as mock_run:
+                    with patch("get_store_url_and_tags.main.setup_logging"):
+                        exit_code = await main()
+    assert exit_code == 1
+    mock_run.assert_not_called()
