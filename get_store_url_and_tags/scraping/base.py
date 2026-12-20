@@ -69,6 +69,14 @@ class BaseScraper:
         """Optional: CSS selector to wait for before capturing HTML. Override in subclasses if content is JS-rendered."""
         return None
 
+    def style_group_id(self, product: Product) -> str | None:
+        """Id shared by every colour of one style. Default: same store and same name (case and
+        spacing ignored). Override in a store scraper whose product links or SKUs say it better."""
+        name = " ".join((product.item_name or "").lower().split())
+        if not name:
+            return None
+        return f"{product.store}:{name}"
+
     def gallery_images(self, soup: BeautifulSoup) -> list[dict]:
         """Optional: every gallery image of a product page, in page order, as dicts with
         url, view, width and position. An empty list keeps the images from the page's JSON-LD.

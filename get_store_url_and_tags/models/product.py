@@ -19,6 +19,7 @@ class Product:
     empty until that page is read. pdp_fetched_at (ISO 8601, UTC) is set only after a page was
     read, so a product whose page failed is tried again on a later run. sale_price is what the
     shopper pays now; list_price is set only when the page also shows a higher struck-through price.
+    style_group_id is shared by the colour variants of one style (see BaseScraper.style_group_id).
     product_images holds {"url", "view", "width", "position"} for each photo on the page.
     """
 
@@ -37,6 +38,7 @@ class Product:
     brand: str | None = None
     sku: str | None = None
     color_name: str | None = None
+    style_group_id: str | None = None
     material: str | None = None
     list_price: Decimal | None = None
     sale_price: Decimal | None = None

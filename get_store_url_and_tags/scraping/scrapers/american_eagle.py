@@ -2,7 +2,9 @@
 
 import asyncio
 
+from ...models import Product
 from ..card_scraper import CardScraper
+from ..scene7 import sku_from_link
 
 STORE_NAME = "AmericanEagle"
 
@@ -29,3 +31,11 @@ class AmericanEagleScraper(CardScraper):
             await page.mouse.wheel(0, 4000)
             await asyncio.sleep(scroll_delay_seconds)
         return True
+
+    def style_group_id(self, product: Product) -> str | None:
+        """AE links end in `<style>_<style>_<colour>` (`2171_5524_100`): the style is the first two parts."""
+        sku = sku_from_link(product.item_link)
+        parts = sku.split("_") if sku else []
+        if len(parts) >= 3:
+            return f"{product.store}:{'_'.join(parts[:2])}"
+        return super().style_group_id(product)

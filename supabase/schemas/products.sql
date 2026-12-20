@@ -58,6 +58,7 @@ create table if not exists public.products (
   brand text,
   sku text,
   color_name text,
+  style_group_id text, -- shared by the colour variants of one style (scraper sets it)
   material text,
   list_price numeric(12, 2),
   sale_price numeric(12, 2),
@@ -73,6 +74,7 @@ create table if not exists public.products (
 );
 
 create index if not exists idx_products_store on public.products (store);
+create index if not exists idx_products_style_group on public.products (style_group_id);
 create index if not exists idx_products_item_name
   on public.products (lower(item_name) text_pattern_ops);
 create index if not exists idx_products_item_name_trgm
@@ -124,6 +126,32 @@ create trigger trg_products_set_updated_at
   for each row
   execute function public.set_updated_at();
 
+-- LLM tags per product (enrich command). One row per product; the scraper never writes it.
+-- Filter fields use fixed word lists; search_terms are free text for search only.
+
+create table if not exists public.product_enrichment (
+  product_id bigint primary key references public.products (id) on delete cascade,
+  content_hash text not null,
+  tags jsonb not null default '{}'::jsonb,
+  search_terms text[] not null default array[]::text[],
+  enrichment_model text not null,
+  enrichment_version integer not null,
+  enriched_at timestamptz not null default now()
+);
+
+alter table public.product_enrichment enable row level security;
+
+revoke all on public.product_enrichment from public, anon;
+grant select on public.product_enrichment to authenticated;
+grant all on public.product_enrichment to service_role;
+
+drop policy if exists product_enrichment_select_authenticated on public.product_enrichment;
+create policy product_enrichment_select_authenticated
+  on public.product_enrichment
+  for select
+  to authenticated
+  using (true);
+
 -- 5) View (invoker: RLS on underlying tables applies)
 drop view if exists public.products_with_tags;
 
@@ -143,7 +171,8 @@ select
   p.description,
   p.brand,
   p.sku,
-  p.color_name,
+  coalesce(p.color_name, e.tags ->> 'colour_family') as color_name,
+  p.style_group_id,
   p.material,
   p.list_price,
   p.sale_price,
@@ -172,7 +201,8 @@ select
     ),
     '[]'::jsonb
   ) as tags
-from public.products p;
+from public.products p
+left join public.product_enrichment e on e.product_id = p.id;
 
 -- 6) Upsert from JSON (matches Python Product asdict: item_image_links, item_descriptions, tags)
 create or replace function public.upsert_product_from_json(p jsonb)
@@ -317,6 +347,12 @@ begin
     raw = excluded.raw
   returning id into v_product_id;
 
+  if nullif(trim(coalesce(p ->> 'style_group_id', '')), '') is not null then
+    update public.products
+      set style_group_id = trim(p ->> 'style_group_id')
+      where id = v_product_id;
+  end if;
+
   if v_has_pdp then
     v_in_stock := case lower(coalesce(p ->> 'in_stock', ''))
       when 'true' then true when 'false' then false else null end;
@@ -456,32 +492,6 @@ create policy product_categories_select_authenticated
 drop policy if exists product_images_select_authenticated on public.product_images;
 create policy product_images_select_authenticated
   on public.product_images
-  for select
-  to authenticated
-  using (true);
-
--- LLM tags per product (enrich command). One row per product; the scraper never writes it.
--- Filter fields use fixed word lists; search_terms are free text for search only.
-
-create table if not exists public.product_enrichment (
-  product_id bigint primary key references public.products (id) on delete cascade,
-  content_hash text not null,
-  tags jsonb not null default '{}'::jsonb,
-  search_terms text[] not null default array[]::text[],
-  enrichment_model text not null,
-  enrichment_version integer not null,
-  enriched_at timestamptz not null default now()
-);
-
-alter table public.product_enrichment enable row level security;
-
-revoke all on public.product_enrichment from public, anon;
-grant select on public.product_enrichment to authenticated;
-grant all on public.product_enrichment to service_role;
-
-drop policy if exists product_enrichment_select_authenticated on public.product_enrichment;
-create policy product_enrichment_select_authenticated
-  on public.product_enrichment
   for select
   to authenticated
   using (true);

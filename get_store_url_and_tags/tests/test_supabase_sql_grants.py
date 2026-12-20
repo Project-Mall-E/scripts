@@ -93,7 +93,10 @@ def test_product_page_migration_and_schema_add_columns_table_and_fill_them():
         assert f"add column if not exists {column} " in migration
         assert f"p ->> '{column}'" in migration or column == "pdp_fetched_at"
         assert f"  {column} " in schema
-        assert f"  p.{column}," in migration and f"  p.{column}," in schema
+        assert f"  p.{column}," in migration
+        # the current view shows color_name as store value else LLM colour (see test_style_group)
+        shown = "coalesce(p.color_name," if column == "color_name" else f"  p.{column},"
+        assert shown in schema
     for sql in (migration, schema):
         assert "create table if not exists public.product_images" in sql
         assert "primary key (product_id, url)" in sql

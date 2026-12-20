@@ -213,6 +213,8 @@ class ScrapingOrchestrator:
             )
         products, merged_count = merge_duplicate_products(products)
         stats.products = len(products)
+        for product in products:
+            product.style_group_id = scraper.style_group_id(product)
         if self.enrich_pdp and products:
             await self._enrich_store(
                 page, store_name, products, stats, timeout_s, getattr(scraper, "gallery_images", None)
