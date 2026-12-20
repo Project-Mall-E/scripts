@@ -78,3 +78,9 @@ module = [
     "get_store_url_and_tags.orchestrator",
 ]
 ignore_errors = true
+
+[tool.pytest.ini_options]
+# Async tests carry no @pytest.mark.asyncio; without auto mode pytest skips them as
+# unsupported and reports them failed (53 tests on 2026-12-20).
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
