@@ -31,6 +31,15 @@ EXPECTED = {
             "https://www.aloyoga.com/products/w54237r-airlift-high-waist-7-8-lotus-legging-dark-ruby",
         ),
     ),
+    "BrandyMelville": (
+        "collections-just-in.html",
+        20,
+        (
+            "Avery Top",
+            "$24",
+            "https://us.brandymelville.com/products/avery-top-2",
+        ),
+    ),
     "Abercrombie": (
         "handmade-listing.html",
         3,

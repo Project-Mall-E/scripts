@@ -33,6 +33,14 @@
       "sitemap_urls": ["https://www.aloyoga.com/sitemap.xml"]
     },
     {
+      "name": "BrandyMelville",
+      "homepage": "https://us.brandymelville.com/",
+      "domain": "brandymelville.com",
+      "discovery_strategy": "sitemap",
+      "max_pages": 5,
+      "sitemap_urls": ["https://us.brandymelville.com/sitemap.xml"]
+    },
+    {
       "name": "Loft",
       "homepage": "https://www.loft.com/",
       "domain": "loft.com",
