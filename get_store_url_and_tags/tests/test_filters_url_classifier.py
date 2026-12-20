@@ -106,3 +106,12 @@ def test_filter_category_urls_mixed() -> None:
 def test_filter_category_urls_empty() -> None:
     c = URLClassifier()
     assert c.filter_category_urls([]) == []
+
+
+def test_is_category_url_opens_no_files() -> None:
+    from unittest.mock import patch
+
+    c = URLClassifier()
+    with patch("builtins.open") as mock_open:
+        assert c.is_category_url("https://example.com/womens/tops") is True
+    mock_open.assert_not_called()

@@ -159,26 +159,6 @@ class SitemapDiscovery(DiscoveryStrategy):
             return []
         
         logger.info(f"[{store.name}] Found {len(all_page_urls)} total URLs in sitemap")
-        
-        # #region agent log
-        import json as _json, time as _time, os as _os
-        _log_path = "/home/rob/Coding/all-on/.cursor/debug-4cc033.log"
-        _parsed_hp = urlparse(store.homepage)
-        _hp_prefix = _parsed_hp.path.rstrip("/")
-        _locale_urls = [u for u in all_page_urls if (urlparse(u).path.startswith(_hp_prefix) if _hp_prefix else True)]
-        _locale_match = len(_locale_urls)
-        _depth_hist = {}
-        for _u in _locale_urls[:2000]:
-            _d = len([s for s in urlparse(_u).path.strip("/").split("/") if s])
-            _depth_hist[str(_d)] = _depth_hist.get(str(_d), 0) + 1
-        _sample_urls = all_page_urls[:20]
-        try:
-            _os.makedirs(_os.path.dirname(_log_path), exist_ok=True)
-            with open(_log_path, "a") as _f:
-                _f.write(_json.dumps({"sessionId": "4cc033", "hypothesisId": "E", "location": "sitemap.py:pre-filter", "message": "sitemap locale/depth snapshot", "data": {"store": store.name, "total": len(all_page_urls), "homepage": store.homepage, "path_prefix": _hp_prefix, "locale_matching_prefix": _locale_match, "depth_hist_sampled_first_2000": _depth_hist, "sample": _sample_urls}, "timestamp": int(_time.time() * 1000)}) + "\n")
-        except Exception:
-            pass
-        # #endregion
 
         classifier = URLClassifier(
             extra_category_patterns=store.extra_category_patterns,
@@ -186,15 +166,6 @@ class SitemapDiscovery(DiscoveryStrategy):
             max_path_depth=store.max_path_depth
         )
         category_urls = classifier.filter_category_urls(all_page_urls, store.homepage)
-
-        # #region agent log
-        _passing_samples = category_urls[:30]
-        try:
-            with open(_log_path, "a") as _f:
-                _f.write(_json.dumps({"sessionId": "4cc033", "hypothesisId": "A_post", "location": "sitemap.py:post-filter", "message": "URLs passing classifier after locale+depth filter", "data": {"store": store.name, "count": len(category_urls), "sample_passing": _passing_samples}, "timestamp": int(_time.time() * 1000)}) + "\n")
-        except Exception:
-            pass
-        # #endregion
         
         discovered = [
             DiscoveredURL(

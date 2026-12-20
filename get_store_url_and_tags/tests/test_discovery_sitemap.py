@@ -76,3 +76,25 @@ async def test_discover_mocked_fetch(sample_store_definition: StoreDefinition) -
     result = await discovery.discover(sample_store_definition)
     assert len(result) >= 1
     assert any("womens" in u.url or "tops" in u.url for u in result)
+
+
+@pytest.mark.asyncio
+async def test_discover_and_classifier_open_no_files(
+    sample_store_definition: StoreDefinition,
+) -> None:
+    """Discovery and the URL filter must not open any file."""
+    discovery = SitemapDiscovery()
+    sitemap_xml = """<?xml version="1.0"?>
+    <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+        <url><loc>https://www.teststore.com/womens/tops</loc></url>
+    </urlset>
+    """
+
+    async def mock_fetch(url):
+        return sitemap_xml
+
+    discovery._fetch_sitemap = mock_fetch
+    with patch("builtins.open") as mock_open:
+        result = await discovery.discover(sample_store_definition)
+    assert len(result) >= 1
+    mock_open.assert_not_called()

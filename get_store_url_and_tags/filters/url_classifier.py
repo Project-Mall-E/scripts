@@ -158,18 +158,6 @@ class URLClassifier:
             return False
         
         if self._category_regex.search(url):
-            # #region agent log
-            import json as _json, time as _time
-            _m = self._category_regex.search(url)
-            _log_path = "/home/rob/Coding/all-on/.cursor/debug-4cc033.log"
-            try:
-                import os as _os
-                _os.makedirs(_os.path.dirname(_log_path), exist_ok=True)
-                with open(_log_path, "a") as _f:
-                    _f.write(_json.dumps({"sessionId": "4cc033", "hypothesisId": "B_C", "location": "url_classifier.py:is_category_url", "message": "URL passed classifier", "data": {"url": url, "matched_pattern": _m.group(0) if _m else None}, "timestamp": int(_time.time() * 1000)}) + "\n")
-            except Exception:
-                pass
-            # #endregion
             return True
         
         return False
