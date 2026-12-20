@@ -105,3 +105,19 @@ def test_load_config_reads_sitemap_seed_and_disabled(tmp_path) -> None:
     assert store.sitemap_urls == ["https://a.com/sm.xml"]
     assert store.seed_urls == ["https://a.com/c"]
     assert store.disabled_reason == "blocked"
+
+
+def test_save_config_keeps_per_store_patterns_and_depth(
+    sample_config_json: Path, tmp_path: Path
+) -> None:
+    data = json.loads(sample_config_json.read_text())
+    data["stores"][0]["extra_category_patterns"] = [r"/extra/"]
+    data["stores"][0]["extra_exclude_patterns"] = [r"/exclude/"]
+    data["stores"][0]["max_path_depth"] = 4
+    sample_config_json.write_text(json.dumps(data))
+    out_path = tmp_path / "out.json"
+    save_config(load_config(str(sample_config_json)), str(out_path))
+    reloaded = load_config(str(out_path))
+    assert reloaded.stores[0].extra_category_patterns == [r"/extra/"]
+    assert reloaded.stores[0].extra_exclude_patterns == [r"/exclude/"]
+    assert reloaded.stores[0].max_path_depth == 4

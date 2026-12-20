@@ -87,7 +87,7 @@ Examples:
     )
     parser.add_argument(
         "--max-urls-per-shop",
-        type=int,
+        type=_positive_int,
         default=None,
         help="Cap category URLs scraped per store (for quick verification; e.g. 2)",
     )
@@ -238,9 +238,6 @@ async def main() -> int:
 
     try:
         result = await run_pipeline(config, options)
-    except KeyboardInterrupt:
-        logger.info("\nInterrupted by user")
-        return 130
     except ValueError as e:
         logger.error("%s", e)
         return 1
@@ -272,7 +269,12 @@ async def main() -> int:
 
 def run() -> None:
     """Entry point for the CLI."""
-    sys.exit(asyncio.run(main()))
+    try:
+        code = asyncio.run(main())
+    except KeyboardInterrupt:
+        logger.info("Interrupted by user")
+        code = 130
+    sys.exit(code)
 
 
 if __name__ == "__main__":

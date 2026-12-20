@@ -11,7 +11,8 @@ from get_store_url_and_tags.tagging.normalizer import (
 
 def test_normalizer_defaults() -> None:
     n = TagNormalizer()
-    assert n.synonyms is TAG_SYNONYMS
+    assert n.synonyms == TAG_SYNONYMS
+    assert n.synonyms is not TAG_SYNONYMS
     assert n.hierarchy is TAG_HIERARCHY
     assert n.fuzzy_threshold == 0.85
     assert n._synonym_lookup
@@ -97,3 +98,22 @@ def test_get_all_canonical_tags() -> None:
     assert "Womens" in tags
     assert "Tops" in tags
     assert tags == sorted(tags, key=lambda t: (n.hierarchy.get(t, 50), t))
+
+
+def test_add_synonym_does_not_mutate_module_level_synonyms() -> None:
+    from get_store_url_and_tags.tagging.normalizer import TAG_SYNONYMS, TagNormalizer
+
+    before = {k: list(v) for k, v in TAG_SYNONYMS.items()}
+    TagNormalizer().add_synonym("Womens", "zzgals")
+    TagNormalizer().add_synonym("Brand New Tag", "zzfoo")
+    assert TAG_SYNONYMS == before
+
+
+def test_add_synonym_new_canonical_updates_canonical_tags() -> None:
+    from get_store_url_and_tags.tagging.normalizer import TagNormalizer
+
+    n = TagNormalizer()
+    n.add_synonym("Brand New Tag", "zzfoo")
+    assert "Brand New Tag" in n._canonical_tags
+    assert "Brand New Tag" in n.get_all_canonical_tags()
+    assert n._synonym_lookup["zzfoo"] == "Brand New Tag"

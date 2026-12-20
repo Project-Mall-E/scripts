@@ -245,7 +245,8 @@ class TagNormalizer:
         hierarchy: dict[str, int] | None = None,
         fuzzy_threshold: float = 0.85,
     ):
-        self.synonyms = synonyms or TAG_SYNONYMS
+        # Copy so add_synonym never mutates the module-level default (or the caller's dict).
+        self.synonyms = {k: list(v) for k, v in (synonyms or TAG_SYNONYMS).items()}
         self.hierarchy = hierarchy or TAG_HIERARCHY
         self.fuzzy_threshold = fuzzy_threshold
 
@@ -364,6 +365,8 @@ class TagNormalizer:
         """
         if canonical not in self.synonyms:
             self.synonyms[canonical] = []
+            self._canonical_tags.add(canonical)
+            self._synonym_lookup[canonical.lower()] = canonical
 
         if synonym.lower() not in [s.lower() for s in self.synonyms[canonical]]:
             self.synonyms[canonical].append(synonym)

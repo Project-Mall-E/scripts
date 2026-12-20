@@ -45,16 +45,20 @@ class SitemapDiscovery(DiscoveryStrategy):
             await self._session.close()
 
     @retry_with_backoff(max_retries=2, exceptions=(aiohttp.ClientError, asyncio.TimeoutError))
-    async def _fetch_sitemap(self, url: str) -> str | None:
-        """Fetch sitemap content from URL."""
+    async def _fetch_sitemap_with_retry(self, url: str) -> str | None:
+        """Fetch sitemap content; network errors propagate so the retry can run."""
         session = await self._get_session()
+        async with session.get(url) as response:
+            if response.status == 200:
+                return await response.text()
+            logger.debug("Sitemap not found at %s (status %s)", url, response.status)
+            return None
+
+    async def _fetch_sitemap(self, url: str) -> str | None:
+        """Fetch sitemap content from URL, retrying network errors; None if it still fails."""
         try:
-            async with session.get(url) as response:
-                if response.status == 200:
-                    return await response.text()
-                logger.debug("Sitemap not found at %s (status %s)", url, response.status)
-                return None
-        except Exception as e:
+            return await self._fetch_sitemap_with_retry(url)
+        except (aiohttp.ClientError, TimeoutError) as e:
             logger.warning("Failed to fetch sitemap %s: %s", url, e)
             return None
 

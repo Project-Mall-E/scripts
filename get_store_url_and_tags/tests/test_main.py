@@ -278,3 +278,29 @@ async def test_main_delete_stale_env_without_store_in_database_exits_nonzero() -
                         exit_code = await main()
     assert exit_code == 1
     mock_run.assert_not_called()
+
+
+@pytest.mark.parametrize("value", ["0", "-1"])
+def test_parse_args_max_urls_per_shop_rejects_non_positive(value: str) -> None:
+    with patch.object(sys, "argv", ["get_store_url_and_tags", "--max-urls-per-shop", value]):
+        with pytest.raises(SystemExit) as exc:
+            parse_args()
+    assert exc.value.code == 2
+
+
+def test_parse_args_max_urls_per_shop_accepts_positive() -> None:
+    with patch.object(sys, "argv", ["get_store_url_and_tags", "--max-urls-per-shop", "3"]):
+        assert parse_args().max_urls_per_shop == 3
+
+
+def test_run_handles_keyboard_interrupt_with_exit_130() -> None:
+    from get_store_url_and_tags import main as main_module
+
+    def raise_interrupt(coro):
+        coro.close()
+        raise KeyboardInterrupt
+
+    with patch.object(main_module.asyncio, "run", side_effect=raise_interrupt):
+        with pytest.raises(SystemExit) as exc:
+            main_module.run()
+    assert exc.value.code == 130

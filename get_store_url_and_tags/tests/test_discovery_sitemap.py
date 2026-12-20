@@ -135,3 +135,64 @@ def test_prefer_category_sitemaps() -> None:
     ]
     assert f(["https://x/product-1.xml", "https://x/pages.xml"]) == ["https://x/pages.xml"]
     assert f(["https://x/product-1.xml"]) == ["https://x/product-1.xml"]
+
+
+@pytest.mark.asyncio
+async def test_fetch_sitemap_retries_network_errors_then_succeeds() -> None:
+    import aiohttp
+
+    discovery = SitemapDiscovery()
+    calls = {"n": 0}
+
+    class Resp:
+        status = 200
+
+        async def text(self) -> str:
+            return "<urlset/>"
+
+        async def __aenter__(self):
+            calls["n"] += 1
+            if calls["n"] < 3:
+                raise aiohttp.ClientConnectionError("boom")
+            return self
+
+        async def __aexit__(self, *a) -> None:
+            return None
+
+    class Session:
+        def get(self, url):
+            return Resp()
+
+    async def get_session():
+        return Session()
+
+    with patch.object(discovery, "_get_session", get_session), patch("asyncio.sleep"):
+        assert await discovery._fetch_sitemap("https://x.com/sitemap.xml") == "<urlset/>"
+    assert calls["n"] == 3
+
+
+@pytest.mark.asyncio
+async def test_fetch_sitemap_returns_none_after_retries_exhausted() -> None:
+    import aiohttp
+
+    discovery = SitemapDiscovery()
+    calls = {"n": 0}
+
+    class Resp:
+        async def __aenter__(self):
+            calls["n"] += 1
+            raise aiohttp.ClientConnectionError("down")
+
+        async def __aexit__(self, *a) -> None:
+            return None
+
+    class Session:
+        def get(self, url):
+            return Resp()
+
+    async def get_session():
+        return Session()
+
+    with patch.object(discovery, "_get_session", get_session), patch("asyncio.sleep"):
+        assert await discovery._fetch_sitemap("https://x.com/sitemap.xml") is None
+    assert calls["n"] == 3

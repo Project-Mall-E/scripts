@@ -120,6 +120,9 @@ def save_config(config: Config, config_path: str) -> None:
                 "homepage": s.homepage,
                 "domain": s.domain,
                 "discovery_strategy": s.discovery_strategy,
+                "extra_category_patterns": s.extra_category_patterns,
+                "extra_exclude_patterns": s.extra_exclude_patterns,
+                "max_path_depth": s.max_path_depth,
             }
             for s in config.stores
         ],
