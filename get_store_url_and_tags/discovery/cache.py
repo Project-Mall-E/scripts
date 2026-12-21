@@ -1,13 +1,13 @@
 """Saved discovery results: the URLs (with the text the tags come from) found for each store."""
 
 import json
-import os
 from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from ..models import DiscoveredURL
 from ..utils.logger import get_logger
+from ..utils.shared_file import locked, write_atomic
 
 logger = get_logger(__name__)
 
@@ -19,6 +19,7 @@ class DiscoveryCache:
 
     An entry also keeps the store's homepage and strategy, so a changed store config is
     never served an old list. The file is replaced in one step, so a crash cannot leave half of it.
+    A save reads the file again under a lock, so two runs keep each other's stores.
     """
 
     def __init__(self, path: Path, max_age_days: float, refresh: bool = False):
@@ -26,13 +27,17 @@ class DiscoveryCache:
         self.max_age_days = max_age_days
         self.refresh = refresh  # --refresh-discovery: never serve a saved list
         self._data: dict[str, dict] = self._load()
+        self._unsaved: dict[str, dict] = {}  # entries whose write has not worked yet
 
-    def _load(self) -> dict[str, dict]:
+    def _load(self, strict: bool = False) -> dict[str, dict]:
+        """The stores in the file. `strict`: raise when the file is there but cannot be read."""
         if not self.path.exists():
             return {}
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
         except (OSError, ValueError) as e:
+            if strict and isinstance(e, OSError):
+                raise
             logger.warning("Discovery cache %s is unreadable, ignoring it: %s", self.path, e)
             return {}
         stores = data.get("stores") if isinstance(data, dict) else None
@@ -74,19 +79,20 @@ class DiscoveryCache:
         """Save a list that found URLs. An empty list never replaces a saved one."""
         if not urls:
             return
-        self._data[store] = {
+        entry = {
             "found_at": (now or datetime.now(UTC)).isoformat(),
             "homepage": homepage,
             "strategy": strategy,
             "urls": [asdict(u) for u in urls],
         }
+        self._data[store] = self._unsaved[store] = entry
         self._write()
 
     def _write(self) -> None:
         try:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = self.path.with_name(self.path.name + ".tmp")
-            tmp.write_text(json.dumps({"stores": self._data}, indent=1), encoding="utf-8")
-            os.replace(tmp, self.path)
+            with locked(self.path):
+                self._data = {**self._load(strict=True), **self._unsaved}
+                write_atomic(self.path, json.dumps({"stores": self._data}, indent=1))
+                self._unsaved.clear()
         except OSError as e:
             logger.error("Could not save the discovery cache %s: %s", self.path, e)

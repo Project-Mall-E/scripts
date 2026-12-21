@@ -2,6 +2,9 @@
 
 The scraper asks the guard before each page load. The guard never hides who is crawling;
 it only slows down, skips and stops.
+
+Two runs may share one state file. A guard never writes its own copy over the file: it reads
+the file again under a lock and adds only what it did itself.
 """
 
 import asyncio
@@ -9,14 +12,19 @@ import hashlib
 import json
 import random
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TypeVar
 from urllib.parse import urldefrag, urlparse
 
 from .logger import get_logger
+from .shared_file import locked, write_atomic
 
 logger = get_logger(__name__)
+
+T = TypeVar("T")
 
 BLOCK_STATUSES = frozenset({403, 429})
 # Lower-case text in the page title that means a bot check, not a store page.
@@ -135,58 +143,129 @@ class CrawlGuard:
         self._last: dict[str, float] = {}  # domain key -> monotonic time of the last request
         self._locks: dict[str, asyncio.Lock] = {}
         self._memory_bodies: dict[str, str] = {}  # used when there is no state file
+        # What this run did and has not written to the file yet.
+        self._new_pages: dict[str, int] = {}
+        self._new_pages_day = ""
+        self._new_blocks: dict[str, dict] = {}
+        self._new_marks: dict[str, dict[str, float]] = {"fetched_at": {}, "category_fetched_at": {}}
+        self._new_http: dict[str, dict | None] = {}  # None: forget the URL's validators
+        self._first_load: dict[str, float] = {}  # store -> time of this run's first page load
         self._state = self._load_state()
 
     # --- state (pages fetched today, product pages fetched recently) ---
-    def _load_state(self) -> dict:
-        today = datetime.now(UTC).date().isoformat()
-        state = {
-            "day": today,
+    @staticmethod
+    def _empty_state() -> dict:
+        return {
+            "day": datetime.now(UTC).date().isoformat(),
             "pages_today": {},
             "fetched_at": {},
             "category_fetched_at": {},
             "http": {},
             "blocks": {},
         }
-        if self.state_path is not None and Path(self.state_path).exists():
-            try:
-                saved = json.loads(Path(self.state_path).read_text(encoding="utf-8"))
-            except (OSError, ValueError) as e:
-                logger.warning("Ignoring unreadable crawl state %s: %s", self.state_path, e)
-                return state
-            state["fetched_at"] = saved.get("fetched_at", {})
-            for key in ("category_fetched_at", "http"):
-                value = saved.get(key, {})  # a file from before these were kept has no key
-                if isinstance(value, dict):
-                    state[key] = value
-            blocks = saved.get("blocks", {})  # a file from before blocks were kept has no key
-            if isinstance(blocks, dict):
-                state["blocks"] = {k: v for k, v in blocks.items() if isinstance(v, dict)}
-            if saved.get("day") == today:
-                state["pages_today"] = saved.get("pages_today", {})
+
+    def _read_state(self) -> dict:
+        """The state in the file. Raises OSError when the file is there but cannot be read."""
+        state = self._empty_state()
+        if self.state_path is None or not Path(self.state_path).exists():
+            return state
+        try:
+            saved = json.loads(Path(self.state_path).read_text(encoding="utf-8"))
+        except ValueError as e:
+            logger.warning("Ignoring unreadable crawl state %s: %s", self.state_path, e)
+            return state
+        state["fetched_at"] = saved.get("fetched_at", {})
+        for key in ("category_fetched_at", "http"):
+            value = saved.get(key, {})  # a file from before these were kept has no key
+            if isinstance(value, dict):
+                state[key] = value
+        blocks = saved.get("blocks", {})  # a file from before blocks were kept has no key
+        if isinstance(blocks, dict):
+            state["blocks"] = {k: v for k, v in blocks.items() if isinstance(v, dict)}
+        if saved.get("day") == state["day"]:
+            state["pages_today"] = saved.get("pages_today", {})
         return state
 
-    def save_state(self) -> None:
-        if self.state_path is None:
-            return
-        self._clear_blocks_of_clean_stores()
+    def _load_state(self) -> dict:
+        try:
+            return self._read_state()
+        except OSError as e:
+            logger.warning("Ignoring unreadable crawl state %s: %s", self.state_path, e)
+            return self._empty_state()
+
+    def _add_new_counts(self, state: dict) -> None:
+        """Put this run's unwritten page counts and blocks on top of the state from the file."""
+        if self._new_pages_day == state["day"]:
+            for store, pages in self._new_pages.items():
+                state["pages_today"][store] = state["pages_today"].get(store, 0) + pages
+        for store, block in self._new_blocks.items():
+            if block["at"] >= state["blocks"].get(store, {}).get("at", 0):
+                state["blocks"][store] = block
+
+    def _add_new_marks(self, state: dict) -> None:
+        """The same for fetch marks and HTTP validators, which go to the file only at the end:
+        products are saved at the end, so a killed run must not leave its pages marked as read."""
+        for key, marks in self._new_marks.items():
+            for url, at in marks.items():
+                state[key][url] = max(at, state[key].get(url, 0))
+        for url, validators in self._new_http.items():
+            if validators is None:
+                state["http"].pop(url, None)
+            else:
+                state["http"][url] = validators
+
+    def _forget_new_marks(self) -> None:
+        for marks in self._new_marks.values():
+            marks.clear()
+        self._new_http.clear()
+
+    def _prune(self, state: dict) -> None:
         cutoff = time.time() - self.recent_days * 86400
-        self._state["fetched_at"] = {
-            u: t for u, t in self._state["fetched_at"].items() if t >= cutoff
-        }
-        self._state["category_fetched_at"] = {
-            u: t for u, t in self._state["category_fetched_at"].items() if t >= cutoff
-        }
-        self._state["http"] = {
+        for key in ("fetched_at", "category_fetched_at"):
+            state[key] = {u: t for u, t in state[key].items() if t >= cutoff}
+        state["http"] = {
             u: v
-            for u, v in self._state["http"].items()
+            for u, v in state["http"].items()
             if isinstance(v, dict) and v.get("at", 0) >= cutoff
         }
+
+    def _update(self, change: Callable[[dict], T], final: bool = False) -> T:
+        """Apply `change` to the newest state and write it, with the file locked.
+
+        `change` gets the state and records what it did in the `_new_*` fields, so that a
+        failed write is tried again with the next update. `final` also writes the fetch marks."""
+        if self.state_path is None:
+            return change(self._state)
+        path = Path(self.state_path)
+        changed = False
         try:
-            Path(self.state_path).parent.mkdir(parents=True, exist_ok=True)
-            Path(self.state_path).write_text(json.dumps(self._state), encoding="utf-8")
+            with locked(path):
+                state = self._read_state()
+                self._add_new_counts(state)
+                if final:
+                    self._add_new_marks(state)
+                result = change(state)
+                changed = True
+                self._prune(state)
+                if not final:  # this run still needs its own marks, which are not in the file
+                    self._state = {**state, **{k: dict(state[k]) for k in (*self._new_marks, "http")}}
+                    self._add_new_marks(self._state)
+                else:
+                    self._state = state
+                write_atomic(path, json.dumps(state))
+                self._new_pages.clear()
+                self._new_blocks.clear()
+                if final:
+                    self._forget_new_marks()
         except OSError as e:
             logger.warning("Could not save crawl state %s: %s", self.state_path, e)
+            if not changed:
+                result = change(self._state)
+        return result
+
+    def save_state(self) -> None:
+        if self.state_path is not None:
+            self._update(self._clear_blocks_of_clean_stores, final=True)
 
     # --- blocks kept across runs (a blocked store rests before the next try) ---
     def rest_hours_for(self, count: int) -> float:
@@ -195,29 +274,36 @@ class CrawlGuard:
         return min(hours, self.max_block_rest_days * 24)
 
     def _record_block(self, store: str, reason: str) -> None:
-        previous = self._state["blocks"].get(store, {})
-        count = int(previous.get("count", 0)) + 1
-        now = time.time()
-        hours = self.rest_hours_for(count)
-        self._state["blocks"][store] = {
-            "at": now,
-            "reason": reason,
-            "count": count,
-            "rest_until": now + hours * 3600,
-        }
-        logger.warning("[%s] Block #%d in a row: resting the store for %.0f hours", store, count, hours)
+        """Write the block to the file now, counting on from the block that is there."""
 
-    def _clear_blocks_of_clean_stores(self) -> None:
-        """A run that loaded pages for a store without one block ends that store's block count."""
+        def add(state: dict) -> None:
+            count = int(state["blocks"].get(store, {}).get("count", 0)) + 1
+            now = time.time()
+            hours = self.rest_hours_for(count)
+            block = {"at": now, "reason": reason, "count": count, "rest_until": now + hours * 3600}
+            state["blocks"][store] = self._new_blocks[store] = block
+            logger.warning(
+                "[%s] Block #%d in a row: resting the store for %.0f hours", store, count, hours
+            )
+
+        self._update(add)
+
+    def _clear_blocks_of_clean_stores(self, state: dict) -> None:
+        """A run that loaded pages for a store without one block ends that store's block count.
+
+        A block newer than the run's first page of the store came from another run: it stays."""
         for store, counts in self.counts.items():
-            if counts.fetched > 0 and counts.blocks == 0:
-                self._state["blocks"].pop(store, None)
+            block = state["blocks"].get(store)
+            if not block or counts.fetched == 0 or counts.blocks > 0:
+                continue
+            if block.get("at", 0) < self._first_load[store]:
+                del state["blocks"][store]
 
-    def rest_reason(self, store: str) -> str | None:
+    def rest_reason(self, store: str, state: dict | None = None) -> str | None:
         """Why the store must rest now (a saved block whose rest is not over), else None."""
         if self.ignore_block_rest:
             return None
-        block = self._state["blocks"].get(store)
+        block = (state or self._state)["blocks"].get(store)
         if not block:
             return None
         until = block.get("rest_until")
@@ -232,6 +318,15 @@ class CrawlGuard:
 
     def apply_rest(self, store: str) -> str | None:
         """Stop the store for this run before any page load when it is resting. Returns the reason."""
+        if self.state_path is not None:  # another run may have recorded a block
+            try:
+                state = self._read_state()
+            except OSError as e:
+                logger.warning("Could not read crawl state %s: %s", self.state_path, e)
+            else:
+                self._add_new_counts(state)
+                self._add_new_marks(state)
+                self._state = state
         reason = self.rest_reason(store)
         if reason:
             counts = self._counts(store)
@@ -306,18 +401,41 @@ class CrawlGuard:
         counts = self._counts(store)
         if counts.stopped_reason:
             raise StoreStopped(store, counts.stopped_reason)
-        budget = self.budget_for(store)
-        used = self._state["pages_today"].get(store, 0)
-        if budget is not None and used >= budget:
-            self.stop(store, f"daily page budget of {budget} used")
-            raise StoreStopped(store, counts.stopped_reason)
+        self._stop_if_not_allowed(store, self._state)
         low, high = self.delay_for(store)
         await self._pace(domain or store, low, high)
-        self._state["pages_today"][store] = used + 1
+        # Check again with the file locked: another run may have used the last page or been
+        # blocked while this one waited.
+        self._update(lambda state: self._take_page(store, state))
         if discovery:
             counts.discovery_fetched += 1
         else:
             counts.fetched += 1
+
+    def _stop_if_not_allowed(self, store: str, state: dict) -> None:
+        """Raise StoreStopped when `state` leaves no page for the store."""
+        budget = self.budget_for(store)
+        reason = None
+        today = state["day"] == datetime.now(UTC).date().isoformat()  # else: an old count
+        if budget is not None and today and state["pages_today"].get(store, 0) >= budget:
+            reason = f"daily page budget of {budget} used"
+        elif store not in self._first_load or (
+            state["blocks"].get(store, {}).get("at", 0) > self._first_load[store]
+        ):
+            reason = self.rest_reason(store, state)
+        if reason:
+            self.stop(store, reason)
+            raise StoreStopped(store, self._counts(store).stopped_reason or reason)
+
+    def _take_page(self, store: str, state: dict) -> None:
+        """Count one page of the store's daily budget, or raise StoreStopped."""
+        self._stop_if_not_allowed(store, state)
+        if self._new_pages_day != state["day"]:
+            self._new_pages.clear()
+            self._new_pages_day = state["day"]
+        self._new_pages[store] = self._new_pages.get(store, 0) + 1
+        state["pages_today"][store] = state["pages_today"].get(store, 0) + 1
+        self._first_load.setdefault(store, time.time())
 
     async def before_image(self, host: str) -> None:
         """Separate, lighter pacing for image servers (for example Scene7)."""
@@ -385,7 +503,11 @@ class CrawlGuard:
         return False
 
     def mark_fetched(self, url: str) -> None:
-        self._state["fetched_at"][self._key(url)] = time.time()
+        self._mark("fetched_at", url)
+
+    def _mark(self, kind: str, url: str) -> None:
+        key = self._key(url)
+        self._state[kind][key] = self._new_marks[kind][key] = time.time()
 
     # --- category pages: skipped while the sitemap says they did not change ---
     @staticmethod
@@ -417,7 +539,7 @@ class CrawlGuard:
 
     def mark_category_fetched(self, url: str) -> None:
         """Call after a category page gave products (a good fetch)."""
-        self._state["category_fetched_at"][self._key(url)] = time.time()
+        self._mark("category_fetched_at", url)
 
     # --- plain HTTP (sitemaps, robots.txt): ETag / Last-Modified, saved text for a 304 ---
     def _body_path(self, url: str) -> Path | None:
@@ -445,19 +567,24 @@ class CrawlGuard:
         etag = headers.get("ETag")
         last_modified = headers.get("Last-Modified")
         if not etag and not last_modified:
-            self._state["http"].pop(url, None)
+            self._forget_http(url)
             return
-        self._state["http"][url] = {"etag": etag, "last_modified": last_modified, "at": time.time()}
+        entry = {"etag": etag, "last_modified": last_modified, "at": time.time()}
+        self._state["http"][url] = self._new_http[url] = entry
         path = self._body_path(url)
         if path is None:
             self._memory_bodies[url] = body
             return
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(body, encoding="utf-8")
+            write_atomic(path, body)
         except OSError as e:
             logger.warning("Could not keep the text of %s: %s", url, e)
-            self._state["http"].pop(url, None)
+            self._forget_http(url)
+
+    def _forget_http(self, url: str) -> None:
+        self._state["http"].pop(url, None)
+        self._new_http[url] = None
 
     def cached_body(self, url: str) -> str | None:
         """The text saved with the validators, or None."""

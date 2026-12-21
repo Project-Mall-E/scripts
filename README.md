@@ -23,7 +23,8 @@ mall-e-scrape --stores "Hollister,AloYoga,BrandyMelville,Carhartt,PrincessPolly,
 ```
 
 - Why two runs: Abercrombie has about 800 category URLs, many of them overlapping subtypes and promo pages, and its config waits 20 to 40 s between pages. A full pass took over 3 hours to reach about 20% of them. `--max-urls-per-shop` applies to every store in a run, so Abercrombie gets its own run.
-- Nothing is saved until a run ends, so do not stop a run early: you lose everything it read.
+- Start both runs from the same folder: they share `debug/crawl_state.json` (daily page budget, rest after a block) and `debug/discovery_cache.json`.
+- No products are saved until a run ends, so do not stop a run early: you lose the products it read. Page counts and blocks are written as they happen.
 - Stores stop on their own after 3 blocks, when the 500-page daily page budget is used, or when no parser fits. Do not add proxies or other ways around a block.
 - Run the tagger afterwards: `python -m get_store_url_and_tags enrich --stores <store list>`. `--limit N` counts rows by id before already-tagged ones are skipped, and `enrich` reads at most 1000 rows, so leave `--limit` off and name the stores that need tags.
 - Delete this section when the Abercrombie category list is trimmed and one command covers all stores.
