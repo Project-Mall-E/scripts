@@ -25,7 +25,7 @@ def _pool_with_context():
     context.close = AsyncMock()
     browser.new_context = AsyncMock(return_value=context)
     pool = BrowserPool()
-    pool._browser = browser
+    pool._browsers = {True: browser}
     return pool, browser
 
 

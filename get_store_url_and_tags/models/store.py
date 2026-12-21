@@ -45,6 +45,7 @@ class StoreDefinition:
     block_backoff_seconds: tuple[float, ...] | None = None  # None = settings value
     disabled_reason: str | None = None  # when set, the store is skipped with one log line
     gallery: dict | None = None  # image-server gallery (see scraping/scene7.py); None = none
+    headless: bool | None = None  # False = this store needs a headed browser (Xvfb if no display)
     proxy_env: str | None = None  # NAME of an env var holding the proxy URL(s); never the URL itself
 
     def is_own_site(self, url: str) -> bool:

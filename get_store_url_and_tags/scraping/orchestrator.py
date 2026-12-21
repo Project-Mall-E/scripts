@@ -12,7 +12,7 @@ from bs4 import BeautifulSoup
 from ..filters.robots_checker import RobotsChecker
 from ..models import Product, StoreLink
 from ..summary import ScrapeStats
-from ..utils.browser import BrowserPool
+from ..utils.browser import BrowserPool, DisplayError
 from ..utils.crawl_guard import CrawlGuard
 from ..utils.logger import get_logger
 from .pdp import PdpEnricher
@@ -85,6 +85,7 @@ class ScrapingOrchestrator:
     def __init__(
         self,
         headless: bool = False,
+        headed_stores: set[str] | None = None,
         dump_item_html: bool = False,
         settings: Optional["Settings"] = None,
         max_concurrent_stores: int | None = None,
@@ -111,6 +112,7 @@ class ScrapingOrchestrator:
         )
         self.proxies = proxies or {}  # store name -> env var NAME holding its proxy URL
         self.headless = headless
+        self.headed_stores = set(headed_stores or ())  # stores that always get a headed browser
         self.dump_item_html = dump_item_html
         self.settings = settings
         self.structured_stores = set(structured_stores)  # stores set to "parser": "structured"
@@ -182,8 +184,19 @@ class ScrapingOrchestrator:
             proxy_env = self.proxies.get(store_name)
             if proxy_env:
                 logger.info("[%s] Using a proxy for this store", store_name)
-            async with self.pool.page(proxy_env=proxy_env) if proxy_env else self.pool.page() as page:
-                return await self._scrape_store_page(page, store_name, store_entries)
+            page_args: dict = {}
+            if proxy_env:
+                page_args["proxy_env"] = proxy_env
+            if store_name in self.headed_stores:
+                page_args["headless"] = False
+            try:
+                async with self.pool.page(**page_args) as page:
+                    return await self._scrape_store_page(page, store_name, store_entries)
+            except DisplayError as exc:
+                logger.error("[%s] Skipped: %s", store_name, exc)
+                stats = self.store_stats.setdefault(store_name, ScrapeStats())
+                stats.stopped_reason = f"no display for headed browser: {exc}"
+                return []
 
     async def _apply_robots_delay(self, store_name: str, store_entries: list[StoreLink]) -> None:
         """Read the store's robots.txt Crawl-delay and make it the guard's minimum delay."""

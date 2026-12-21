@@ -186,6 +186,7 @@ async def _run_pipeline(
             structured_stores=[st.name for st in config.stores if st.parser == PARSER_STRUCTURED],
             max_pages={st.name: st.max_pages for st in config.stores},
             proxies={st.name: st.proxy_env for st in config.stores if st.proxy_env},
+            headed_stores={st.name for st in config.stores if st.headless is False},
             guard=guard,
             enrich_pdp=options.enrich_pdp,
             galleries=_galleries(config.stores) if options.gallery else None,
