@@ -69,3 +69,14 @@ def test_last_seen_migration_and_rollback_round_trip():
         timeout=300,
     )
     assert "ROUND TRIP PASSED" in out.stdout, out.stdout + out.stderr
+
+
+@pytest.mark.skipif(shutil.which("docker") is None, reason="needs docker")
+def test_clean_price_text_migration_and_rollback():
+    out = subprocess.run(
+        ["bash", str(SUPABASE / "tests" / "clean_price_text.sh")],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert "CLEAN PRICE TEXT MIGRATION PASSED" in out.stdout, out.stdout + out.stderr

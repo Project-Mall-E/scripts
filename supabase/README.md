@@ -66,3 +66,7 @@ where store = any (:favorite_store_names);
 `search_doc` and `facets` are kept by triggers on `products` and `product_enrichment`. Synonyms live in `search_synonyms` (add rows for gaps). The old `search_products` stays until the app has moved over.
 
 SQL checks: `bash supabase/tests/run.sh` (needs Docker; also run by pytest when Docker exists).
+
+## One-time price text cleanup
+
+`migrations/20261221190000_clean_price_text.sql` removes "Was" and "now" from `products.price_text`. It keeps the old and new text in `products_price_text_backup` (no API access; drop it once the cleanup is settled). Rollback: `rollbacks/20261221190000_clean_price_text.down.sql`. Check: `bash supabase/tests/clean_price_text.sh` (needs Docker).
