@@ -10,3 +10,4 @@ class StoreLink:
     name: str
     url: str
     tags: list[str]
+    lastmod: str | None = None  # sitemap <lastmod> of the page, when the sitemap has it

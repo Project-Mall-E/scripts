@@ -61,12 +61,13 @@ class DiscoveryOrchestrator:
             timeout=self.config.settings.request_timeout_seconds,
             agent=self.config.settings.robots_agent,
             max_retries=self.config.settings.max_retries,
+            guard=guard,
         )
         self.tag_extractor = TagExtractor()
         self.tag_normalizer = TagNormalizer()
 
         self._sitemap_discovery = SitemapDiscovery(
-            timeout=self.config.settings.request_timeout_seconds
+            timeout=self.config.settings.request_timeout_seconds, guard=guard
         )
         self._nav_discovery = NavigationDiscovery(
             headless=headless,

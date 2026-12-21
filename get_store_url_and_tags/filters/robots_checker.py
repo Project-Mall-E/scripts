@@ -4,6 +4,7 @@ from urllib.robotparser import RobotFileParser
 
 import aiohttp
 
+from ..utils.crawl_guard import CrawlGuard
 from ..utils.logger import get_logger
 from ..utils.retry import retry_async
 
@@ -39,7 +40,9 @@ class RobotsChecker:
         agent: str = "ClothingAggregatorBot",
         max_retries: int = 3,
         base_delay: float = 1.0,
+        guard: CrawlGuard | None = None,
     ):
+        self.guard = guard  # keeps ETag / Last-Modified and the robots.txt text between runs
         self.timeout = timeout
         self.agent = agent
         self.max_retries = max_retries
@@ -62,12 +65,26 @@ class RobotsChecker:
             async with session.get(
                 robots_url,
                 timeout=aiohttp.ClientTimeout(total=self.timeout),
-                headers={"User-Agent": self.agent},
+                headers={
+                    "User-Agent": self.agent,
+                    **(self.guard.conditional_headers(robots_url) if self.guard else {}),
+                },
             ) as response:
-                if response.status == 200:
+                saved = (
+                    self.guard.cached_body(robots_url)
+                    if self.guard and response.status == 304
+                    else None
+                )
+                if response.status == 200 or saved is not None:
+                    if saved is None:
+                        text = await response.text()
+                        if self.guard:
+                            self.guard.remember_http(robots_url, response.headers, text)
+                    else:
+                        text = saved
                     parser = RobotFileParser()
                     parser.set_url(robots_url)
-                    parser.parse((await response.text()).splitlines())
+                    parser.parse(text.splitlines())
                     return parser
                 if 400 <= response.status < 500:
                     return None

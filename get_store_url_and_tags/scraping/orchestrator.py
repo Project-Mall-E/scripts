@@ -233,6 +233,11 @@ class ScrapingOrchestrator:
                         "[%s] Skipping %s: %s", store_name, entry.url, self.guard.is_stopped(store_name)
                     )
                     continue
+                if entry.lastmod and self.guard.should_skip_unchanged(
+                    store_name, entry.url, entry.lastmod
+                ):
+                    logger.info("[%s] Skipping %s: sitemap lastmod %s is not newer than the last good fetch", store_name, entry.url, entry.lastmod)
+                    continue
                 logger.info("Scraping products for %s at %s", store_name, entry.url)
                 batch = await scraper.scrape(
                     page,
@@ -250,6 +255,8 @@ class ScrapingOrchestrator:
                     suspect_block_bytes=suspect_limit,
                 )
                 logger.info("Found %d products at %s", len(batch), entry.url)
+                if batch:
+                    self.guard.mark_category_fetched(entry.url)
                 products.extend(batch)
                 stats.urls_scraped += 1
                 if is_fallback and probe_limit > 0:

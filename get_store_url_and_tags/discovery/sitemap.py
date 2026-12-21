@@ -6,7 +6,7 @@ from urllib.parse import urlparse
 import aiohttp
 
 from ..filters.url_classifier import URLClassifier
-from ..utils.crawl_guard import BLOCK_STATUSES, block_reason
+from ..utils.crawl_guard import BLOCK_STATUSES, CrawlGuard, block_reason
 from ..utils.logger import get_logger
 from ..utils.retry import retry_with_backoff
 from .base import DiscoveredURL, DiscoveryStrategy, StoreDefinition
@@ -26,8 +26,13 @@ class SitemapDiscovery(DiscoveryStrategy):
     name = "sitemap"
 
     def __init__(
-        self, timeout: float = 30.0, max_sitemaps: int = 10, classifier: URLClassifier | None = None
+        self,
+        timeout: float = 30.0,
+        max_sitemaps: int = 10,
+        classifier: URLClassifier | None = None,
+        guard: CrawlGuard | None = None,
     ):
+        self.guard = guard  # keeps ETag / Last-Modified and the sitemap text between runs
         self.timeout = timeout
         self.max_sitemaps = max_sitemaps
         self.classifier = classifier or URLClassifier()
@@ -50,9 +55,19 @@ class SitemapDiscovery(DiscoveryStrategy):
     async def _fetch_sitemap_with_retry(self, url: str) -> str | None:
         """Fetch sitemap content; network errors propagate so the retry can run."""
         session = await self._get_session()
-        async with session.get(url) as response:
+        headers = self.guard.conditional_headers(url) if self.guard else {}
+        request = session.get(url, headers=headers) if headers else session.get(url)
+        async with request as response:
+            if response.status == 304 and self.guard:
+                saved = self.guard.cached_body(url)
+                if saved is not None:
+                    logger.info("Sitemap %s not modified (304): using the saved copy", url)
+                    return saved
             if response.status == 200:
-                return await response.text()
+                text = await response.text()
+                if self.guard:
+                    self.guard.remember_http(url, response.headers, text)
+                return text
             logger.debug("Sitemap not found at %s (status %s)", url, response.status)
             body = await response.text() if response.status in BLOCK_STATUSES else None
             reason = block_reason(response.status, None, body) or f"HTTP {response.status}"
@@ -89,23 +104,29 @@ class SitemapDiscovery(DiscoveryStrategy):
 
     def _parse_sitemap_urls(self, content: str) -> list[str]:
         """Parse sitemap XML to get page URLs."""
+        return [url for url, _ in self._parse_sitemap_entries(content)]
+
+    def _parse_sitemap_entries(self, content: str) -> list[tuple[str, str | None]]:
+        """Parse sitemap XML to get (page URL, lastmod or None) pairs."""
         try:
             root = ET.fromstring(content)
-            urls = []
-
-            for url_elem in root.findall(".//sm:url/sm:loc", SITEMAP_NAMESPACE):
-                if url_elem.text:
-                    urls.append(url_elem.text.strip())
-
-            if not urls:
-                for url_elem in root.findall(".//url/loc"):
-                    if url_elem.text:
-                        urls.append(url_elem.text.strip())
-
-            return urls
         except ET.ParseError as e:
             logger.warning("Failed to parse sitemap: %s", e)
             return []
+
+        entries: list[tuple[str, str | None]] = []
+        for url_elem in [*root.findall(".//sm:url", SITEMAP_NAMESPACE), *root.findall(".//url")]:
+            loc = url_elem.find("sm:loc", SITEMAP_NAMESPACE)
+            if loc is None:
+                loc = url_elem.find("loc")
+            if loc is None or not loc.text:
+                continue
+            mod = url_elem.find("sm:lastmod", SITEMAP_NAMESPACE)
+            if mod is None:
+                mod = url_elem.find("lastmod")
+            lastmod = mod.text.strip() if mod is not None and mod.text and mod.text.strip() else None
+            entries.append((loc.text.strip(), lastmod))
+        return entries
 
     @staticmethod
     def _prefer_category_sitemaps(child_urls: list[str]) -> list[str]:
@@ -118,6 +139,12 @@ class SitemapDiscovery(DiscoveryStrategy):
     def _is_sitemap_index(self, content: str) -> bool:
         """Check if content is a sitemap index (contains other sitemaps)."""
         return "<sitemapindex" in content.lower()
+
+    def _collect(self, content: str, urls: list[str], lastmods: dict[str, str]) -> None:
+        for url, lastmod in self._parse_sitemap_entries(content):
+            urls.append(url)
+            if lastmod:
+                lastmods[url] = lastmod
 
     async def discover(self, store: StoreDefinition, **kwargs) -> list[DiscoveredURL]:
         """
@@ -141,7 +168,8 @@ class SitemapDiscovery(DiscoveryStrategy):
             f"{base_url}/sitemaps/sitemap.xml",
         ]
 
-        all_page_urls = []
+        all_page_urls: list[str] = []
+        lastmods: dict[str, str] = {}
         self._fail_notes = []
 
         for sitemap_url in sitemap_urls_to_try:
@@ -160,11 +188,9 @@ class SitemapDiscovery(DiscoveryStrategy):
                 for child_url in child_sitemaps:
                     child_content = await self._fetch_sitemap(child_url)
                     if child_content and not self._is_sitemap_index(child_content):
-                        urls = self._parse_sitemap_urls(child_content)
-                        all_page_urls.extend(urls)
+                        self._collect(child_content, all_page_urls, lastmods)
             else:
-                urls = self._parse_sitemap_urls(content)
-                all_page_urls.extend(urls)
+                self._collect(content, all_page_urls, lastmods)
 
             break
 
@@ -189,7 +215,12 @@ class SitemapDiscovery(DiscoveryStrategy):
         )
 
         discovered = [
-            DiscoveredURL(url=url, store_name=store.name, discovery_method="sitemap")
+            DiscoveredURL(
+                url=url,
+                store_name=store.name,
+                discovery_method="sitemap",
+                lastmod=lastmods.get(url),
+            )
             for url in category_urls
         ]
 

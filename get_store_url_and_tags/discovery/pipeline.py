@@ -29,6 +29,7 @@ def deduplicate_urls(urls: list[DiscoveredURL]) -> list[DiscoveredURL]:
                 (url.nav_text and not existing.nav_text)
                 or (url.page_title and not existing.page_title)
                 or (url.breadcrumb_text and not existing.breadcrumb_text)
+                or (url.lastmod and not existing.lastmod)
             ):
                 merged = DiscoveredURL(
                     url=url.url,
@@ -38,6 +39,7 @@ def deduplicate_urls(urls: list[DiscoveredURL]) -> list[DiscoveredURL]:
                     breadcrumb_text=url.breadcrumb_text or existing.breadcrumb_text,
                     discovery_method=url.discovery_method,
                     depth=min(url.depth, existing.depth),
+                    lastmod=url.lastmod or existing.lastmod,
                 )
                 seen[key] = merged
 
@@ -63,7 +65,9 @@ def tag_urls(
         normalized_tags = tag_normalizer.normalize(raw_tags)
 
         if normalized_tags:
-            entries.append(StoreLink(name=url.store_name, url=url.url, tags=normalized_tags))
+            entries.append(StoreLink(
+                    name=url.store_name, url=url.url, tags=normalized_tags, lastmod=url.lastmod
+                ))
         else:
             logger.warning("No tags extracted for %s, skipping", url.url)
 

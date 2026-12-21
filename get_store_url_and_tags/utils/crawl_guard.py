@@ -5,6 +5,7 @@ it only slows down, skips and stops.
 """
 
 import asyncio
+import hashlib
 import json
 import random
 import time
@@ -132,12 +133,20 @@ class CrawlGuard:
         self.counts: dict[str, CrawlCounts] = {}
         self._last: dict[str, float] = {}  # domain key -> monotonic time of the last request
         self._locks: dict[str, asyncio.Lock] = {}
+        self._memory_bodies: dict[str, str] = {}  # used when there is no state file
         self._state = self._load_state()
 
     # --- state (pages fetched today, product pages fetched recently) ---
     def _load_state(self) -> dict:
         today = datetime.now(UTC).date().isoformat()
-        state = {"day": today, "pages_today": {}, "fetched_at": {}, "blocks": {}}
+        state = {
+            "day": today,
+            "pages_today": {},
+            "fetched_at": {},
+            "category_fetched_at": {},
+            "http": {},
+            "blocks": {},
+        }
         if self.state_path is not None and Path(self.state_path).exists():
             try:
                 saved = json.loads(Path(self.state_path).read_text(encoding="utf-8"))
@@ -145,6 +154,10 @@ class CrawlGuard:
                 logger.warning("Ignoring unreadable crawl state %s: %s", self.state_path, e)
                 return state
             state["fetched_at"] = saved.get("fetched_at", {})
+            for key in ("category_fetched_at", "http"):
+                value = saved.get(key, {})  # a file from before these were kept has no key
+                if isinstance(value, dict):
+                    state[key] = value
             blocks = saved.get("blocks", {})  # a file from before blocks were kept has no key
             if isinstance(blocks, dict):
                 state["blocks"] = {k: v for k, v in blocks.items() if isinstance(v, dict)}
@@ -159,6 +172,14 @@ class CrawlGuard:
         cutoff = time.time() - self.recent_days * 86400
         self._state["fetched_at"] = {
             u: t for u, t in self._state["fetched_at"].items() if t >= cutoff
+        }
+        self._state["category_fetched_at"] = {
+            u: t for u, t in self._state["category_fetched_at"].items() if t >= cutoff
+        }
+        self._state["http"] = {
+            u: v
+            for u, v in self._state["http"].items()
+            if isinstance(v, dict) and v.get("at", 0) >= cutoff
         }
         try:
             Path(self.state_path).parent.mkdir(parents=True, exist_ok=True)
@@ -363,6 +384,90 @@ class CrawlGuard:
 
     def mark_fetched(self, url: str) -> None:
         self._state["fetched_at"][self._key(url)] = time.time()
+
+    # --- category pages: skipped while the sitemap says they did not change ---
+    @staticmethod
+    def parse_lastmod(value: str | None) -> float | None:
+        """Sitemap lastmod (W3C date or datetime) as a UTC timestamp; None when unreadable."""
+        if not value:
+            return None
+        text = value.strip()
+        try:
+            moment = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        if moment.tzinfo is None:
+            moment = moment.replace(tzinfo=UTC)
+        return moment.timestamp()
+
+    def should_skip_unchanged(self, store: str, url: str, lastmod: str | None) -> bool:
+        """True (and counted as skipped) when the sitemap lastmod is not newer than the last
+        good fetch of the page, and that fetch is within recent_days. The window keeps every
+        page re-fetched often enough that the stale-item delete does not remove its products."""
+        modified = self.parse_lastmod(lastmod)
+        fetched = self._state["category_fetched_at"].get(self._key(url))
+        if modified is None or fetched is None:
+            return False
+        if time.time() - fetched >= self.recent_days * 86400 or modified > fetched:
+            return False
+        self._counts(store).skipped += 1
+        return True
+
+    def mark_category_fetched(self, url: str) -> None:
+        """Call after a category page gave products (a good fetch)."""
+        self._state["category_fetched_at"][self._key(url)] = time.time()
+
+    # --- plain HTTP (sitemaps, robots.txt): ETag / Last-Modified, saved text for a 304 ---
+    def _body_path(self, url: str) -> Path | None:
+        if self.state_path is None:
+            return None
+        name = hashlib.sha256(url.encode()).hexdigest()[:24] + ".txt"
+        return Path(self.state_path).with_suffix("").with_name(
+            Path(self.state_path).stem + "_http"
+        ) / name
+
+    def conditional_headers(self, url: str) -> dict[str, str]:
+        """If-None-Match / If-Modified-Since from the last answer, only when its text is kept."""
+        saved = self._state["http"].get(url)
+        if not isinstance(saved, dict) or self.cached_body(url) is None:
+            return {}
+        headers = {}
+        if saved.get("etag"):
+            headers["If-None-Match"] = saved["etag"]
+        if saved.get("last_modified"):
+            headers["If-Modified-Since"] = saved["last_modified"]
+        return headers
+
+    def remember_http(self, url: str, headers, body: str) -> None:
+        """Keep the validators of a 200 answer (in the state file) and its text (next to it)."""
+        etag = headers.get("ETag")
+        last_modified = headers.get("Last-Modified")
+        if not etag and not last_modified:
+            self._state["http"].pop(url, None)
+            return
+        self._state["http"][url] = {"etag": etag, "last_modified": last_modified, "at": time.time()}
+        path = self._body_path(url)
+        if path is None:
+            self._memory_bodies[url] = body
+            return
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(body, encoding="utf-8")
+        except OSError as e:
+            logger.warning("Could not keep the text of %s: %s", url, e)
+            self._state["http"].pop(url, None)
+
+    def cached_body(self, url: str) -> str | None:
+        """The text saved with the validators, or None."""
+        if url not in self._state["http"]:
+            return None
+        path = self._body_path(url)
+        if path is None:
+            return self._memory_bodies.get(url)
+        try:
+            return path.read_text(encoding="utf-8")
+        except OSError:
+            return None
 
 
 def domain_of(url: str) -> str:

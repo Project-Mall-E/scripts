@@ -14,6 +14,7 @@ class DiscoveredURL:
     breadcrumb_text: str | None = None
     discovery_method: str = "unknown"
     depth: int = 0
+    lastmod: str | None = None  # sitemap <lastmod> as written there (date or datetime)
 
     def __hash__(self):
         return hash(self.url)
