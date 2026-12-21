@@ -70,3 +70,7 @@ SQL checks: `bash supabase/tests/run.sh` (needs Docker; also run by pytest when 
 ## One-time price text cleanup
 
 `migrations/20261221190000_clean_price_text.sql` removes "Was" and "now" from `products.price_text`. It keeps the old and new text in `products_price_text_backup` (no API access; drop it once the cleanup is settled). Rollback: `rollbacks/20261221190000_clean_price_text.down.sql`. Check: `bash supabase/tests/clean_price_text.sh` (needs Docker).
+
+## One-time merge of duplicate Abercrombie rows
+
+`migrations/20261221200000_merge_duplicate_abercrombie_rows.sql` keeps one row for each pair of link path and `seq`, moves the copies' tags, category pages, photos and LLM tags to it, and deletes the copies. It deletes rows, so run the dry-run query in its header first and compare the counts. It copies every changed or deleted row to the `*_merge_backup*` tables (no API access; drop them once the merge is settled). Rollback: `rollbacks/20261221200000_merge_duplicate_abercrombie_rows.down.sql`. Check: `bash supabase/tests/merge_duplicate_abercrombie_rows.sh` (needs Docker).
