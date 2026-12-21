@@ -6,11 +6,12 @@ from playwright.async_api import Page
 from ..filters.robots_checker import RobotsChecker
 from ..filters.url_classifier import URLClassifier
 from ..utils.browser import BrowserPool
-from ..utils.crawl_guard import empty_result_reason
+from ..utils.crawl_guard import CrawlGuard, StoreStopped, empty_result_reason
 from ..utils.logger import get_logger
 from ..utils.rate_limiter import RateLimiter
 from ..utils.urls import abs_url, normalize_url
 from .base import DiscoveredURL, DiscoveryStrategy, StoreDefinition
+from .guarded_load import guarded_goto
 
 logger = get_logger(__name__)
 
@@ -27,7 +28,7 @@ class LinkCrawlerDiscovery(DiscoveryStrategy):
     def __init__(
         self,
         max_depth: int = 2,
-        max_pages: int = 50,
+        max_pages: int | None = None,
         headless: bool = True,
         timeout: float = 30000,
         post_goto_seconds: float = 0.5,
@@ -35,9 +36,11 @@ class LinkCrawlerDiscovery(DiscoveryStrategy):
         robots_checker: RobotsChecker | None = None,
         classifier: URLClassifier | None = None,
         pool: BrowserPool | None = None,
+        guard: CrawlGuard | None = None,
     ):
+        self.guard = guard
         self.max_depth = max_depth
-        self.max_pages = max_pages
+        self.max_pages = max_pages  # None = the store's link_crawler_max_pages
         self.headless = headless
         self.timeout = timeout
         self.post_goto_seconds = post_goto_seconds
@@ -137,11 +140,12 @@ class LinkCrawlerDiscovery(DiscoveryStrategy):
             max_path_depth=store.max_path_depth,
         )
 
+        max_pages = self.max_pages if self.max_pages is not None else store.link_crawler_max_pages
         pages_crawled = 0
         first_page_reason: str | None = None
 
         async with self.pool.page() as page:
-            while queue and pages_crawled < self.max_pages:
+            while queue and pages_crawled < max_pages:
                 url, depth, nav_text = queue.popleft()
 
                 if not await self.robots_checker.is_allowed(url):
@@ -154,14 +158,22 @@ class LinkCrawlerDiscovery(DiscoveryStrategy):
                         "[%s] robots.txt Crawl-delay is %.1fs: used as the minimum delay",
                         store.name, robots_delay,
                     )
-                await self.rate_limiter.acquire(store.domain, min_delay=robots_delay)
+                if self.guard is not None:
+                    self.guard.set_robots_delay(store.name, robots_delay)
+                else:
+                    await self.rate_limiter.acquire(store.domain, min_delay=robots_delay)
 
                 try:
                     logger.debug("[%s] Crawling (depth=%s): %s", store.name, depth, url)
 
-                    response = await page.goto(
-                        url, wait_until="domcontentloaded", timeout=self.timeout
-                    )
+                    if self.guard is not None:
+                        response = await guarded_goto(
+                            page, self.guard, store.name, url, self.timeout
+                        )
+                    else:
+                        response = await page.goto(
+                            url, wait_until="domcontentloaded", timeout=self.timeout
+                        )
 
                     await asyncio.sleep(self.post_goto_seconds)
 
@@ -200,6 +212,9 @@ class LinkCrawlerDiscovery(DiscoveryStrategy):
                                 visited.add(normalized)
                                 queue.append((link["url"], depth + 1, link["text"]))
 
+                except StoreStopped as e:
+                    logger.warning("[%s] Link crawler stopped: %s", store.name, e.reason)
+                    break
                 except Exception as e:
                     logger.warning("[%s] Failed to crawl %s: %s", store.name, url, e)
                     continue

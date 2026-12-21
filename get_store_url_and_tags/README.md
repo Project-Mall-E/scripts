@@ -213,7 +213,9 @@ mall-e-scrape --stores Abercrombie --store-in-database --delete-stale-items 14
 | `rate_limit_seconds` | 1.2 | Per-domain delay between requests (polite crawler) |
 | `rate_limit_jitter` | 0.0 | Optional ± seconds added to rate limit (e.g. 0.2); helps avoid bot detection |
 | `crawl_delay_min_seconds` / `crawl_delay_max_seconds` | 2 / 5 | Product scraping: random wait between two page loads on one store; one page at a time per store |
-| `daily_page_budget` | 500 | Page loads per store per day (a store can set its own `daily_page_budget`); the store stops when used. Kept in `debug/crawl_state.json` |
+| `daily_page_budget` | 500 | Page loads per store per day (a store can set its own `daily_page_budget`); navigation and link crawler page loads count too (own "Disc. pages" column in the summary); the store stops when used. Kept in `debug/crawl_state.json` |
+
+The link crawler loads at most `link_crawler_max_pages` pages per store (default 15; set it in a store entry). Navigation and link crawler loads use the same crawl guard as scraping: same pacing, same block backoff and stop.
 | `recent_page_days` | 7 | A product page fetched within this many days is not fetched again (`CrawlGuard.should_skip`) |
 | `image_delay_min_seconds` / `image_delay_max_seconds` | 0.5 / 1.5 | Separate limit for image servers (`CrawlGuard.before_image`) |
 | `block_backoff_seconds` | [30, 120] | On HTTP 403/429 or a bot-check title: wait these times and retry, then stop that store for the run |

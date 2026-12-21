@@ -12,6 +12,7 @@ from .models import DiscoveredURL, StoreDefinition, StoreLink
 from .tagging.normalizer import TagNormalizer
 from .tagging.rules import TagExtractor
 from .utils.browser import BrowserPool
+from .utils.crawl_guard import CrawlGuard
 from .utils.logger import get_logger
 from .utils.rate_limiter import RateLimiter
 
@@ -29,7 +30,9 @@ class DiscoveryOrchestrator:
         config: Config | None = None,
         headless: bool = True,
         pool: BrowserPool | None = None,
+        guard: CrawlGuard | None = None,
     ):
+        self.guard = guard  # paces and counts navigation and link crawler page loads
         self.config = config or load_config()
         self.headless = headless
         self._owns_pool = pool is None
@@ -61,6 +64,7 @@ class DiscoveryOrchestrator:
             wait_for_nav=self.config.settings.navigation_wait_seconds,
             hover_delay_seconds=self.config.settings.navigation_hover_delay_seconds,
             post_hover_seconds=self.config.settings.navigation_post_hover_seconds,
+            guard=guard,
         )
         self._link_discovery = LinkCrawlerDiscovery(
             max_depth=self.config.settings.max_crawl_depth,
@@ -70,6 +74,7 @@ class DiscoveryOrchestrator:
             post_goto_seconds=self.config.settings.link_crawler_post_goto_seconds,
             rate_limiter=self.rate_limiter,
             robots_checker=self.robots_checker,
+            guard=guard,
         )
 
     async def _discover_store(self, store: StoreDefinition) -> list[DiscoveredURL]:
@@ -86,6 +91,9 @@ class DiscoveryOrchestrator:
             self.strategies_used[store.name] = "disabled"
             logger.info("[%s] Skipped: store is disabled (%s)", store.name, store.disabled_reason)
             return []
+
+        if self.guard is not None:
+            self.guard.apply_rest(store.name)  # a resting store loads no browser page
 
         logger.info("[%s] Starting discovery (strategy=%s)", store.name, store.discovery_strategy)
 

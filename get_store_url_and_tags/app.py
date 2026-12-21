@@ -125,7 +125,10 @@ async def _run_pipeline(
         options.debug_dir = Path(__file__).resolve().parent / "debug"  # noqa: ASYNC240 (path math only, no I/O)
 
     logger.info("Discovery phase starting ...")
-    orchestrator = DiscoveryOrchestrator(config=config, headless=options.headless, pool=pool)
+    guard = _build_guard(config, options, options.debug_dir)
+    orchestrator = DiscoveryOrchestrator(
+        config=config, headless=options.headless, pool=pool, guard=guard
+    )
     try:
         entries = await orchestrator.run(
             stores=options.stores_filter, sequential=options.sequential
@@ -172,28 +175,7 @@ async def _run_pipeline(
             pool=pool,
             structured_stores=[st.name for st in config.stores if st.parser == PARSER_STRUCTURED],
             max_pages={st.name: st.max_pages for st in config.stores},
-            budgets={
-                st.name: st.daily_page_budget for st in config.stores if st.daily_page_budget
-            },
-            delays={
-                st.name: (
-                    st.crawl_delay_min_seconds
-                    if st.crawl_delay_min_seconds is not None
-                    else config.settings.crawl_delay_min_seconds,
-                    st.crawl_delay_max_seconds
-                    if st.crawl_delay_max_seconds is not None
-                    else config.settings.crawl_delay_max_seconds,
-                )
-                for st in config.stores
-                if st.crawl_delay_min_seconds is not None or st.crawl_delay_max_seconds is not None
-            },
-            backoffs={
-                st.name: st.block_backoff_seconds
-                for st in config.stores
-                if st.block_backoff_seconds
-            },
-            crawl_state_path=options.debug_dir / "crawl_state.json",
-            ignore_block_rest=options.ignore_block_rest,
+            guard=guard,
             enrich_pdp=options.enrich_pdp,
             galleries=_galleries(config.stores) if options.gallery else None,
             pdp_select=_pdp_selector(options, config.settings) if options.enrich_pdp else None,
@@ -242,6 +224,7 @@ async def _run_pipeline(
             for st in in_scope
             if st.name not in found_before_filter or any(e.name == st.name for e in entries)
         ]
+    guard.save_state()  # also when scraping did not run: discovery pages count in the budget
     strategies = getattr(orchestrator, "strategies_used", {})
     summaries = build_summaries(
         store_names=[st.name for st in in_scope],
@@ -256,8 +239,35 @@ async def _run_pipeline(
         ],
         disabled_stores=[st.name for st in in_scope if st.disabled_reason],
         scraped=not options.disable_fetch_clothing_items,
+        discovery_pages={n: c.discovery_fetched for n, c in guard.counts.items()},
+        stopped_reasons={n: c.stopped_reason for n, c in guard.counts.items() if c.stopped_reason},
     )
     return PipelineResult(entries=entries, products=products, summaries=summaries)
+
+
+def _build_guard(config: Config, options: PipelineOptions, debug_dir: Path):
+    """The one crawl guard of the run: discovery and scraping share its pacing, budget and blocks."""
+    from .scraping.orchestrator import ScrapingOrchestrator
+
+    return ScrapingOrchestrator._build_guard(
+        config.settings,
+        {st.name: st.daily_page_budget for st in config.stores if st.daily_page_budget},
+        debug_dir / "crawl_state.json",
+        {
+            st.name: (
+                st.crawl_delay_min_seconds
+                if st.crawl_delay_min_seconds is not None
+                else config.settings.crawl_delay_min_seconds,
+                st.crawl_delay_max_seconds
+                if st.crawl_delay_max_seconds is not None
+                else config.settings.crawl_delay_max_seconds,
+            )
+            for st in config.stores
+            if st.crawl_delay_min_seconds is not None or st.crawl_delay_max_seconds is not None
+        },
+        {st.name: st.block_backoff_seconds for st in config.stores if st.block_backoff_seconds},
+        options.ignore_block_rest,
+    )
 
 
 def pdp_due(fetched_at: str | None, refresh_days: float, now: datetime | None = None) -> bool:

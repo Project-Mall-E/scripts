@@ -38,6 +38,7 @@ class StoreDefinition:
         None  # "structured" = read JSON-LD only; None = registered parser, else JSON-LD fallback
     )
     max_pages: int = DEFAULT_MAX_PAGES  # pages / load-more steps read per category
+    link_crawler_max_pages: int = 15  # pages the link crawler loads for this store per run
     daily_page_budget: int | None = None  # page loads per day for this store; None = global default
     crawl_delay_min_seconds: float | None = None  # None = settings value
     crawl_delay_max_seconds: float | None = None  # None = settings value

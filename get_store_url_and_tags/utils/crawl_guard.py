@@ -77,7 +77,8 @@ class BlockedPage(Exception):
 class CrawlCounts:
     """What the guard saw for one store; printed in the run summary."""
 
-    fetched: int = 0
+    fetched: int = 0  # scraping page loads
+    discovery_fetched: int = 0  # navigation and link crawler page loads (also in the daily budget)
     skipped: int = 0
     blocks: int = 0
     stopped_reason: str | None = None
@@ -212,7 +213,8 @@ class CrawlGuard:
         reason = self.rest_reason(store)
         if reason:
             counts = self._counts(store)
-            counts.stopped_reason = reason
+            if counts.stopped_reason is None:
+                counts.stopped_reason = reason
             logger.warning("[%s] Skipped for the whole run: %s", store, reason)
         return reason
 
@@ -274,8 +276,11 @@ class CrawlGuard:
             counts.stopped_reason = reason
             logger.error("[%s] Stopped for the rest of the run: %s", store, reason)
 
-    async def before_page(self, store: str, domain: str) -> None:
-        """Call before every page load of `store`. Raises StoreStopped when it may not go on."""
+    async def before_page(self, store: str, domain: str, discovery: bool = False) -> None:
+        """Call before every page load of `store`. Raises StoreStopped when it may not go on.
+
+        A discovery load (`discovery=True`) uses the same pacing and daily budget as scraping but
+        is counted apart, so the summary can show it in its own column."""
         counts = self._counts(store)
         if counts.stopped_reason:
             raise StoreStopped(store, counts.stopped_reason)
@@ -287,7 +292,10 @@ class CrawlGuard:
         low, high = self.delay_for(store)
         await self._pace(domain or store, low, high)
         self._state["pages_today"][store] = used + 1
-        counts.fetched += 1
+        if discovery:
+            counts.discovery_fetched += 1
+        else:
+            counts.fetched += 1
 
     async def before_image(self, host: str) -> None:
         """Separate, lighter pacing for image servers (for example Scene7)."""

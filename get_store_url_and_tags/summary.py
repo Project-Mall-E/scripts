@@ -53,6 +53,7 @@ class StoreSummary:
     status: str
     pages_fetched: int | None = None
     pages_skipped: int | None = None
+    discovery_pages: int | None = None
     blocks: int | None = None
     suspected_blocks: int | None = None
     stopped_reason: str | None = None
@@ -67,6 +68,8 @@ def build_summaries(
     parser_stores: Iterable[str],
     disabled_stores: Iterable[str] = (),
     scraped: bool = True,
+    discovery_pages: dict[str, int] | None = None,
+    stopped_reasons: dict[str, str] | None = None,
 ) -> list[StoreSummary]:
     """
     One summary per store. scrape_stats is None when scraping did not run
@@ -107,9 +110,10 @@ def build_summaries(
                 status=status,
                 pages_fetched=(s.pages_fetched if s else 0) if ran else None,
                 pages_skipped=(s.pages_skipped if s else 0) if ran else None,
+                discovery_pages=(discovery_pages or {}).get(name, 0) if name not in disabled else None,
                 blocks=(s.blocks if s else 0) if ran else None,
                 suspected_blocks=(s.suspected_blocks if s else 0) if ran else None,
-                stopped_reason=s.stopped_reason if s else None,
+                stopped_reason=(s.stopped_reason if s else None) or (stopped_reasons or {}).get(name),
                 slowed_delay=s.slowed_delay if s else None,
             )
         )
@@ -129,7 +133,7 @@ def _cell(value: int | None) -> str:
 
 def format_summary(summaries: list[StoreSummary]) -> str:
     """Plain-text table, one line per store."""
-    header = ["Store", "Discovery", "URLs found", "URLs scraped", "Products", "Dropped", "Pages", "Skipped", "Blocks", "Suspect", "Status"]
+    header = ["Store", "Discovery", "URLs found", "URLs scraped", "Products", "Dropped", "Disc. pages", "Pages", "Skipped", "Blocks", "Suspect", "Status"]
     rows = [
         [
             s.store,
@@ -138,6 +142,7 @@ def format_summary(summaries: list[StoreSummary]) -> str:
             _cell(s.urls_scraped),
             _cell(s.products),
             _cell(s.cards_dropped),
+            _cell(s.discovery_pages),
             _cell(s.pages_fetched),
             _cell(s.pages_skipped),
             _cell(s.blocks),

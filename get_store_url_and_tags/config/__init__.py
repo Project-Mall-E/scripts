@@ -97,6 +97,7 @@ def load_config(config_path: str | None = None) -> Config:
             extra_domains=s.get("extra_domains", []),
             parser=s.get("parser"),
             max_pages=s.get("max_pages", DEFAULT_MAX_PAGES),
+            link_crawler_max_pages=s.get("link_crawler_max_pages", 15),
             daily_page_budget=s.get("daily_page_budget"),
             crawl_delay_min_seconds=s.get("crawl_delay_min_seconds"),
             crawl_delay_max_seconds=s.get("crawl_delay_max_seconds"),
@@ -185,6 +186,11 @@ def save_config(config: Config, config_path: str) -> None:
                 "extra_exclude_patterns": s.extra_exclude_patterns,
                 "max_path_depth": s.max_path_depth,
                 "max_pages": s.max_pages,
+                **(
+                    {"link_crawler_max_pages": s.link_crawler_max_pages}
+                    if s.link_crawler_max_pages != 15
+                    else {}
+                ),
                 **({"daily_page_budget": s.daily_page_budget} if s.daily_page_budget else {}),
                 **({"gallery": s.gallery} if s.gallery else {}),
                 **{

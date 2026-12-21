@@ -4,10 +4,11 @@ from playwright.async_api import Page
 
 from ..filters.url_classifier import URLClassifier
 from ..utils.browser import BrowserPool
-from ..utils.crawl_guard import empty_result_reason
+from ..utils.crawl_guard import CrawlGuard, StoreStopped, empty_result_reason
 from ..utils.logger import get_logger
 from ..utils.urls import abs_url, normalize_url
 from .base import DiscoveredURL, DiscoveryStrategy, StoreDefinition
+from .guarded_load import guarded_goto
 
 logger = get_logger(__name__)
 
@@ -47,7 +48,9 @@ class NavigationDiscovery(DiscoveryStrategy):
         post_hover_seconds: float = 0.5,
         classifier: URLClassifier | None = None,
         pool: BrowserPool | None = None,
+        guard: CrawlGuard | None = None,
     ):
+        self.guard = guard
         self.headless = headless
         self.timeout = timeout
         self.wait_for_nav = wait_for_nav
@@ -144,9 +147,14 @@ class NavigationDiscovery(DiscoveryStrategy):
 
         async with self.pool.page() as page:
             try:
-                response = await page.goto(
-                    store.homepage, wait_until="domcontentloaded", timeout=self.timeout
-                )
+                if self.guard is not None:
+                    response = await guarded_goto(
+                        page, self.guard, store.name, store.homepage, self.timeout
+                    )
+                else:
+                    response = await page.goto(
+                        store.homepage, wait_until="domcontentloaded", timeout=self.timeout
+                    )
 
                 await asyncio.sleep(self.wait_for_nav)
 
@@ -193,6 +201,9 @@ class NavigationDiscovery(DiscoveryStrategy):
                     await self._log_empty_reason(page, response, store, len(links))
                 return discovered
 
+            except StoreStopped as e:
+                logger.warning("[%s] Navigation discovery stopped: %s", store.name, e.reason)
+                return []
             except Exception as e:
                 logger.error("[%s] Navigation discovery failed: %s", store.name, e)
                 return []
