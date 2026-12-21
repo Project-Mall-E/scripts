@@ -26,14 +26,19 @@ begin
         when p.original_price_amount > p.price_amount and c.symbol is not null then
           c.symbol || regexp_replace(p.original_price_amount::text, '\.00$', '')
           || ' ' || c.symbol || regexp_replace(p.price_amount::text, '\.00$', '')
-        -- No sale pair to build from (no amounts, or one amount for a price range): delete only the words.
+        -- No sale pair to build from (no amounts, or one amount for a price range): remove the words, keep the prices.
         else
           btrim(regexp_replace(
             regexp_replace(
               regexp_replace(
-                p.price_text,
-                '\mwas\M\s*:?\s*[$€£¥]?[0-9]+(?:[.,][0-9]+)*\s*,?\s*\mnow\M\s*:?\s*[$€£¥]?[0-9]+(?:[.,][0-9]+)*',
-                '', 'gi'),
+                regexp_replace(
+                  p.price_text,
+                  -- the sentence, only when the visible prices follow it
+                  '\mwas\M\s*:?\s*[$€£¥]?[0-9]+(?:[.,][0-9]+)*\s*,?\s*\mnow\M\s*:?\s*[$€£¥]?[0-9]+(?:[.,][0-9]+)*(?=\s*[$€£¥])',
+                  '', 'gi'),
+                -- a sentence with nothing after it holds the only prices: keep both amounts
+                '\mwas\M\s*:?\s*([$€£¥]?[0-9]+(?:[.,][0-9]+)*)\s*,?\s*\mnow\M\s*:?\s*([$€£¥]?[0-9]+(?:[.,][0-9]+)*)',
+                '\1 \2', 'gi'),
               '\m(?:was|now)\M\s*:?\s*(?=[$€£¥])', '', 'gi'),
             '([0-9])([$€£¥])', '\1 \2', 'g'))
       end as new_text
