@@ -13,6 +13,15 @@ FIXTURES = Path(__file__).parent / "fixtures"
 
 # store -> (fixture file, product count, one known product: name, price, link)
 EXPECTED = {
+    "Altar'dState": (
+        "as-new-arrivals.html",
+        26,
+        (
+            "Laney Boucle Mini Skort",
+            "$64.00",
+            "https://www.altardstate.com/as/clothing/bottoms/skirts-skorts/laney-boucle-mini-skort/A5907B-K477-1-1238.html",
+        ),
+    ),
     "AmericanEagle": (
         "tops-cat10025.html",
         30,

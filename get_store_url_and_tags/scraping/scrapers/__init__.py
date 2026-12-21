@@ -12,6 +12,7 @@ from ..base import SCRAPER_REGISTRY, BaseScraper
 from . import (  # noqa: F401
     abercrombie,
     alo_yoga,
+    altardstate,
     american_eagle,
     brandy_melville,
     carhartt,
