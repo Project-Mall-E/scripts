@@ -303,6 +303,11 @@ def parse_enrich_args(argv: list[str]) -> argparse.Namespace:
         default=1,
         help="Products tagged at the same time (default 1; set OLLAMA_NUM_PARALLEL to match)",
     )
+    parser.add_argument(
+        "--photo-cache-dir",
+        default=None,
+        help="Where downloaded photos are kept by URL (default: ~/.cache/mall-e-photos)",
+    )
     parser.add_argument("--verbose", "-v", action="store_true")
     parser.add_argument("--log-dir", default=None)
     return parser.parse_args(argv)
@@ -316,7 +321,9 @@ async def enrich_main(argv: list[str]) -> int:
         DEFAULT_URL,
         OllamaClient,
     )
+    from get_store_url_and_tags.enrichment.photos import PhotoFetcher
     from get_store_url_and_tags.enrichment.runner import enrich
+    from get_store_url_and_tags.utils.crawl_guard import CrawlGuard
 
     args = parse_enrich_args(argv)
     setup_logging(level=logging.DEBUG if args.verbose else logging.INFO, log_dir=args.log_dir)
@@ -330,6 +337,21 @@ async def enrich_main(argv: list[str]) -> int:
         )
         return 1
     stores = [s.strip() for s in args.stores.split(",")] if args.stores else None
+    settings = load_config(None).settings
+    guard = CrawlGuard(
+        image_delay_min=settings.image_delay_min_seconds,
+        image_delay_max=settings.image_delay_max_seconds,
+    )
+    loop = asyncio.get_running_loop()
+
+    def wait_for_image(host: str) -> None:
+        # Worker threads wait on the guard's pacing, which runs on this loop.
+        asyncio.run_coroutine_threadsafe(guard.before_image(host), loop).result()
+
+    cache_dir = (
+        Path(args.photo_cache_dir) if args.photo_cache_dir else Path.home() / ".cache" / "mall-e-photos"
+    )
+    photos = PhotoFetcher(cache_dir, settings.http_agent, wait_for_image)
     try:
         result = await asyncio.to_thread(
             enrich,
@@ -338,6 +360,7 @@ async def enrich_main(argv: list[str]) -> int:
             stores,
             args.limit,
             args.force,
+            photos,
             workers=args.workers,
         )
     except (ValueError, NotImplementedError) as e:
@@ -345,6 +368,10 @@ async def enrich_main(argv: list[str]) -> int:
         return 1
     print(f"enrich: tagged {result.tagged}, skipped {result.skipped}, failed {result.failed}")
     print(result.summary())
+    print(
+        f"enrich photos: {photos.downloads} downloaded, {photos.cache_hits} from cache, "
+        f"hosts stopped: {', '.join(sorted(photos.stopped_hosts())) or 'none'}"
+    )
     return 2 if result.failed else 0
 
 
