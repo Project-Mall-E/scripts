@@ -33,6 +33,7 @@ class ScrapeStats:
     pages_skipped: int = 0  # pages not fetched because they were fetched recently
     blocks: int = 0  # HTTP 403/429 or bot-check pages met
     stopped_reason: str | None = None  # why the store stopped early (block or budget)
+    slowed_delay: tuple[float, float] | None = None  # delay range after a block slowed the store
     pdp_fetched: int = 0  # product pages read by --enrich-pdp
     pdp_failed: int = 0  # product pages that failed; tried again on a later run
     gallery_checked: int = 0  # products whose gallery views were looked up (--gallery)
@@ -53,6 +54,7 @@ class StoreSummary:
     pages_skipped: int | None = None
     blocks: int | None = None
     stopped_reason: str | None = None
+    slowed_delay: tuple[float, float] | None = None
 
 
 def build_summaries(
@@ -105,6 +107,7 @@ def build_summaries(
                 pages_skipped=(s.pages_skipped if s else 0) if ran else None,
                 blocks=(s.blocks if s else 0) if ran else None,
                 stopped_reason=s.stopped_reason if s else None,
+                slowed_delay=s.slowed_delay if s else None,
             )
         )
     return rows
@@ -146,6 +149,9 @@ def format_summary(summaries: list[StoreSummary]) -> str:
     for s in summaries:
         if s.stopped_reason:
             lines.append(f"  {s.store} stopped early: {s.stopped_reason}")
+    for s in summaries:
+        if s.slowed_delay:
+            lines.append(f"  {s.store} slowed after a block: final delay {s.slowed_delay[0]:.0f}-{s.slowed_delay[1]:.0f}s")
     return "\n".join(lines)
 
 

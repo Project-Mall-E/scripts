@@ -81,6 +81,7 @@ class CrawlCounts:
     skipped: int = 0
     blocks: int = 0
     stopped_reason: str | None = None
+    slowed_delay: tuple[float, float] | None = None  # raised delay range after a block
 
 
 class CrawlGuard:
@@ -97,6 +98,8 @@ class CrawlGuard:
         image_delay_max: float = 1.5,
         backoff_seconds: tuple[float, ...] = (30.0, 120.0),
         max_blocks_per_run: int | None = 3,
+        block_delay_factor: float = 4.0,
+        max_block_delay_seconds: float = 300.0,
         state_path: Path | None = None,
         delays: dict[str, tuple[float, float]] | None = None,
         backoffs: dict[str, tuple[float, ...]] | None = None,
@@ -110,6 +113,8 @@ class CrawlGuard:
         self.image_delay_max = max(self.image_delay_min, image_delay_max)
         self.backoff_seconds = backoff_seconds
         self.max_blocks_per_run = max_blocks_per_run
+        self.block_delay_factor = max(1.0, block_delay_factor)
+        self.max_block_delay_seconds = max(0.0, max_block_delay_seconds)
         self.state_path = state_path
         # Per-store overrides, keyed by store name; a store not listed uses the values above.
         self.delays = {
@@ -171,6 +176,9 @@ class CrawlGuard:
         return self.budgets.get(store, self.default_budget)
 
     def delay_for(self, store: str) -> tuple[float, float]:
+        slowed = self._counts(store).slowed_delay
+        if slowed is not None:
+            return slowed
         return self.delays.get(store, (self.delay_min, self.delay_max))
 
     def backoff_for(self, store: str) -> tuple[float, ...]:
@@ -205,6 +213,22 @@ class CrawlGuard:
         await self._pace(f"image:{host}", self.image_delay_min, self.image_delay_max)
 
     # --- blocks ---
+    def _slow_down(self, store: str) -> None:
+        """Raise the store's delay range by block_delay_factor (capped); it stays for the run."""
+        counts = self._counts(store)
+        low, high = self.delay_for(store)
+        cap = self.max_block_delay_seconds
+        # Never lower a range that is already above the cap.
+        new_low = max(low, min(low * self.block_delay_factor, cap))
+        new_high = max(high, min(high * self.block_delay_factor, cap))
+        if (new_low, new_high) == (low, high):
+            return
+        counts.slowed_delay = (new_low, new_high)
+        logger.warning(
+            "[%s] Slowing down after a block: delay between pages is now %.0f-%.0fs for the rest of the run",
+            store, new_low, new_high,
+        )
+
     async def backoff(self, store: str, attempt: int, reason: str) -> bool:
         """Record a block and wait. Returns True if the caller may retry, False when the
         store is now stopped (retries used up, or max_blocks_per_run reached for the whole run)."""
@@ -214,6 +238,7 @@ class CrawlGuard:
         if limit is not None and counts.blocks >= limit:
             self.stop(store, f"blocked ({reason}); {counts.blocks} blocks in this run")
             return False
+        self._slow_down(store)
         waits = self.backoff_for(store)
         if attempt >= len(waits):
             self.stop(store, f"blocked ({reason}); gave up after {attempt} retries")

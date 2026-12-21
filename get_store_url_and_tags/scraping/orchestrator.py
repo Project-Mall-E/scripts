@@ -133,6 +133,8 @@ class ScrapingOrchestrator:
             image_delay_max=get("image_delay_max_seconds", 1.5),
             backoff_seconds=tuple(get("block_backoff_seconds", (30.0, 120.0))),
             max_blocks_per_run=get("max_blocks_per_run", 3),
+            block_delay_factor=get("block_delay_factor", 4.0),
+            max_block_delay_seconds=get("max_block_delay_seconds", 300.0),
             state_path=state_path,
             delays=delays,
             backoffs=backoffs,
@@ -210,6 +212,7 @@ class ScrapingOrchestrator:
                 stats.pages_skipped = counts.skipped
                 stats.blocks = counts.blocks
                 stats.stopped_reason = counts.stopped_reason
+                stats.slowed_delay = counts.slowed_delay
             dropped = getattr(scraper, "cards_dropped", 0)
             stats.cards_dropped = dropped if isinstance(dropped, int) else 0
         if is_fallback and not products:
@@ -272,6 +275,7 @@ class ScrapingOrchestrator:
                 stats.pages_skipped = counts.skipped
                 stats.blocks = counts.blocks
                 stats.stopped_reason = counts.stopped_reason
+                stats.slowed_delay = counts.slowed_delay
 
     async def _gallery_store(
         self, store_name: str, products: list[Product], stats: ScrapeStats

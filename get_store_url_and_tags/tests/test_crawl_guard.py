@@ -294,3 +294,60 @@ async def test_run_block_count_is_per_store():
         await guard.backoff("A", 0, "HTTP 403")
         assert await guard.backoff("B", 0, "HTTP 403") is True
     assert guard.is_stopped("A") is None and guard.is_stopped("B") is None
+
+
+async def test_block_raises_the_delay_range_and_it_stays_after_good_pages():
+    guard = _guard(delay_min=2.0, delay_max=5.0, backoff_seconds=(0.0,) * 5, max_blocks_per_run=None,
+                   block_delay_factor=4.0, max_block_delay_seconds=300.0)
+    waits: list[float] = []
+
+    async def fake_sleep(s):
+        waits.append(s)
+
+    with patch("asyncio.sleep", fake_sleep), patch("time.monotonic", lambda: 100.0):
+        await guard.before_page("S", "s.test")
+        await guard.backoff("S", 0, "HTTP 403")
+        waits.clear()
+        for _ in range(20):  # good pages: the raised range must not drop
+            await guard.before_page("S", "s.test")
+    assert guard.counts["S"].slowed_delay == (8.0, 20.0)
+    assert len(waits) == 20 and all(8.0 <= w <= 20.0 for w in waits)
+    assert guard.delay_for("Other") == (2.0, 5.0)
+
+
+async def test_raised_delay_never_goes_above_the_maximum():
+    guard = _guard(delay_min=2.0, delay_max=5.0, backoff_seconds=(0.0,) * 9, max_blocks_per_run=None,
+                   block_delay_factor=4.0, max_block_delay_seconds=30.0)
+    with patch("asyncio.sleep", AsyncMock()):
+        for _ in range(5):
+            await guard.backoff("S", 0, "HTTP 403")
+    assert guard.delay_for("S") == (30.0, 30.0)
+
+
+async def test_per_store_delay_is_the_start_of_the_raise_and_a_range_above_the_cap_is_kept():
+    guard = _guard(delays={"A": (10.0, 20.0), "B": (400.0, 500.0)}, backoff_seconds=(0.0,) * 3,
+                   max_blocks_per_run=None, block_delay_factor=2.0, max_block_delay_seconds=300.0)
+    with patch("asyncio.sleep", AsyncMock()):
+        await guard.backoff("A", 0, "HTTP 403")
+        await guard.backoff("B", 0, "HTTP 403")
+    assert guard.delay_for("A") == (20.0, 40.0)
+    assert guard.delay_for("B") == (400.0, 500.0)  # already above the cap: not lowered
+    assert guard.counts["B"].slowed_delay is None
+
+
+async def test_slowing_down_is_logged_once_per_raise(caplog):
+    guard = _guard(backoff_seconds=(0.0,) * 3, max_blocks_per_run=None, block_delay_factor=4.0,
+                   max_block_delay_seconds=8.0)
+    with patch("asyncio.sleep", AsyncMock()), caplog.at_level("WARNING"):
+        await guard.backoff("S", 0, "HTTP 403")
+        await guard.backoff("S", 0, "HTTP 403")  # already at the cap: no new line
+    assert len([r for r in caplog.records if "Slowing down" in r.message]) == 1
+
+
+def test_summary_lists_the_final_delay_of_a_slowed_store():
+    stats = {"S": ScrapeStats(urls_scraped=1, products=1, slowed_delay=(8.0, 20.0))}
+    rows = build_summaries(["S", "T"], {}, [StoreLink(name="S", url="https://s.test/c", tags=[])],
+                           stats, ["S", "T"])
+    text = format_summary(rows)
+    assert "S slowed after a block: final delay 8-20s" in text
+    assert "T slowed" not in text

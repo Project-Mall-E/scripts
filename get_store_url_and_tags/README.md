@@ -212,6 +212,7 @@ mall-e-scrape --stores Abercrombie --store-in-database --delete-stale-items 14
 | `image_delay_min_seconds` / `image_delay_max_seconds` | 0.5 / 1.5 | Separate limit for image servers (`CrawlGuard.before_image`) |
 | `block_backoff_seconds` | [30, 120] | On HTTP 403/429 or a bot-check title: wait these times and retry, then stop that store for the run |
 | `max_blocks_per_run` | 3 | Blocks on one store in one run, counted over all its URLs and stages (listing, product page, gallery). A good page load does not reset the count. At the limit the store stops for the run and the reason is logged once |
+| `block_delay_factor` / `max_block_delay_seconds` | 4 / 300 | After a block, the store's delay range is multiplied by the factor (up to the maximum) and stays raised for the rest of the run, even after good pages. Logged at WARNING; the run summary lists the final delay of each slowed store |
 | `max_retries` | 3 | Retries for the robots.txt fetch and the sitemap fetch |
 | `request_timeout_seconds` | 30.0 | Timeout for HTTP and browser |
 | `robots_agent` | `ClothingAggregatorBot` | Product token matched against robots.txt rules; also sent as the User-Agent on the robots.txt request |

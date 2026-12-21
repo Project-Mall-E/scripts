@@ -132,6 +132,8 @@
     "image_delay_min_seconds": 0.5,
     "image_delay_max_seconds": 1.5,
     "block_backoff_seconds": [30, 120],
-    "max_blocks_per_run": 3
+    "max_blocks_per_run": 3,
+    "block_delay_factor": 4,
+    "max_block_delay_seconds": 300
   }
 }
