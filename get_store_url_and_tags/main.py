@@ -332,6 +332,7 @@ async def enrich_main(argv: list[str]) -> int:
         print(f"enrich: {e}", file=sys.stderr)
         return 1
     print(f"enrich: tagged {result.tagged}, skipped {result.skipped}, failed {result.failed}")
+    print(result.summary())
     return 2 if result.failed else 0
 
 

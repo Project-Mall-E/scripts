@@ -101,6 +101,21 @@ product whose output fails validation is tried once more with thinking on. `sear
 search only, never filters. Each row stores `enrichment_model`, `enrichment_version`, `enriched_at`.
 Exit code 2 means some products failed.
 
+**Timing.** With `--verbose`, each product logs a DEBUG line with the photo download time, the model
+time (both calls when it retried) and whether the thinking retry ran. The run ends with a totals
+line (also printed on stdout): products, failed, retries, average photo time, average model time and
+products per minute. A failed product still counts in the products and time totals.
+
+Test run of 50 products (2026-12-20, `qwen3.5:9b`, local Ollama, 50 real rows, tags not saved):
+
+```
+enrich totals: products 50, failed 3, retries 21, avg photo 0.13s, avg model 16.44s, 3.6 products/min
+```
+
+A product that passed the first call took about 3.2 s of model time. The 21 retries (42%) took 40 s or
+more each, and the 3 failures took 65 to 95 s before giving up. Photo download is not the
+bottleneck. The "about 3 s a product" above holds only for products that need no retry.
+
 ### Verify stores with debug options
 
 ```bash

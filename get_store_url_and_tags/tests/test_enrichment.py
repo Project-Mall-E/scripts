@@ -4,7 +4,7 @@ import pytest
 
 from get_store_url_and_tags.enrichment.ollama_client import OllamaClient
 from get_store_url_and_tags.enrichment.prompt import content_hash, validate
-from get_store_url_and_tags.enrichment.runner import enrich, site_facts
+from get_store_url_and_tags.enrichment.runner import TagTiming, enrich, site_facts, tag_one
 from get_store_url_and_tags.enrichment.vocab import SiteFacts, colour_family, material_family
 from get_store_url_and_tags.main import parse_enrich_args
 from get_store_url_and_tags.storage.base import StorageProvider
@@ -162,6 +162,74 @@ def test_failure_after_retry_counts_failed_and_batch_goes_on():
     assert (result.failed, result.tagged) == (1, 1)
 
 
+class FakeClock:
+    def __init__(self):
+        self.now = 100.0
+
+    def __call__(self):
+        return self.now
+
+
+def timed_client(clock, replies, model_seconds):
+    def transport(url, payload, timeout):
+        clock.now += model_seconds
+        return replies.pop(0)
+
+    return OllamaClient(model="m", transport=transport)
+
+
+def test_totals_count_products_failures_retries_and_average_times():
+    clock = FakeClock()
+
+    def slow_photo(url):
+        clock.now += 2.0
+        return "IMG"
+
+    rows = [dict(ROW), dict(ROW, id=8), dict(ROW, id=9)]
+    replies = [
+        reply(category="tops", fit="slim"),  # product 7: one call
+        {"message": {"content": "bad"}},  # product 8: bad, then good on retry
+        reply(category="tops", fit="slim"),
+        {"message": {"content": "x"}},  # product 9: bad twice, fails
+        {"message": {"content": "y"}},
+    ]
+    result = enrich(
+        FakeStorage(rows), timed_client(clock, replies, 3.0), fetch_image=slow_photo, clock=clock
+    )
+    assert (result.tagged, result.failed, result.retries) == (2, 1, 2)
+    assert result.photo_seconds == 6.0 and result.model_seconds == 15.0
+    assert result.avg_photo_seconds == 2.0 and result.avg_model_seconds == 5.0
+    assert result.elapsed_seconds == 21.0
+    assert result.products_per_minute == pytest.approx(3 * 60 / 21)
+    assert "products 3, failed 1, retries 2" in result.summary()
+
+
+def test_tag_one_fills_timing_even_when_it_raises():
+    clock = FakeClock()
+
+    def photo(url):
+        clock.now += 1.5
+        return None
+
+    timing = TagTiming()
+    client = timed_client(clock, [{"message": {"content": "x"}}, {"message": {"content": "y"}}], 4.0)
+    with pytest.raises(ValueError):
+        tag_one(client, site_facts(ROW), photo, timing, clock)
+    assert (timing.photo_seconds, timing.model_seconds, timing.retried) == (1.5, 8.0, True)
+
+
+def test_debug_log_has_photo_model_and_retry_per_product(caplog):
+    clock = FakeClock()
+    with caplog.at_level("DEBUG"):
+        enrich(
+            FakeStorage([dict(ROW)]),
+            timed_client(clock, [reply(category="tops", fit="slim")], 3.0),
+            fetch_image=lambda u: None,
+            clock=clock,
+        )
+    assert "photo 0.00s, model 3.00s, retry no" in caplog.text
+
+
 def test_parse_enrich_args():
     args = parse_enrich_args(["--stores", "A,B", "--limit", "5", "--model", "gemma3:4b"])
     assert (args.stores, args.limit, args.model) == ("A,B", 5, "gemma3:4b")
@@ -196,7 +264,6 @@ def _ollama_up() -> bool:
 
 @pytest.mark.skipif(not _ollama_up(), reason="Ollama is not running")
 def test_real_ollama_call_returns_valid_tags_for_a_saved_product():
-    from get_store_url_and_tags.enrichment.runner import tag_one
     from get_store_url_and_tags.enrichment.vocab import SINGLE_FIELDS
 
     product = SiteFacts(
