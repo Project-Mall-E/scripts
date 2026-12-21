@@ -103,6 +103,10 @@ product whose output fails validation is tried once more with thinking on. `sear
 search only, never filters. Each row stores `enrichment_model`, `enrichment_version`, `enriched_at`.
 Exit code 2 means some products failed.
 
+`enrich` reads every product of the named stores, lowest id first, in pages. `--limit N` tries to
+tag at most N products: products skipped as already tagged do not count, and a product that fails
+does. With `--force` no product is skipped. Reading stops once N products are found.
+
 **Timing.** With `--verbose`, each product logs a DEBUG line with the photo download time, the model
 time (both calls when it retried) and whether the thinking retry ran. The run ends with a totals
 line (also printed on stdout): products, failed, retries, average photo time, average model time and

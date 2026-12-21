@@ -19,7 +19,7 @@ mall-e-scrape --store-in-database --summary-json <path>/summary.json --delete-st
 - Abercrombie reads only the categories in its `category_allow_list` in `config/stores.json`.
 - No products are saved until the run ends, so do not stop a run early: you lose the products it read. Page counts and blocks are written as they happen.
 - Stores stop on their own after 3 blocks, when the 500-page daily page budget is used, or when no parser fits. Do not add proxies or other ways around a block.
-- Run the tagger afterwards: `python -m get_store_url_and_tags enrich --stores <store list>`. `--limit N` counts rows by id before already-tagged ones are skipped, and `enrich` reads at most 1000 rows, so leave `--limit` off and name the stores that need tags.
+- Run the tagger afterwards: `python -m get_store_url_and_tags enrich --stores <store list>`. Add `--limit N` to try at most N products; already-tagged products are skipped and do not count.
 
 ## Search quality eval
 

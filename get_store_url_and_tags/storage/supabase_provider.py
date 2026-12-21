@@ -1,6 +1,7 @@
 """Supabase implementation of StorageProvider using RPC and products_with_tags view."""
 
 import os
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from typing import Any
 
@@ -11,6 +12,7 @@ from .common import item_to_dict
 logger = get_logger(__name__)
 
 PDP_LOOKUP_CHUNK = 100  # URLs per query: keeps the request URL short
+ENRICH_PAGE_SIZE = 1000  # rows asked for in each enrich read
 DEFAULT_UPSERT_BATCH_SIZE = 200  # products per call; override with SUPABASE_UPSERT_BATCH_SIZE
 
 
@@ -106,28 +108,38 @@ class SupabaseStorageProvider(StorageProvider):
                 found[row["item_link"]] = row.get("pdp_fetched_at")
         return found
 
-    def list_for_enrichment(self, stores: list[str] | None, limit: int | None) -> list[dict]:
+    def list_for_enrichment(self, stores: list[str] | None) -> Iterator[dict]:
         self._ensure_client()
-        q = (
-            self._client.from_("products_with_tags")
-            .select("id,store,item_name,description,color_name,material,item_image_links,tags")
-            .order("id")
-        )
-        if stores:
-            q = q.in_("store", stores)
-        if limit:
-            q = q.limit(limit)
-        rows = [dict(r) for r in (q.execute().data or [])]
-        hashes: dict[int, str] = {}
-        for start in range(0, len(rows), PDP_LOOKUP_CHUNK):
-            ids = [r["id"] for r in rows[start : start + PDP_LOOKUP_CHUNK]]
-            resp = (
-                self._client.from_("product_enrichment")
-                .select("product_id,content_hash")
-                .in_("product_id", ids)
-                .execute()
+        last_id: int | None = None
+        while True:
+            # A new builder for each page: filters pile up on a reused one.
+            q = (
+                self._client.from_("products_with_tags")
+                .select("id,store,item_name,description,color_name,material,item_image_links,tags")
+                .order("id")
+                .limit(ENRICH_PAGE_SIZE)
             )
-            hashes.update({r["product_id"]: r["content_hash"] for r in resp.data or []})
+            if stores:
+                q = q.in_("store", stores)
+            # Keyset paging, not an offset: rows can appear or vanish during a run.
+            if last_id is not None:
+                q = q.gt("id", last_id)
+            rows = [dict(r) for r in (q.execute().data or [])]
+            # The server has its own row limit, so only an empty page means the end.
+            if not rows:
+                return
+            last_id = rows[-1]["id"]
+            for start in range(0, len(rows), PDP_LOOKUP_CHUNK):
+                yield from self._with_enrichment_hash(rows[start : start + PDP_LOOKUP_CHUNK])
+
+    def _with_enrichment_hash(self, rows: list[dict]) -> list[dict]:
+        resp = (
+            self._client.from_("product_enrichment")
+            .select("product_id,content_hash")
+            .in_("product_id", [r["id"] for r in rows])
+            .execute()
+        )
+        hashes = {r["product_id"]: r["content_hash"] for r in resp.data or []}
         for r in rows:
             r["content_hash"] = hashes.get(r["id"])
             r["tags"] = [t["name"] for t in r.get("tags") or []]

@@ -141,17 +141,21 @@ def enrich(
     workers: int = 1,
 ) -> EnrichResult:
     """Tag products with `workers` threads. Only the calling thread saves and counts, so each
-    product is saved once and the storage client is never used from two threads."""
+    product is saved once and the storage client is never used from two threads.
+    `limit` counts the products to tag; skipped products do not count."""
     result = EnrichResult()
     run_start = clock()
     todo = []
-    for row in storage.list_for_enrichment(stores, limit):
+    for row in storage.list_for_enrichment(stores):
         facts = site_facts(row)
         digest = content_hash(facts)
         if row.get("content_hash") == digest and not force:
             result.skipped += 1
             continue
         todo.append((row, facts, digest))
+        # Stop here, before the next row is asked for, so no further page is read.
+        if limit is not None and len(todo) >= limit:
+            break
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         futures = {
             pool.submit(_tag_row, client, row, facts, fetch_image, clock): (row, digest)

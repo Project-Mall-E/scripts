@@ -8,6 +8,7 @@ from get_store_url_and_tags.enrichment.runner import TagTiming, enrich, site_fac
 from get_store_url_and_tags.enrichment.vocab import SiteFacts, colour_family, material_family
 from get_store_url_and_tags.main import parse_enrich_args
 from get_store_url_and_tags.storage.base import StorageProvider
+from get_store_url_and_tags.storage.supabase_provider import SupabaseStorageProvider
 
 
 def facts(**kw):
@@ -83,8 +84,8 @@ class FakeStorage(StorageProvider):
 
     def upsert(self, item): ...
     def get_by_url(self, url): ...
-    def list_for_enrichment(self, stores, limit):
-        return self.rows
+    def list_for_enrichment(self, stores):
+        return iter(self.rows)
 
     def save_enrichment(self, row):
         self.saved.append(row)
@@ -333,3 +334,133 @@ def test_real_ollama_call_returns_valid_tags_for_a_saved_product():
     for name, allowed in SINGLE_FIELDS.items():
         assert tags[name] is None or tags[name] in allowed
     assert tags["pattern"] == "plaid"
+
+
+class CappedQuery:
+    """One PostgREST query that returns at most `cap` rows, whatever limit is asked for."""
+
+    def __init__(self, client, table):
+        self.client, self.table = client, table
+        self.after, self.ids, self.stores, self.asked = None, None, None, None
+
+    def select(self, columns):
+        return self
+
+    def order(self, column):
+        return self
+
+    def gt(self, column, value):
+        self.after = value
+        return self
+
+    def limit(self, n):
+        self.asked = n
+        return self
+
+    def in_(self, column, values):
+        if column == "store":
+            self.stores = values
+        else:
+            self.ids = values
+        return self
+
+    def execute(self):
+        self.client.queries.append(self)
+        if self.table == "product_enrichment":
+            found = [
+                {"product_id": i, "content_hash": self.client.hashes[i]}
+                for i in self.ids
+                if i in self.client.hashes
+            ]
+        else:
+            found = sorted(
+                (
+                    dict(r)
+                    for r in self.client.rows
+                    if (self.after is None or r["id"] > self.after)
+                    and (self.stores is None or r["store"] in self.stores)
+                ),
+                key=lambda r: r["id"],
+            )[: self.asked]
+        return type("Response", (), {"data": found[: self.client.cap]})()
+
+
+class CappedClient:
+    def __init__(self, count, tagged=0, cap=1000):
+        self.rows = [
+            {
+                "id": i,
+                "store": "Gap" if i % 2 else "Zara",
+                "item_name": f"Tee number {i}",
+                "tags": [{"name": "Womens"}],
+            }
+            for i in range(1, count + 1)
+        ]
+        self.hashes = {
+            r["id"]: content_hash(site_facts(dict(r, tags=["Womens"]))) for r in self.rows[:tagged]
+        }
+        self.cap, self.queries, self.saved = cap, [], []
+
+    def from_(self, table):
+        return CappedQuery(self, table)
+
+    def pages(self):
+        return [q for q in self.queries if q.table == "products_with_tags"]
+
+
+class CappedStorage(SupabaseStorageProvider):
+    def __init__(self, client):
+        super().__init__("http://fake", "fake")
+        self._client = client
+
+    def save_enrichment(self, row):
+        self._client.saved.append(row["product_id"])
+
+
+def run_capped(client, **kw):
+    model, _ = _product_client()
+    return enrich(CappedStorage(client), model, fetch_image=lambda u: None, **kw)
+
+
+def test_enrich_reads_every_page_past_the_server_row_cap():
+    client = CappedClient(2500)
+    result = run_capped(client)
+    assert (result.tagged, result.skipped) == (2500, 0)
+    assert sorted(client.saved) == list(range(1, 2501))
+    assert [q.after for q in client.pages()] == [None, 1000, 2000, 2500]
+    hash_queries = [q for q in client.queries if q.table == "product_enrichment"]
+    assert max(len(q.ids) for q in hash_queries) == 100
+
+
+def test_pages_shorter_than_asked_do_not_end_the_read():
+    client = CappedClient(70, cap=30)
+    assert run_capped(client).tagged == 70
+
+
+def test_limit_counts_only_products_to_tag():
+    client = CappedClient(2500, tagged=1000)
+    result = run_capped(client, limit=50)
+    assert (result.tagged, result.skipped) == (50, 1000)
+    assert sorted(client.saved) == list(range(1001, 1051))
+
+
+def test_limit_counts_a_failed_product():
+    client = CappedClient(10)
+    model, _ = _product_client(fail_names=("Tee number 2",))
+    result = enrich(CappedStorage(client), model, fetch_image=lambda u: None, limit=3)
+    assert (result.tagged, result.failed) == (2, 1)
+
+
+def test_force_with_limit_tags_tagged_products_and_stops_reading():
+    client = CappedClient(2500, tagged=1000)
+    result = run_capped(client, limit=50, force=True)
+    assert (result.tagged, result.skipped) == (50, 0)
+    assert sorted(client.saved) == list(range(1, 51))
+    assert len(client.pages()) == 1
+    assert len([q for q in client.queries if q.table == "product_enrichment"]) == 1
+
+
+def test_store_filter_applies_to_every_page():
+    client = CappedClient(50, cap=10)
+    assert run_capped(client, stores=["Gap"]).tagged == 25
+    assert all(q.stores == ["Gap"] for q in client.pages())

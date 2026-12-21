@@ -302,7 +302,12 @@ def parse_enrich_args(argv: list[str]) -> argparse.Namespace:
         ),
     )
     parser.add_argument("--stores", default=None, help="Comma-separated store names (default: all)")
-    parser.add_argument("--limit", type=_positive_int, default=None, help="Tag at most N products")
+    parser.add_argument(
+        "--limit",
+        type=_positive_int,
+        default=None,
+        help="Try to tag at most N products; products skipped as already tagged do not count",
+    )
     parser.add_argument("--model", default=None, help="Ollama model (default: qwen3.5:9b)")
     parser.add_argument("--ollama-url", default=None, help="Ollama URL (default: localhost:11434)")
     parser.add_argument("--force", action="store_true", help="Tag again even when the hash matches")
