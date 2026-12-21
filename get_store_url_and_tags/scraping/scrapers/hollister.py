@@ -6,11 +6,9 @@ Opening the next page's URL directly can get a "Client Challenge" page, so the p
 from inside the session by clicking the button (see `load_more`).
 """
 
-from urllib.parse import parse_qs, urlencode, urlsplit, urlunsplit
-
 from ..card_descriptions import collect_item_descriptions_from_card
 from ..card_scraper import CardScraper
-from .abercrombie import NEXT_BUTTON, click_next_page, visible_price
+from .abercrombie import NEXT_BUTTON, click_next_page, colour_link, visible_price
 
 STORE_NAME = "Hollister"
 IMAGE_HOST = "https://img.hollisterco.com/is/image/anf/"
@@ -41,17 +39,7 @@ class HollisterScraper(CardScraper):
         return visible_price(card) or super().extract_price(card)
 
     def extract_link(self, card):
-        """The product URL with only `seq` kept. Every colour in the grid has the same path;
-        `seq` is the colour's position and the only query value that tells two cards apart. The
-        rest (categoryId, gridProductPosition ...) is tracking that changes between loads and
-        would save one product many times. Without `seq`, the link has no query."""
-        link = super().extract_link(card)
-        if not link:
-            return None
-        parts = urlsplit(link)
-        seq = parse_qs(parts.query).get("seq", [None])[0]
-        query = urlencode({"seq": seq}) if seq else ""
-        return urlunsplit((parts.scheme, parts.netloc, parts.path, query, ""))
+        return colour_link(super().extract_link(card))
 
     def extract_images(self, card):
         images = super().extract_images(card)

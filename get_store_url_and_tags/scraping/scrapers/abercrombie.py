@@ -1,6 +1,7 @@
 """Abercrombie product listing scraper."""
 
 import re
+from urllib.parse import parse_qs, urlencode, urlsplit, urlunsplit
 
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
@@ -62,6 +63,21 @@ def visible_price(card) -> str | None:
     if len(set(parts)) == 1:
         return parts[0]
     return " ".join(parts) or None
+
+
+def colour_link(link: str | None) -> str | None:
+    """The product URL with only `seq` kept. Every colour of a style has the same path;
+    `seq` is the colour's position and the only query value that tells two cards apart. The
+    rest (categoryId, gridProductPosition ...) is tracking that changes between category pages
+    and would save one product many times. Without `seq`, the link has no query.
+    Shared by the stores on this platform.
+    """
+    if not link:
+        return None
+    parts = urlsplit(link)
+    seq = parse_qs(parts.query).get("seq", [None])[0]
+    query = urlencode({"seq": seq}) if seq else ""
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, query, ""))
 
 
 def _product_name_only(raw: str) -> str:
@@ -191,6 +207,9 @@ class AbercrombieScraper(CardScraper):
             if len(parts) > 2 and parts[1] == parts[2]:
                 price = f"${parts[1]}"
         return price
+
+    def extract_link(self, card):
+        return colour_link(super().extract_link(card))
 
     def extract_images(self, card):
         images = super().extract_images(card)

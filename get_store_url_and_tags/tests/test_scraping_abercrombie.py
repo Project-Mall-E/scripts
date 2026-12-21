@@ -5,6 +5,7 @@ from decimal import Decimal
 import pytest
 from bs4 import BeautifulSoup
 
+from get_store_url_and_tags.scraping.orchestrator import merge_duplicate_products
 from get_store_url_and_tags.scraping.parsing import class_contains
 from get_store_url_and_tags.scraping.scrapers.abercrombie import (
     AbercrombieScraper,
@@ -337,3 +338,63 @@ def test_abercrombie_sale_text_without_the_price_wrapper_is_cleaned() -> None:
     (product,) = AbercrombieScraper().parse_html(BeautifulSoup(html, "html.parser"), [])
     assert product.price == "$90 $63"
     assert (product.price_amount, product.original_price_amount) == (Decimal("63"), Decimal("90"))
+
+
+def _colour_card(query: str) -> str:
+    return f"""
+    <li data-testid="catalog-product-card">
+      <h2 data-testid="catalog-product-card-name">Hoodie</h2>
+      <span data-testid="product-price">$49</span>
+      <a class="link" href="/shop/us/p/hoodie-1{query}">Hoodie</a>
+    </li>
+    """
+
+
+def _parse_category(query: str, category: str, tags: list[str]):
+    soup = BeautifulSoup("<ul>" + _colour_card(query) + "</ul>", "html.parser")
+    (product,) = AbercrombieScraper().parse_html(soup, tags)
+    product.categories = [{"url": category, "tags": list(tags)}]
+    return product
+
+
+HOODIE = "https://www.abercrombie.com/shop/us/p/hoodie-1"
+WOMENS_QUERY = (
+    "?categoryId=12204&faceout=model&seq=02&gridProductPosition=4&afsource=social&pagefm=a"
+)
+SALE_QUERY = "?categoryId=99999&faceout=prod&seq=02&gridProductPosition=61&afsource=email"
+
+
+@pytest.mark.parametrize("query", [WOMENS_QUERY, SALE_QUERY, "?seq=02"])
+def test_abercrombie_link_keeps_only_the_colour(query) -> None:
+    assert _parse_category(query, "c", []).item_link == f"{HOODIE}?seq=02"
+
+
+def test_abercrombie_colours_of_one_style_stay_two_products() -> None:
+    found = [
+        _parse_category("?categoryId=1&seq=02", "c", ["a"]),
+        _parse_category("?categoryId=1&seq=07", "c", ["a"]),
+    ]
+    merged, duplicates = merge_duplicate_products(found)
+    assert [p.item_link for p in merged] == [f"{HOODIE}?seq=02", f"{HOODIE}?seq=07"]
+    assert duplicates == 0
+
+
+@pytest.mark.parametrize("query", ["", "?categoryId=12204&gridProductPosition=4"])
+def test_abercrombie_link_without_seq_has_no_query(query) -> None:
+    assert _parse_category(query, "c", []).item_link == HOODIE
+
+
+def test_same_colour_on_two_category_pages_merges_into_one_product() -> None:
+    found = [
+        _parse_category(WOMENS_QUERY, "https://a.test/womens", ["Womens", "Hoodies"]),
+        _parse_category(SALE_QUERY, "https://a.test/sale", ["Sale"]),
+    ]
+    merged, duplicates = merge_duplicate_products(found)
+    (product,) = merged
+    assert duplicates == 1
+    assert product.item_link == f"{HOODIE}?seq=02"
+    assert product.tags == ["Womens", "Hoodies", "Sale"]
+    assert product.categories == [
+        {"url": "https://a.test/womens", "tags": ["Womens", "Hoodies"]},
+        {"url": "https://a.test/sale", "tags": ["Sale"]},
+    ]
