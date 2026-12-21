@@ -60,6 +60,7 @@ class DiscoveryOrchestrator:
         self.robots_checker = RobotsChecker(
             timeout=self.config.settings.request_timeout_seconds,
             agent=self.config.settings.robots_agent,
+            request_agent=self.config.settings.http_agent,
             max_retries=self.config.settings.max_retries,
             guard=guard,
         )
@@ -67,7 +68,9 @@ class DiscoveryOrchestrator:
         self.tag_normalizer = TagNormalizer()
 
         self._sitemap_discovery = SitemapDiscovery(
-            timeout=self.config.settings.request_timeout_seconds, guard=guard
+            timeout=self.config.settings.request_timeout_seconds,
+            guard=guard,
+            user_agent=self.config.settings.http_agent,
         )
         self._nav_discovery = NavigationDiscovery(
             headless=headless,

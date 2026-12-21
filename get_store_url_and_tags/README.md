@@ -230,6 +230,7 @@ The link crawler loads at most `link_crawler_max_pages` pages per store (default
 | `request_timeout_seconds` | 30.0 | Timeout for HTTP and browser |
 | `robots_agent` | `ClothingAggregatorBot` | Product token matched against robots.txt rules; also sent as the User-Agent on the robots.txt request |
 | `user_agent` | desktop Chrome string | Full User-Agent the browser sends on page requests |
+| `http_identity` | `robots_agent` | Which of the two names plain HTTP requests (robots.txt, sitemaps) send as User-Agent: `robots_agent` or `user_agent` |
 | `max_crawl_depth` | 2 | Max depth for link crawler |
 | `scrape_page_wait_seconds` | 2.5 | Wait after product listing page load before scraping |
 | `scrape_scroll_delay_seconds` | 0.6 | Delay between scroll steps (human-like behavior) |
@@ -239,7 +240,17 @@ The link crawler loads at most `link_crawler_max_pages` pages per store (default
 | `navigation_post_hover_seconds` | 0.5 | Delay after hover block before extracting links |
 | `link_crawler_post_goto_seconds` | 0.5 | Wait after each page.goto in link crawler |
 
-**Identity and robots.txt.** Both names live in `settings` (`robots_agent`, `user_agent`) and nowhere else. robots.txt rules are read for `robots_agent`, falling back to the `*` group. Page requests go through a real browser, which sends `user_agent` (a desktop Chrome string, with `navigator.webdriver` hidden) because many stores block obvious bots. So the rules we obey are the bot's, while the pages are fetched like a browser. Whether to keep that split is a product and legal decision for the owner; change the two settings to align them. robots.txt follows RFC 9309: 200 parses the rules, 4xx allows everything, and 5xx, timeout or connection error (after `max_retries` retries) blocks the whole domain for the run with a WARNING.
+**Identity and robots.txt.** Both names live in `settings` (`robots_agent`, `user_agent`) and nowhere else. robots.txt rules are read for `robots_agent`, falling back to the `*` group. Page requests go through a real browser, which sends `user_agent` (a desktop Chrome string, with `navigator.webdriver` hidden) because many stores block obvious bots. So the rules we obey are the bot's, while the pages are fetched like a browser. Plain HTTP requests send the name chosen by `http_identity` (default `robots_agent`); robots.txt rules are always matched for `robots_agent`. Every request type and its identity:
+
+| Request | Identity sent |
+|---|---|
+| robots.txt | `http_identity` (default `robots_agent`) |
+| sitemap.xml and sitemap index files | `http_identity` (default `robots_agent`) |
+| Category, product and navigation pages (browser) | `user_agent` |
+| Link crawler pages (browser) | `user_agent` |
+| Image requests made by the browser | `user_agent` |
+
+Whether to keep that split is a product and legal decision for the owner; change the two settings to align them. robots.txt follows RFC 9309: 200 parses the rules, 4xx allows everything, and 5xx, timeout or connection error (after `max_retries` retries) blocks the whole domain for the run with a WARNING.
 
 Lower delays speed up runs but may increase bot-block risk on strict sites; all values are tunable per environment.
 

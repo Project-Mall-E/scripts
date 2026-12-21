@@ -41,10 +41,12 @@ class RobotsChecker:
         max_retries: int = 3,
         base_delay: float = 1.0,
         guard: CrawlGuard | None = None,
+        request_agent: str | None = None,
     ):
         self.guard = guard  # keeps ETag / Last-Modified and the robots.txt text between runs
         self.timeout = timeout
-        self.agent = agent
+        self.agent = agent  # product token the robots.txt rules are matched against
+        self.request_agent = request_agent or agent  # User-Agent header sent on the robots.txt request
         self.max_retries = max_retries
         self.base_delay = base_delay
         self._parsers: dict[str, RobotFileParser | None] = {}
@@ -66,7 +68,7 @@ class RobotsChecker:
                 robots_url,
                 timeout=aiohttp.ClientTimeout(total=self.timeout),
                 headers={
-                    "User-Agent": self.agent,
+                    "User-Agent": self.request_agent,
                     **(self.guard.conditional_headers(robots_url) if self.guard else {}),
                 },
             ) as response:

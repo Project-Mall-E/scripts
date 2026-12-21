@@ -26,6 +26,8 @@ class Settings:
     # user_agent is the full string the browser sends. See README "Identity and robots.txt".
     robots_agent: str = "ClothingAggregatorBot"
     user_agent: str = DEFAULT_USER_AGENT
+    # Which identity plain HTTP requests (robots.txt, sitemaps) send: "robots_agent" or "user_agent".
+    http_identity: str = "robots_agent"
     max_crawl_depth: int = 2  # link crawler max depth
     # Polite crawling (see utils/crawl_guard.py)
     crawl_delay_min_seconds: float = 2.0  # random wait between two page loads on one store
@@ -58,6 +60,15 @@ class Settings:
     link_crawler_post_goto_seconds: float = (
         0.5  # wait after each page.goto (rate_limiter handles main delay)
     )
+
+    @property
+    def http_agent(self) -> str:
+        """User-Agent for plain HTTP requests (robots.txt, sitemaps), chosen by `http_identity`."""
+        if self.http_identity not in ("robots_agent", "user_agent"):
+            raise ValueError(
+                f"settings.http_identity must be 'robots_agent' or 'user_agent', got {self.http_identity!r}"
+            )
+        return getattr(self, self.http_identity)
 
 
 @dataclass
@@ -121,6 +132,7 @@ def load_config(config_path: str | None = None) -> Config:
         request_timeout_seconds=settings_data.get("request_timeout_seconds", 30.0),
         robots_agent=settings_data.get("robots_agent", "ClothingAggregatorBot"),
         user_agent=settings_data.get("user_agent", DEFAULT_USER_AGENT),
+        http_identity=settings_data.get("http_identity", "robots_agent"),
         max_crawl_depth=settings_data.get("max_crawl_depth", 2),
         crawl_delay_min_seconds=settings_data.get("crawl_delay_min_seconds", 2.0),
         crawl_delay_max_seconds=settings_data.get("crawl_delay_max_seconds", 5.0),
@@ -222,6 +234,7 @@ def save_config(config: Config, config_path: str) -> None:
             "request_timeout_seconds": config.settings.request_timeout_seconds,
             "robots_agent": config.settings.robots_agent,
             "user_agent": config.settings.user_agent,
+            "http_identity": config.settings.http_identity,
             "max_crawl_depth": config.settings.max_crawl_depth,
             "crawl_delay_min_seconds": config.settings.crawl_delay_min_seconds,
             "crawl_delay_max_seconds": config.settings.crawl_delay_max_seconds,

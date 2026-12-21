@@ -5,6 +5,7 @@ from urllib.parse import urlparse
 
 import aiohttp
 
+from ..config import Settings
 from ..filters.url_classifier import URLClassifier
 from ..utils.crawl_guard import BLOCK_STATUSES, CrawlGuard, block_reason
 from ..utils.logger import get_logger
@@ -31,7 +32,10 @@ class SitemapDiscovery(DiscoveryStrategy):
         max_sitemaps: int = 10,
         classifier: URLClassifier | None = None,
         guard: CrawlGuard | None = None,
+        user_agent: str | None = None,
     ):
+        # Default comes from Settings; the orchestrator passes the configured http_agent.
+        self.user_agent = user_agent or Settings().http_agent
         self.guard = guard  # keeps ETag / Last-Modified and the sitemap text between runs
         self.timeout = timeout
         self.max_sitemaps = max_sitemaps
@@ -43,7 +47,7 @@ class SitemapDiscovery(DiscoveryStrategy):
         if self._session is None or self._session.closed:
             self._session = aiohttp.ClientSession(
                 timeout=aiohttp.ClientTimeout(total=self.timeout),
-                headers={"User-Agent": "ClothingAggregatorBot/1.0"},
+                headers={"User-Agent": self.user_agent},
             )
         return self._session
 

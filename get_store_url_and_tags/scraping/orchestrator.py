@@ -105,7 +105,8 @@ class ScrapingOrchestrator:
         robots_checker: RobotsChecker | None = None,
     ):
         self.robots_checker = robots_checker or RobotsChecker(
-            agent=getattr(settings, "robots_agent", "ClothingAggregatorBot")
+            agent=getattr(settings, "robots_agent", "ClothingAggregatorBot"),
+            request_agent=getattr(settings, "http_agent", None),
         )
         self.headless = headless
         self.dump_item_html = dump_item_html
