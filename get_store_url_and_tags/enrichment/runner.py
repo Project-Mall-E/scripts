@@ -3,6 +3,7 @@
 import logging
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -120,6 +121,15 @@ def _record(result: EnrichResult, product_id: object, timing: TagTiming, outcome
     )
 
 
+def _tag_row(client, row, facts, fetch_image, clock):
+    """Worker body: tag one product. Returns (tags or None, error or None, timing)."""
+    timing = TagTiming()
+    try:
+        return tag_one(client, facts, fetch_image, timing, clock), None, timing
+    except Exception as exc:  # noqa: BLE001 - one bad product must not stop the other workers
+        return None, exc, timing
+
+
 def enrich(
     storage,
     client: OllamaClient,
@@ -128,37 +138,52 @@ def enrich(
     force: bool = False,
     fetch_image: Callable[[str], str | None] = fetch_image_b64,
     clock: Callable[[], float] = time.monotonic,
+    workers: int = 1,
 ) -> EnrichResult:
+    """Tag products with `workers` threads. Only the calling thread saves and counts, so each
+    product is saved once and the storage client is never used from two threads."""
     result = EnrichResult()
     run_start = clock()
+    todo = []
     for row in storage.list_for_enrichment(stores, limit):
         facts = site_facts(row)
         digest = content_hash(facts)
         if row.get("content_hash") == digest and not force:
             result.skipped += 1
             continue
-        timing = TagTiming()
-        try:
-            tags = tag_one(client, facts, fetch_image, timing, clock)
-        except Exception as exc:  # noqa: BLE001 - one bad product must not stop the batch
-            logger.warning("enrich failed for product %s: %s", row["id"], exc)
-            result.failed += 1
-            _record(result, row["id"], timing, "failed")
-            continue
-        _record(result, row["id"], timing, "tagged")
-        terms = tags.pop("search_terms")
-        storage.save_enrichment(
-            {
-                "product_id": row["id"],
-                "content_hash": digest,
-                "tags": tags,
-                "search_terms": terms,
-                "enrichment_model": client.model,
-                "enrichment_version": ENRICHMENT_VERSION,
-                "enriched_at": datetime.now(UTC).isoformat(),
-            }
-        )
-        result.tagged += 1
+        todo.append((row, facts, digest))
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        futures = {
+            pool.submit(_tag_row, client, row, facts, fetch_image, clock): (row, digest)
+            for row, facts, digest in todo
+        }
+        for future in as_completed(futures):
+            row, digest = futures[future]
+            tags, exc, timing = future.result()
+            if exc is not None:
+                logger.warning("enrich failed for product %s: %s", row["id"], exc)
+                result.failed += 1
+                _record(result, row["id"], timing, "failed")
+                continue
+            _record(result, row["id"], timing, "tagged")
+            try:
+                terms = tags.pop("search_terms")
+                storage.save_enrichment(
+                    {
+                        "product_id": row["id"],
+                        "content_hash": digest,
+                        "tags": tags,
+                        "search_terms": terms,
+                        "enrichment_model": client.model,
+                        "enrichment_version": ENRICHMENT_VERSION,
+                        "enriched_at": datetime.now(UTC).isoformat(),
+                    }
+                )
+            except Exception as save_exc:  # noqa: BLE001 - a failed save must not stop the batch
+                logger.warning("enrich save failed for product %s: %s", row["id"], save_exc)
+                result.failed += 1
+                continue
+            result.tagged += 1
     result.elapsed_seconds = clock() - run_start
     logger.info(result.summary())
     return result

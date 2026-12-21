@@ -116,6 +116,30 @@ A product that passed the first call took about 3.2 s of model time. The 21 retr
 more each, and the 3 failures took 65 to 95 s before giving up. Photo download is not the
 bottleneck. The "about 3 s a product" above holds only for products that need no retry.
 
+**Parallel workers.** `--workers N` (default 1) tags N products at the same time with a thread
+pool; only the main thread saves, so each product is saved once and a failed product (model error
+or failed save) only counts as failed. Ollama answers requests at the same time only when its server
+runs with `OLLAMA_NUM_PARALLEL` set, so set it to the same N before you start the server:
+
+```bash
+OLLAMA_NUM_PARALLEL=4 ollama serve          # or, for the systemd service:
+sudo systemctl edit ollama                  # add: [Service] Environment="OLLAMA_NUM_PARALLEL=4"
+sudo systemctl restart ollama
+python -m get_store_url_and_tags enrich --workers 4
+```
+
+Each parallel slot adds KV-cache memory on the GPU (the 12 GB card here already holds 8.9 GB with
+one slot), so raise N one step at a time. Measured on the same 50 rows (2026-12-20, `qwen3.5:9b`,
+tags not saved), on a server that still had the default of one slot (`Parallel:1` in the Ollama log):
+
+| Workers | Products/min | Note |
+|---|---|---|
+| 1 | 3.6 | avg model time 16.5 s |
+| 4 | 3.6 | requests queue inside Ollama, so there is no speed-up; avg model time 64.6 s is mostly waiting |
+
+So `--workers 4` without `OLLAMA_NUM_PARALLEL=4` does not help. The speed with
+`OLLAMA_NUM_PARALLEL=4` is not measured yet.
+
 ### Verify stores with debug options
 
 ```bash

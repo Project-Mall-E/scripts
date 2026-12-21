@@ -162,6 +162,62 @@ def test_failure_after_retry_counts_failed_and_batch_goes_on():
     assert (result.failed, result.tagged) == (1, 1)
 
 
+def _product_client(fail_names=()):
+    """Client whose answer depends on the product name in the prompt (thread safe)."""
+    import threading
+
+    lock = threading.Lock()
+    seen = []
+
+    def transport(url, payload, timeout):
+        prompt = payload["messages"][0]["content"]
+        with lock:
+            seen.append(prompt)
+        if any(n in prompt for n in fail_names):
+            return {"message": {"content": "bad"}}
+        return reply(category="tops")
+
+    return OllamaClient(model="m", transport=transport), seen
+
+
+def test_four_workers_tag_every_product_once():
+    rows = [dict(ROW, id=i, item_name=f"Tee number {i}") for i in range(1, 21)]
+    storage = FakeStorage(rows)
+    client, _ = _product_client()
+    result = enrich(storage, client, fetch_image=lambda u: None, workers=4)
+    assert result.tagged == 20 and result.failed == 0
+    assert sorted(r["product_id"] for r in storage.saved) == list(range(1, 21))
+
+
+def test_failed_product_does_not_stop_other_workers():
+    rows = [dict(ROW, id=i, item_name=f"Tee number {i}x") for i in range(1, 9)]
+    storage = FakeStorage(rows)
+    client, _ = _product_client(fail_names=("Tee number 3x",))
+    result = enrich(storage, client, fetch_image=lambda u: None, workers=4)
+    assert (result.tagged, result.failed) == (7, 1)
+    assert 3 not in [r["product_id"] for r in storage.saved]
+
+
+def test_failed_save_counts_failed_and_others_go_on():
+    class BadSave(FakeStorage):
+        def save_enrichment(self, row):
+            if row["product_id"] == 2:
+                raise RuntimeError("db down")
+            super().save_enrichment(row)
+
+    storage = BadSave([dict(ROW, id=i, item_name=f"Tee {i}x") for i in (1, 2, 3)])
+    client, _ = _product_client()
+    result = enrich(storage, client, fetch_image=lambda u: None, workers=2)
+    assert (result.tagged, result.failed) == (2, 1)
+
+
+def test_workers_flag():
+    assert parse_enrich_args([]).workers == 1
+    assert parse_enrich_args(["--workers", "4"]).workers == 4
+    with pytest.raises(SystemExit):
+        parse_enrich_args(["--workers", "0"])
+
+
 class FakeClock:
     def __init__(self):
         self.now = 100.0

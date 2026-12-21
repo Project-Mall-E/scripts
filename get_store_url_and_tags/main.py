@@ -297,6 +297,12 @@ def parse_enrich_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--model", default=None, help="Ollama model (default: qwen3.5:9b)")
     parser.add_argument("--ollama-url", default=None, help="Ollama URL (default: localhost:11434)")
     parser.add_argument("--force", action="store_true", help="Tag again even when the hash matches")
+    parser.add_argument(
+        "--workers",
+        type=_positive_int,
+        default=1,
+        help="Products tagged at the same time (default 1; set OLLAMA_NUM_PARALLEL to match)",
+    )
     parser.add_argument("--verbose", "-v", action="store_true")
     parser.add_argument("--log-dir", default=None)
     return parser.parse_args(argv)
@@ -326,7 +332,13 @@ async def enrich_main(argv: list[str]) -> int:
     stores = [s.strip() for s in args.stores.split(",")] if args.stores else None
     try:
         result = await asyncio.to_thread(
-            enrich, _get_storage_provider(), client, stores, args.limit, args.force
+            enrich,
+            _get_storage_provider(),
+            client,
+            stores,
+            args.limit,
+            args.force,
+            workers=args.workers,
         )
     except (ValueError, NotImplementedError) as e:
         print(f"enrich: {e}", file=sys.stderr)
