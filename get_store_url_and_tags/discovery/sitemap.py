@@ -72,7 +72,7 @@ class SitemapDiscovery(DiscoveryStrategy):
                 if self.guard:
                     self.guard.remember_http(url, response.headers, text)
                 return text
-            logger.debug("Sitemap not found at %s (status %s)", url, response.status)
+            logger.warning("Sitemap %s answered status %s", url, response.status)
             body = await response.text() if response.status in BLOCK_STATUSES else None
             reason = block_reason(response.status, None, body) or f"HTTP {response.status}"
             self._fail_notes.append(f"{url}: {reason}")
@@ -130,6 +130,12 @@ class SitemapDiscovery(DiscoveryStrategy):
                 mod = url_elem.find("lastmod")
             lastmod = mod.text.strip() if mod is not None and mod.text and mod.text.strip() else None
             entries.append((loc.text.strip(), lastmod))
+        if not entries:
+            logger.warning(
+                "Sitemap lists 0 URLs (%s characters, root element %s)",
+                len(content),
+                root.tag.rsplit("}", 1)[-1],
+            )
         return entries
 
     @staticmethod
@@ -203,7 +209,18 @@ class SitemapDiscovery(DiscoveryStrategy):
             logger.info("[%s] No URLs found in sitemaps (%s)", store.name, detail)
             return []
 
+        listed = len(all_page_urls)
+        sitemap_sample = all_page_urls[0] if all_page_urls else ""
         all_page_urls = [u for u in all_page_urls if store.is_own_site(u)]
+        if listed and not all_page_urls:
+            logger.warning(
+                "[%s] All %s sitemap URLs are on other domains than %s; "
+                "add the domain to extra_domains (first URL: %s)",
+                store.name,
+                listed,
+                ", ".join((store.domain, *store.extra_domains)),
+                sitemap_sample,
+            )
         logger.info("[%s] Found %s total URLs in sitemap", store.name, len(all_page_urls))
 
         classifier = URLClassifier(

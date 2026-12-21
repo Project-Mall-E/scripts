@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+    <sitemap>
+        <loc>https://www.thereformation.com/sitemap_0-product.xml</loc>
+        <lastmod>2026-12-20T12:01:29+00:00</lastmod>
+    </sitemap>
+    <sitemap>
+        <loc>https://www.thereformation.com/sitemap_1-category.xml</loc>
+        <lastmod>2026-12-20T12:01:29+00:00</lastmod>
+    </sitemap>
+    <sitemap>
+        <loc>https://www.thereformation.com/sitemap_2-content.xml</loc>
+        <lastmod>2026-12-20T12:01:29+00:00</lastmod>
+    </sitemap>
+    <sitemap>
+        <loc>https://www.thereformation.com/sitemap_3.xml</loc>
+        <lastmod>2026-12-20T12:01:29+00:00</lastmod>
+    </sitemap>
+    <sitemap>
+        <loc>https://www.thereformation.com/sitemap-customkustomersitemap.xml</loc>
+        <lastmod>2026-12-20T12:01:29+00:00</lastmod>
+    </sitemap>
+</sitemapindex>

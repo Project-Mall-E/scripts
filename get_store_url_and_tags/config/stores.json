@@ -117,6 +117,7 @@
       "block_backoff_seconds": [120, 300],
       "homepage": "https://www.reformation.com/",
       "domain": "reformation.com",
+      "extra_domains": ["thereformation.com"],
       "discovery_strategy": "auto"
     }
   ],

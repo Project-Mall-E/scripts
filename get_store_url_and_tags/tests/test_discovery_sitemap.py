@@ -1,5 +1,7 @@
 """Tests for discovery.sitemap."""
 
+import logging
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -196,3 +198,84 @@ async def test_fetch_sitemap_returns_none_after_retries_exhausted() -> None:
     with patch.object(discovery, "_get_session", get_session), patch("asyncio.sleep"):
         assert await discovery._fetch_sitemap("https://x.com/sitemap.xml") is None
     assert calls["n"] == 3
+
+
+DATA = Path(__file__).parent / "data"
+
+
+def _reformation_store() -> StoreDefinition:
+    from get_store_url_and_tags.config import load_config
+
+    return next(s for s in load_config().stores if s.name == "Reformation")
+
+
+@pytest.mark.asyncio
+async def test_reformation_sample_gives_category_urls() -> None:
+    """The real index and category sitemap list thereformation.com URLs, not reformation.com."""
+    index = (DATA / "reformation_sitemap_index.xml").read_text()
+    category = (DATA / "reformation_sitemap_category.xml").read_text()
+    discovery = SitemapDiscovery()
+
+    async def fake_fetch(url: str) -> str | None:
+        if url.endswith("sitemap_index.xml"):
+            return index
+        if url.endswith("sitemap_1-category.xml"):
+            return category
+        return None
+
+    with patch.object(discovery, "_fetch_sitemap", side_effect=fake_fetch):
+        found = await discovery.discover(_reformation_store())
+    assert found
+    assert all("thereformation.com" in d.url for d in found)
+
+
+@pytest.mark.asyncio
+async def test_other_domain_sitemap_logs_warning(caplog: pytest.LogCaptureFixture) -> None:
+    store = StoreDefinition(
+        name="Shop", homepage="https://shop.example/", domain="shop.example", discovery_strategy="auto"
+    )
+    xml = (
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        "<url><loc>https://other.example/dresses</loc></url></urlset>"
+    )
+    discovery = SitemapDiscovery()
+    with patch.object(discovery, "_fetch_sitemap", return_value=xml):
+        with caplog.at_level(logging.WARNING):
+            await discovery.discover(store)
+    assert any("other domains" in r.message and r.levelno == logging.WARNING for r in caplog.records)
+
+
+def test_empty_sitemap_logs_warning(caplog: pytest.LogCaptureFixture) -> None:
+    discovery = SitemapDiscovery()
+    with caplog.at_level(logging.WARNING):
+        assert discovery._parse_sitemap_entries('<urlset xmlns="x"></urlset>') == []
+    assert any("0 URLs" in r.message and "urlset" in r.message for r in caplog.records)
+
+
+@pytest.mark.asyncio
+async def test_non_200_sitemap_logs_warning(caplog: pytest.LogCaptureFixture) -> None:
+    class Resp:
+        status = 403
+        headers: dict = {}
+
+        async def text(self) -> str:
+            return "denied"
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+    class Session:
+        def get(self, *a, **k):
+            return Resp()
+
+    discovery = SitemapDiscovery()
+    with patch.object(discovery, "_get_session", return_value=Session()):
+        with caplog.at_level(logging.WARNING):
+            assert await discovery._fetch_sitemap("https://shop.example/sitemap.xml") is None
+    assert any(
+        r.levelno == logging.WARNING and "403" in r.message and "shop.example/sitemap.xml" in r.message
+        for r in caplog.records
+    )
