@@ -127,6 +127,7 @@
     "max_crawl_depth": 2,
     "crawl_delay_min_seconds": 2,
     "crawl_delay_max_seconds": 5,
+    "suspect_block_bytes": 20000,
     "daily_page_budget": 500,
     "recent_page_days": 7,
     "image_delay_min_seconds": 0.5,

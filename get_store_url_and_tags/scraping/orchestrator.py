@@ -210,6 +210,9 @@ class ScrapingOrchestrator:
             probe_limit = (
                 getattr(self.settings, "fallback_probe_pages", 2) if self.settings else 2
             )
+            suspect_limit = (
+                getattr(self.settings, "suspect_block_bytes", 20_000) if self.settings else 20_000
+            )
             for entry in store_entries:
                 if probe_reason:
                     break
@@ -232,6 +235,7 @@ class ScrapingOrchestrator:
                     html_sink=self.html_sink,
                     max_pages=self.max_pages.get(store_name, 1),
                     guard=self.guard,
+                    suspect_block_bytes=suspect_limit,
                 )
                 logger.info("Found %d products at %s", len(batch), entry.url)
                 products.extend(batch)
@@ -259,6 +263,8 @@ class ScrapingOrchestrator:
                 stats.stopped_reason = probe_reason
             dropped = getattr(scraper, "cards_dropped", 0)
             stats.cards_dropped = dropped if isinstance(dropped, int) else 0
+            suspected = getattr(scraper, "suspected_blocks", 0)
+            stats.suspected_blocks = suspected if isinstance(suspected, int) else 0
         if is_fallback and not products:
             logger.warning(
                 "No scraper available for store: %s, no parser and no structured data (%d URLs)",

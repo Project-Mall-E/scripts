@@ -30,6 +30,7 @@ class Settings:
     # Polite crawling (see utils/crawl_guard.py)
     crawl_delay_min_seconds: float = 2.0  # random wait between two page loads on one store
     crawl_delay_max_seconds: float = 5.0
+    suspect_block_bytes: int = 20000  # a page under this size with 0 products counts as a suspected block
     daily_page_budget: int = 500  # page loads per store per day; a store may set its own
     pdp_refresh_days: float = 30.0  # --enrich-pdp reads a product page again after this many days
     recent_page_days: float = 7.0  # a product page fetched within this many days is not fetched again
@@ -119,6 +120,7 @@ def load_config(config_path: str | None = None) -> Config:
         max_crawl_depth=settings_data.get("max_crawl_depth", 2),
         crawl_delay_min_seconds=settings_data.get("crawl_delay_min_seconds", 2.0),
         crawl_delay_max_seconds=settings_data.get("crawl_delay_max_seconds", 5.0),
+        suspect_block_bytes=settings_data.get("suspect_block_bytes", 20000),
         daily_page_budget=settings_data.get("daily_page_budget", 500),
         pdp_refresh_days=settings_data.get("pdp_refresh_days", 30.0),
         recent_page_days=settings_data.get("recent_page_days", 7.0),
@@ -207,6 +209,7 @@ def save_config(config: Config, config_path: str) -> None:
             "max_crawl_depth": config.settings.max_crawl_depth,
             "crawl_delay_min_seconds": config.settings.crawl_delay_min_seconds,
             "crawl_delay_max_seconds": config.settings.crawl_delay_max_seconds,
+            "suspect_block_bytes": config.settings.suspect_block_bytes,
             "daily_page_budget": config.settings.daily_page_budget,
             "pdp_refresh_days": config.settings.pdp_refresh_days,
             "recent_page_days": config.settings.recent_page_days,

@@ -10,7 +10,12 @@ from pathlib import Path
 from bs4 import BeautifulSoup
 from playwright.async_api import Page
 
-from ..fixtures import dump_file_name, write_text_safely
+from ..fixtures import (
+    clean_html_for_fixture,
+    dump_file_name,
+    store_slug,
+    write_text_safely,
+)
 from ..models import Product
 from ..utils.crawl_guard import BlockedPage, CrawlGuard, StoreStopped, block_reason, domain_of
 from ..utils.logger import get_logger
@@ -30,6 +35,8 @@ def is_complete(product: Product) -> str | None:
     return None
 
 
+DEFAULT_SUSPECT_BLOCK_BYTES = 20_000
+
 SCRAPER_REGISTRY: dict[str, type["BaseScraper"]] = {}
 
 
@@ -44,6 +51,9 @@ class BaseScraper:
     STORE_NAME: str | None = None
     BASE_URL: str = ""
     cards_dropped = 0  # incomplete cards dropped by this instance (read by the run summary)
+    suspected_blocks = 0  # small pages with 0 products (read by the run summary)
+    _suspect_saved = False  # the first suspected page of this run is saved to debug/
+    _last_page: tuple[int | None, str | None, int] = (None, None, 0)  # status, title, bytes
 
     def __init_subclass__(cls, register: bool = True, **kwargs):
         super().__init_subclass__(**kwargs)
@@ -108,6 +118,7 @@ class BaseScraper:
         max_pages: int = 1,
         between_pages_seconds: float = 0.0,
         guard: CrawlGuard | None = None,
+        suspect_block_bytes: int = DEFAULT_SUSPECT_BLOCK_BYTES,
     ) -> list[Product]:
         """
         Navigate to the category URL, wait for content, then parse HTML into Product list.
@@ -156,6 +167,8 @@ class BaseScraper:
                     "[%s] Page %d: %d products, %d new",
                     self.store_name, page_number, len(products), len(fresh),
                 )
+                if not products:
+                    self._note_empty_page(page_url, suspect_block_bytes, debug_dir, soup)
                 collected.extend(fresh)
                 if not fresh:
                     break
@@ -238,10 +251,37 @@ class BaseScraper:
                 logger.info("[%s] Dumped HTML to %s", self.store_name, dump_path)
         soup = BeautifulSoup(html, "html.parser")
         title = soup.title.get_text() if soup.title else None
+        self._last_page = (status, title, len(html.encode("utf-8")))
         reason = block_reason(status, title)
         if reason:
             raise BlockedPage(reason)
         return soup
+
+    def _note_empty_page(
+        self, url: str, limit: int, debug_dir: Path | None, soup: BeautifulSoup
+    ) -> None:
+        """Log why a page gave 0 products. A page under `limit` bytes is a suspected block:
+        count it and save the first one per run (cleaned) to debug/. Never stops the store."""
+        status, title, size = self._last_page
+        clean_title = " ".join((title or "").split()) or None
+        suspected = size < limit
+        logger.warning(
+            "[%s] 0 products on %s: HTTP status %s, title %r, %d bytes%s",
+            self.store_name, url, status, clean_title, size,
+            " (suspected block page)" if suspected else "",
+        )
+        if not suspected:
+            return
+        self.suspected_blocks += 1
+        if self._suspect_saved:
+            return
+        self._suspect_saved = True
+        path = Path(debug_dir or "debug") / f"{store_slug(self.store_name)}-suspected-block.html"
+        saved = write_text_safely(path, clean_html_for_fixture(str(soup)))
+        if saved is None:
+            logger.warning("[%s] Could not save the suspected block page to %s", self.store_name, path)
+        else:
+            logger.warning("[%s] Saved the first suspected block page to %s", self.store_name, saved)
 
     def _drop_incomplete(self, products: list[Product], url: str) -> list[Product]:
         """Keep only products with a name, a price and an absolute http(s) link; log what was dropped."""

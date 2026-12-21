@@ -32,6 +32,7 @@ class ScrapeStats:
     pages_fetched: int = 0  # page loads the crawl guard allowed
     pages_skipped: int = 0  # pages not fetched because they were fetched recently
     blocks: int = 0  # HTTP 403/429 or bot-check pages met
+    suspected_blocks: int = 0  # small pages with 0 products (may be a block page)
     stopped_reason: str | None = None  # why the store stopped early (block or budget)
     slowed_delay: tuple[float, float] | None = None  # delay range after a block slowed the store
     pdp_fetched: int = 0  # product pages read by --enrich-pdp
@@ -53,6 +54,7 @@ class StoreSummary:
     pages_fetched: int | None = None
     pages_skipped: int | None = None
     blocks: int | None = None
+    suspected_blocks: int | None = None
     stopped_reason: str | None = None
     slowed_delay: tuple[float, float] | None = None
 
@@ -106,6 +108,7 @@ def build_summaries(
                 pages_fetched=(s.pages_fetched if s else 0) if ran else None,
                 pages_skipped=(s.pages_skipped if s else 0) if ran else None,
                 blocks=(s.blocks if s else 0) if ran else None,
+                suspected_blocks=(s.suspected_blocks if s else 0) if ran else None,
                 stopped_reason=s.stopped_reason if s else None,
                 slowed_delay=s.slowed_delay if s else None,
             )
@@ -126,7 +129,7 @@ def _cell(value: int | None) -> str:
 
 def format_summary(summaries: list[StoreSummary]) -> str:
     """Plain-text table, one line per store."""
-    header = ["Store", "Discovery", "URLs found", "URLs scraped", "Products", "Dropped", "Pages", "Skipped", "Blocks", "Status"]
+    header = ["Store", "Discovery", "URLs found", "URLs scraped", "Products", "Dropped", "Pages", "Skipped", "Blocks", "Suspect", "Status"]
     rows = [
         [
             s.store,
@@ -138,6 +141,7 @@ def format_summary(summaries: list[StoreSummary]) -> str:
             _cell(s.pages_fetched),
             _cell(s.pages_skipped),
             _cell(s.blocks),
+            _cell(s.suspected_blocks),
             s.status,
         ]
         for s in summaries
