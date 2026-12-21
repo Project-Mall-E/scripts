@@ -162,3 +162,38 @@ def test_shipped_config_sets_abercrombie_headed() -> None:
     stores = {s.name: s for s in load_config().stores}
     assert stores["Abercrombie"].headless is False
     assert stores["Hollister"].headless is None
+
+
+async def test_session_store_asks_for_its_saved_session_and_others_do_not() -> None:
+    pool = MagicMock()
+    asked: list[dict] = []
+
+    def page(**kwargs):
+        cm = MagicMock()
+        cm.__aenter__ = AsyncMock(return_value=MagicMock())
+        cm.__aexit__ = AsyncMock(return_value=False)
+        asked.append(kwargs)
+        return cm
+
+    pool.page = MagicMock(side_effect=page)
+    orch = ScrapingOrchestrator(headless=True, pool=pool, session_stores={"Kept"})
+    orch._scrape_store_page = AsyncMock(return_value=[])
+    sem = __import__("asyncio").Semaphore(1)
+    await orch._scrape_one_store("Plain", [], sem)
+    await orch._scrape_one_store("Kept", [], sem)
+    assert asked == [{}, {"store": "Kept", "keep_session": True}]
+
+
+def test_config_reads_keep_session(tmp_path) -> None:
+    import json
+
+    from get_store_url_and_tags.config import load_config
+
+    path = tmp_path / "c.json"
+    path.write_text(json.dumps({"stores": [
+        {"name": "A", "homepage": "https://a.example", "domain": "a.example", "keep_session": True},
+        {"name": "B", "homepage": "https://b.example", "domain": "b.example"},
+    ]}))
+    stores = {s.name: s for s in load_config(str(path)).stores}
+    assert stores["A"].keep_session is True
+    assert stores["B"].keep_session is False

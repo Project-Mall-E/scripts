@@ -145,7 +145,7 @@ class NavigationDiscovery(DiscoveryStrategy):
         """
         logger.info("[%s] Starting navigation discovery", store.name)
 
-        async with self.pool.page() as page:
+        async with self.pool.page(store=store.name, keep_session=store.keep_session) as page:
             try:
                 if self.guard is not None:
                     response = await guarded_goto(

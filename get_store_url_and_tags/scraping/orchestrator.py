@@ -86,6 +86,7 @@ class ScrapingOrchestrator:
         self,
         headless: bool = False,
         headed_stores: set[str] | None = None,
+        session_stores: set[str] | None = None,
         dump_item_html: bool = False,
         settings: Optional["Settings"] = None,
         max_concurrent_stores: int | None = None,
@@ -112,6 +113,7 @@ class ScrapingOrchestrator:
         )
         self.proxies = proxies or {}  # store name -> env var NAME holding its proxy URL
         self.headless = headless
+        self.session_stores = set(session_stores or ())  # stores that keep cookies between pages and runs
         self.headed_stores = set(headed_stores or ())  # stores that always get a headed browser
         self.dump_item_html = dump_item_html
         self.settings = settings
@@ -185,6 +187,8 @@ class ScrapingOrchestrator:
             if proxy_env:
                 logger.info("[%s] Using a proxy for this store", store_name)
             page_args: dict = {}
+            if store_name in self.session_stores:
+                page_args.update(store=store_name, keep_session=True)
             if proxy_env:
                 page_args["proxy_env"] = proxy_env
             if store_name in self.headed_stores:

@@ -13,7 +13,7 @@ from .orchestrator import DiscoveryOrchestrator
 from .output import dump_discovered_urls, emit_discovery_summary
 from .summary import ScrapeStats, StoreSummary, build_summaries, exit_code_for
 from .tagging.normalizer import TagNormalizer
-from .utils.browser import BrowserPool
+from .utils.browser import SESSION_DIR_NAME, BrowserPool
 from .utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -72,6 +72,7 @@ class PipelineOptions:
     )
     gallery: bool = False  # --gallery: save every image-server view of each product
     enrich_pdp: bool = False  # --enrich-pdp: read each due product page (JSON-LD) after the listings
+    fresh_session: bool = False  # --fresh-session: do not load saved cookies (they are saved again)
     refresh_discovery: bool = False  # --refresh-discovery: ignore the saved URL lists
     ignore_block_rest: bool = False  # --ignore-block-rest: run stores that are resting after a block
     pdp_refresh_days: float | None = None  # --pdp-refresh-days: None = the config setting
@@ -131,6 +132,8 @@ async def _run_pipeline(
         options.debug_dir = Path(__file__).resolve().parent / "debug"  # noqa: ASYNC240 (path math only, no I/O)
 
     logger.info("Discovery phase starting ...")
+    pool.session_dir = options.debug_dir / SESSION_DIR_NAME
+    pool.fresh_session = options.fresh_session
     guard = _build_guard(config, options, options.debug_dir)
     orchestrator = DiscoveryOrchestrator(
         config=config,
@@ -191,6 +194,7 @@ async def _run_pipeline(
             max_pages={st.name: st.max_pages for st in config.stores},
             proxies={st.name: st.proxy_env for st in config.stores if st.proxy_env},
             headed_stores={st.name for st in config.stores if st.headless is False},
+            session_stores={st.name for st in config.stores if st.keep_session},
             guard=guard,
             enrich_pdp=options.enrich_pdp,
             galleries=_galleries(config.stores) if options.gallery else None,

@@ -122,6 +122,7 @@ def load_config(config_path: str | None = None) -> Config:
             gallery=s.get("gallery"),
             headless=s.get("headless"),
             proxy_env=s.get("proxy_env"),
+            keep_session=bool(s.get("keep_session", False)),
         )
         for s in data.get("stores", [])
     ]
@@ -220,6 +221,7 @@ def save_config(config: Config, config_path: str) -> None:
                 **({"gallery": s.gallery} if s.gallery else {}),
                 **({"headless": s.headless} if s.headless is not None else {}),
                 **({"proxy_env": s.proxy_env} if s.proxy_env else {}),
+                **({"keep_session": True} if s.keep_session else {}),
                 **{
                     k: list(v) if isinstance(v, tuple) else v
                     for k in (

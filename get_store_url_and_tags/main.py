@@ -178,6 +178,14 @@ Examples:
         ),
     )
     parser.add_argument(
+        "--fresh-session",
+        action="store_true",
+        help=(
+            "Do not load the saved cookies of stores with keep_session. The cookies from this "
+            "run are saved and replace the old ones."
+        ),
+    )
+    parser.add_argument(
         "--ignore-block-rest",
         action="store_true",
         help=(
@@ -231,6 +239,7 @@ def args_to_options(args: argparse.Namespace) -> PipelineOptions:
         gallery=args.gallery,
         pdp_refresh_days=args.pdp_refresh_days,
         refresh_discovery=args.refresh_discovery,
+        fresh_session=args.fresh_session,
         ignore_block_rest=args.ignore_block_rest,
         summary_json=args.summary_json,
         debug_dir=Path(__file__).resolve().parent / "debug",

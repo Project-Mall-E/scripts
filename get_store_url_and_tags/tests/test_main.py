@@ -341,3 +341,10 @@ def test_refresh_discovery_flag_reaches_options() -> None:
         assert args_to_options(parse_args()).refresh_discovery is False
     with patch.object(sys, "argv", ["get_store_url_and_tags", "--refresh-discovery"]):
         assert args_to_options(parse_args()).refresh_discovery is True
+
+
+def test_fresh_session_flag_reaches_options() -> None:
+    with patch.object(sys, "argv", ["main.py"]):
+        assert args_to_options(parse_args()).fresh_session is False
+    with patch.object(sys, "argv", ["main.py", "--fresh-session"]):
+        assert args_to_options(parse_args()).fresh_session is True

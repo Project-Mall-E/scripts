@@ -310,3 +310,91 @@ async def test_default_settings_user_agent_matches_real_chromium() -> None:
         await pool.close()
     assert "HeadlessChrome" not in ua
     assert not version_mismatch(ua, version), (ua, version)
+
+
+def _saving_env(tmp_path):
+    """FakeEnv whose contexts return a distinct state from storage_state()."""
+    env = FakeEnv()
+    original = env._new_context
+
+    async def new_context(**kwargs):
+        ctx = await original(**kwargs)
+        ctx.storage_state = AsyncMock(return_value={"cookies": [{"name": "c", "value": "v1"}]})
+        return ctx
+
+    env.browser.new_context = AsyncMock(side_effect=new_context)
+    return env
+
+
+async def test_kept_session_is_saved_then_loaded_next_time(tmp_path) -> None:
+    env = _saving_env(tmp_path)
+    pool = BrowserPool(playwright_factory=env.factory, session_dir=tmp_path / "s")
+    async with pool.page(store="Shop A", keep_session=True):
+        pass
+    saved = list((tmp_path / "s").glob("*.json"))
+    assert [p.name for p in saved] == ["Shop_A.json"]
+    assert "storage_state" not in env.contexts[0].kwargs  # nothing saved yet
+    assert oct(saved[0].stat().st_mode & 0o777) == "0o600"
+    async with pool.page(store="Shop A", keep_session=True):
+        pass
+    assert env.contexts[1].kwargs["storage_state"] == str(saved[0])
+    async with pool.page(store="Shop B", keep_session=True):
+        pass
+    assert "storage_state" not in env.contexts[2].kwargs  # each store has its own file
+
+
+async def test_fresh_session_loads_nothing_but_still_saves(tmp_path) -> None:
+    env = _saving_env(tmp_path)
+    (tmp_path / "s").mkdir()
+    (tmp_path / "s" / "Shop.json").write_text('{"cookies": [], "old": true}')
+    pool = BrowserPool(playwright_factory=env.factory, session_dir=tmp_path / "s", fresh_session=True)
+    async with pool.page(store="Shop", keep_session=True):
+        pass
+    assert "storage_state" not in env.contexts[0].kwargs
+    assert "v1" in (tmp_path / "s" / "Shop.json").read_text()  # replaced by this run's cookies
+
+
+async def test_session_off_by_default_writes_nothing(tmp_path) -> None:
+    env = _saving_env(tmp_path)
+    pool = BrowserPool(playwright_factory=env.factory, session_dir=tmp_path / "s")
+    async with pool.page(store="Shop"):  # keep_session not set
+        pass
+    async with pool.page(keep_session=True):  # no store name
+        pass
+    assert not (tmp_path / "s").exists()
+    assert all("storage_state" not in c.kwargs for c in env.contexts)
+
+
+async def test_save_failure_does_not_log_cookie_values(tmp_path, caplog) -> None:
+    env = _saving_env(tmp_path)
+
+    async def new_context(**kwargs):
+        ctx = await FakeEnv._new_context(env, **kwargs)
+        ctx.storage_state = AsyncMock(side_effect=RuntimeError("secret-cookie-value"))
+        return ctx
+
+    env.browser.new_context = AsyncMock(side_effect=new_context)
+    pool = BrowserPool(playwright_factory=env.factory, session_dir=tmp_path / "s")
+    async with pool.page(store="Shop", keep_session=True):
+        pass
+    assert "secret-cookie-value" not in caplog.text
+    assert env.contexts[0].close.await_count == 1  # the context still closed
+
+
+async def test_unreadable_saved_state_starts_fresh(tmp_path) -> None:
+    env = _saving_env(tmp_path)
+    (tmp_path / "s").mkdir()
+    (tmp_path / "s" / "Shop.json").write_text("not json")
+    first = env.browser.new_context.side_effect
+
+    async def flaky(**kwargs):
+        if "storage_state" in kwargs:
+            raise ValueError("bad state")
+        return await first(**kwargs)
+
+    env.browser.new_context = AsyncMock(side_effect=flaky)
+    pool = BrowserPool(playwright_factory=env.factory, session_dir=tmp_path / "s")
+    async with pool.page(store="Shop", keep_session=True):
+        pass
+    assert len(env.contexts) == 1
+    assert "storage_state" not in env.contexts[0].kwargs

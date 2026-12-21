@@ -21,7 +21,7 @@ class FakePool:
     def __init__(self, page):
         self._page = page
 
-    def page(self):
+    def page(self, **_kwargs):
         page = self._page
 
         class Ctx:

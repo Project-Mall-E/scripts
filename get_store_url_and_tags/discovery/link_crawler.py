@@ -144,7 +144,7 @@ class LinkCrawlerDiscovery(DiscoveryStrategy):
         pages_crawled = 0
         first_page_reason: str | None = None
 
-        async with self.pool.page() as page:
+        async with self.pool.page(store=store.name, keep_session=store.keep_session) as page:
             while queue and pages_crawled < max_pages:
                 url, depth, nav_text = queue.popleft()
 
