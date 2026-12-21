@@ -18,6 +18,7 @@ from .utils.browser import BrowserPool
 from .utils.crawl_guard import CrawlGuard
 from .utils.logger import get_logger
 from .utils.rate_limiter import RateLimiter
+from .utils.urls import normalize_url
 
 logger = get_logger(__name__)
 
@@ -95,6 +96,26 @@ class DiscoveryOrchestrator:
         )
 
     async def _discover_store(self, store: StoreDefinition) -> list[DiscoveredURL]:
+        """The store's category URLs, cut down to its category_allow_list when it has one."""
+        discovered = await self._discover_all(store)
+        # The saved list keeps every URL, so a changed allow list works without a new discovery.
+        if not store.category_allow_list or not discovered:
+            return discovered
+        allowed = {normalize_url(url): url for url in store.category_allow_list}
+        kept = [u for u in discovered if normalize_url(u.url) in allowed]
+        found = {normalize_url(u.url) for u in kept}
+        for key, url in allowed.items():
+            if key not in found:
+                logger.warning("[%s] Listed category is not in the discovered URLs: %s", store.name, url)
+        logger.info(
+            "[%s] Category list: reading %d of %d discovered URLs",
+            store.name,
+            len(found),
+            len(discovered),
+        )
+        return kept
+
+    async def _discover_all(self, store: StoreDefinition) -> list[DiscoveredURL]:
         """Use the saved URL list of the store when it is fresh, else run discovery and save it."""
         if store.disabled_reason or self.cache is None:
             return await self._discover_gated(store)

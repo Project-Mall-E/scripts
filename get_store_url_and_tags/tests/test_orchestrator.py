@@ -226,3 +226,47 @@ async def test_parallel_discovery_runs_at_most_max_concurrent_stores() -> None:
         p.return_value = []
         await orch.run()
     assert peak == 2
+
+
+def _sitemap_urls(*paths: str) -> list[DiscoveredURL]:
+    return [
+        DiscoveredURL(
+            url=f"https://www.teststore.com/{p}", store_name="TestStore", discovery_method="sitemap"
+        )
+        for p in paths
+    ]
+
+
+async def _discover_with_list(
+    allow_list: list[str], found: list[DiscoveredURL]
+) -> list[DiscoveredURL]:
+    config = _make_config()
+    config.stores[0].category_allow_list = allow_list
+    orch = DiscoveryOrchestrator(config=config)
+    with patch.object(DiscoveryOrchestrator, "_discover_all", AsyncMock(return_value=found)):
+        return await orch._discover_store(config.stores[0])
+
+
+async def test_allow_list_keeps_only_listed_urls() -> None:
+    kept = await _discover_with_list(
+        ["https://www.teststore.com/womens/", "https://www.teststore.com/mens"],
+        _sitemap_urls("womens", "womens-sale", "mens"),
+    )
+    assert [u.url for u in kept] == [
+        "https://www.teststore.com/womens",
+        "https://www.teststore.com/mens",
+    ]
+
+
+async def test_allow_list_logs_a_missing_url_and_goes_on(caplog) -> None:
+    kept = await _discover_with_list(
+        ["https://www.teststore.com/womens", "https://www.teststore.com/gone"],
+        _sitemap_urls("womens", "new"),
+    )
+    assert [u.url for u in kept] == ["https://www.teststore.com/womens"]
+    assert "not in the discovered URLs: https://www.teststore.com/gone" in caplog.text
+
+
+async def test_store_without_allow_list_keeps_every_url() -> None:
+    found = _sitemap_urls("womens", "new")
+    assert await _discover_with_list([], found) == found

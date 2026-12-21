@@ -31,6 +31,9 @@ class StoreDefinition:
     seed_urls: list[str] = field(
         default_factory=list
     )  # known category URLs, used when every strategy finds nothing
+    category_allow_list: list[str] = field(
+        default_factory=list
+    )  # when set, only these discovered category URLs are read
     extra_domains: list[str] = field(
         default_factory=list
     )  # other hosts the store legitimately uses (e.g. a redirect domain)

@@ -108,6 +108,7 @@ def load_config(config_path: str | None = None) -> Config:
             max_path_depth=s.get("max_path_depth", None),
             sitemap_urls=s.get("sitemap_urls", []),
             seed_urls=s.get("seed_urls", []),
+            category_allow_list=s.get("category_allow_list", []),
             extra_domains=s.get("extra_domains", []),
             parser=s.get("parser"),
             max_pages=s.get("max_pages", DEFAULT_MAX_PAGES),
@@ -218,6 +219,11 @@ def save_config(config: Config, config_path: str) -> None:
                     else {}
                 ),
                 **({"daily_page_budget": s.daily_page_budget} if s.daily_page_budget else {}),
+                **(
+                    {"category_allow_list": s.category_allow_list}
+                    if s.category_allow_list
+                    else {}
+                ),
                 **({"gallery": s.gallery} if s.gallery else {}),
                 **({"headless": s.headless} if s.headless is not None else {}),
                 **({"proxy_env": s.proxy_env} if s.proxy_env else {}),
