@@ -1,7 +1,9 @@
 import asyncio
 import random
+import time
 from collections import defaultdict
 from collections.abc import Callable, Iterable
+from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Optional
@@ -76,6 +78,81 @@ def merge_duplicate_products(products: list[Product]) -> tuple[list[Product], in
     return merged, duplicates
 
 
+def _prepare(products: list[Product], scraper) -> tuple[list[Product], int]:
+    """Merge the duplicates and give each product its style group, as it is stored."""
+    merged, duplicates = merge_duplicate_products(products)
+    for product in merged:
+        product.style_group_id = scraper.style_group_id(product)
+    return merged, duplicates
+
+
+class _StoreSaver:
+    """Saves one store's products, sending only those that are new or changed since the last save.
+
+    A category page counts as fetched only once its products are saved, so a run that is stopped
+    does not make the next run skip pages whose products never reached storage."""
+
+    def __init__(
+        self,
+        store_name: str,
+        save: Callable[[list[Product]], list[Product]],
+        lock: asyncio.Lock,
+        guard: CrawlGuard,
+    ):
+        self.store_name = store_name
+        self._save = save  # blocking; returns the products it could not save
+        self._lock = lock  # one for all stores: they share the storage client
+        self._guard = guard
+        self._saved: dict[str, Product] = {}  # link key -> the product as last saved
+        self._urls: list[tuple[str, float]] = []  # (page, when read) with products not saved yet
+        self.unsaved: list[Product] = []  # what the last save could not store
+
+    def category_scraped(self, url: str) -> None:
+        self._urls.append((url, time.time()))
+
+    async def save(self, products: list[Product], last: bool = False) -> None:
+        """Save the merged products so far. Products without a link cannot be stored; they are
+        sent with the last save only, so that the provider reports them once."""
+        batch = []
+        for product in products:
+            key = _link_key(product.item_link)
+            if (key is None and last) or (key is not None and self._saved.get(key) != product):
+                batch.append(deepcopy(product))
+        await self._send(batch)
+
+    async def retry(self) -> None:
+        if self.unsaved:
+            await self._send(self.unsaved)
+
+    async def _send(self, batch: list[Product]) -> None:
+        failed: list[Product] = []
+        if batch:
+            try:
+                async with self._lock:
+                    failed = await asyncio.to_thread(self._save, batch)
+            except Exception as e:  # any storage error: keep scraping, try again at the next save
+                logger.error("[%s] Saving %d products failed: %s", self.store_name, len(batch), e)
+                failed = batch
+            else:
+                if failed:
+                    logger.error(
+                        "[%s] %d of %d products could not be saved",
+                        self.store_name,
+                        len(failed),
+                        len(batch),
+                    )
+        failed_keys = {_link_key(p.item_link) for p in failed}
+        for product in batch:
+            key = _link_key(product.item_link)
+            if key is not None and key not in failed_keys:
+                self._saved[key] = product
+        self.unsaved = [p for p in failed if p.item_link]  # no link: a retry cannot help
+        if failed_keys <= {None}:
+            for url, read_at in self._urls:
+                self._guard.mark_category_fetched(url, read_at)
+            self._urls.clear()
+
+
 class ScrapingOrchestrator:
     """
     Orchestrates product scraping from a list of store configuration entries.
@@ -106,7 +183,12 @@ class ScrapingOrchestrator:
         galleries: dict[str, GalleryConfig] | None = None,
         robots_checker: RobotsChecker | None = None,
         proxies: dict[str, str] | None = None,
+        save_products: Callable[[list[Product]], list[Product]] | None = None,
     ):
+        # Blocking function that stores products and returns those it could not; None saves nothing.
+        self.save_products = save_products
+        self._save_lock = asyncio.Lock()
+        self._savers: list[_StoreSaver] = []
         self.robots_checker = robots_checker or RobotsChecker(
             agent=getattr(settings, "robots_agent", "ClothingAggregatorBot"),
             request_agent=getattr(settings, "http_agent", None),
@@ -222,6 +304,10 @@ class ScrapingOrchestrator:
         scraper = None
         is_fallback = False
         probe_reason: str | None = None
+        saver = None
+        if self.save_products is not None:
+            saver = _StoreSaver(store_name, self.save_products, self._save_lock, self.guard)
+            self._savers.append(saver)
         empty_in_a_row = 0
         stopped_skips = 0
         try:
@@ -249,6 +335,7 @@ class ScrapingOrchestrator:
             suspect_limit = (
                 getattr(self.settings, "suspect_block_bytes", 20_000) if self.settings else 20_000
             )
+            save_every = getattr(self.settings, "save_every_category_urls", 10)
             for entry in store_entries:
                 if probe_reason:
                     break
@@ -280,10 +367,14 @@ class ScrapingOrchestrator:
                     suspect_block_bytes=suspect_limit,
                 )
                 logger.info("Found %d products at %s", len(batch), entry.url)
-                if batch:
+                if batch and saver is None:
                     self.guard.mark_category_fetched(entry.url)
+                elif batch:
+                    saver.category_scraped(entry.url)
                 products.extend(batch)
                 stats.urls_scraped += 1
+                if saver is not None and stats.urls_scraped % save_every == 0:
+                    await saver.save(_prepare(products, scraper)[0])
                 if is_fallback and probe_limit > 0:
                     empty_in_a_row = 0 if batch else empty_in_a_row + 1
                     if empty_in_a_row >= probe_limit:
@@ -320,16 +411,19 @@ class ScrapingOrchestrator:
                 store_name,
                 len(store_entries),
             )
-        products, merged_count = merge_duplicate_products(products)
+        products, merged_count = _prepare(products, scraper)
         stats.products = len(products)
-        for product in products:
-            product.style_group_id = scraper.style_group_id(product)
+        has_page_stages = self.enrich_pdp or store_name in self.galleries
+        if saver is not None and has_page_stages:
+            await saver.save(products)  # the product page stages can take hours
         if self.enrich_pdp and products:
             await self._enrich_store(
                 page, store_name, products, stats, timeout_s, getattr(scraper, "gallery_images", None)
             )
         if store_name in self.galleries and products:
             await self._gallery_store(store_name, products, stats)
+        if saver is not None:
+            await saver.save(products, last=True)
         logger.info(
             "[%s] Merged %d duplicate products (same link on several pages); %d unique products",
             store_name,
@@ -410,6 +504,7 @@ class ScrapingOrchestrator:
             entries = filtered_entries
 
         self.store_stats = {}
+        self._savers = []
         if not entries:
             logger.warning("No entries to scrape")
             return []
@@ -444,6 +539,13 @@ class ScrapingOrchestrator:
                         logger.error("[%s] Scraping failed: %s", store_name, result, exc_info=True)
                     else:
                         all_products.extend(result)
+            # A last save that failed has no later save to repeat it, so try once more.
+            for saver in self._savers:
+                await saver.retry()
+                if saver.unsaved:
+                    logger.error(
+                        "[%s] %d products are not saved", saver.store_name, len(saver.unsaved)
+                    )
         finally:
             self.guard.save_state()
             if self._owns_pool:

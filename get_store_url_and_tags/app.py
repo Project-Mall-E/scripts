@@ -183,6 +183,7 @@ async def _run_pipeline(
             "Scraping phase starting (%s) ...",
             "sequential (one store at a time)" if options.sequential else "parallel per store",
         )
+        save_products = _product_saver() if options.store_in_database else None
         scraping_orchestrator = ScrapingOrchestrator(
             headless=options.headless,
             dump_item_html=options.dump_item_html,
@@ -199,6 +200,7 @@ async def _run_pipeline(
             enrich_pdp=options.enrich_pdp,
             galleries=_galleries(config.stores) if options.gallery else None,
             pdp_select=_pdp_selector(options, config.settings) if options.enrich_pdp else None,
+            save_products=save_products,
         )
         products = await scraping_orchestrator.run(
             entries,
@@ -207,12 +209,6 @@ async def _run_pipeline(
         )
         stats = scraping_orchestrator.store_stats
         scrape_stats = stats if isinstance(stats, dict) else {}
-
-        if options.store_in_database and products:
-            provider = _get_storage_provider()
-            failed = provider.upsert_many(products)
-            if failed:
-                logger.error("%d of %d products could not be saved", failed, len(products))
 
     if options.delete_stale_items_days is not None:
         if options.disable_fetch_clothing_items:
@@ -324,6 +320,20 @@ def _galleries(stores) -> dict:
         except (ValueError, TypeError) as e:
             logger.error("[%s] Gallery config ignored: %s", store.name, e)
     return result
+
+
+def _product_saver() -> Callable[[list[Product]], list[Product]]:
+    """The save function for the scraping stage. It connects now, so that missing credentials
+    stop the run before hours of scraping."""
+    provider = _get_storage_provider()
+    provider.connect()
+
+    def save(products: list[Product]) -> list[Product]:
+        failed: list[Product] = []
+        provider.upsert_many(products, failed)
+        return failed
+
+    return save
 
 
 def _pdp_selector(options: PipelineOptions, settings) -> Callable[[list[Product]], list[Product]]:

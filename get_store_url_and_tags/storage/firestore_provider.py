@@ -8,6 +8,31 @@ from typing import Any
 from .base import StorageProvider
 from .common import item_to_dict
 
+# Filled from the product page or the gallery. A listing-only save has them empty.
+_PAGE_FIELDS = (
+    "description",
+    "brand",
+    "sku",
+    "color_name",
+    "material",
+    "list_price",
+    "sale_price",
+    "in_stock",
+    "pdp_fetched_at",
+)
+
+
+def _keep_stored_page_data(data: dict, stored: dict) -> dict:
+    """The update without the empty values that would erase stored page data and photos."""
+    if data.get("pdp_fetched_at"):
+        return data
+    skip = {k for k in _PAGE_FIELDS if data.get(k) is None}
+    if not data.get("product_images"):
+        skip.add("product_images")
+        if stored.get("product_images"):
+            skip.add("item_image_links")
+    return {k: v for k, v in data.items() if k not in skip}
+
 
 def _url_to_document_id(url: str) -> str:
     """Encode URL as a Firestore-safe document ID (base64url, no padding)."""
@@ -45,6 +70,9 @@ class FirestoreStorageProvider(StorageProvider):
         self._client = firestore.client()
         self._collection = self._client.collection(self._collection_name)
 
+    def connect(self) -> None:
+        self._ensure_client()
+
     def upsert(self, item: Any) -> None:
         self._ensure_client()
         data = item_to_dict(item)
@@ -64,7 +92,7 @@ class FirestoreStorageProvider(StorageProvider):
             doc_ref.set(payload)
         else:
             update_payload = {
-                **data,
+                **_keep_stored_page_data(data, snapshot.to_dict() or {}),
                 "updated_time": now,
             }
             doc_ref.update(update_payload)

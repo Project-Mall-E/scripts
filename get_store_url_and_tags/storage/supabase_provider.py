@@ -42,6 +42,9 @@ class SupabaseStorageProvider(StorageProvider):
 
         self._client = create_client(self._url, self._key)
 
+    def connect(self) -> None:
+        self._ensure_client()
+
     def upsert(self, item: Any) -> None:
         self._ensure_client()
         data = item_to_dict(item)
@@ -50,18 +53,23 @@ class SupabaseStorageProvider(StorageProvider):
             raise ValueError("item must have an 'item_link' field")
         self._client.rpc("upsert_product_from_json", {"p": data}).execute()
 
-    def upsert_many(self, items: list[Any]) -> int:
+    def upsert_many(self, items: list[Any], failed_items: list[Any] | None = None) -> int:
         """Save products in batches of ``batch_size`` (one RPC per batch). A failed batch is logged
-        and retried one product at a time. Returns how many products failed."""
+        and retried one product at a time. Returns how many products failed and adds those to
+        ``failed_items``."""
         self._ensure_client()
         failed = 0
+        failed_items = [] if failed_items is None else failed_items
         rows: list[dict] = []
+        sources: dict[int, Any] = {}  # id(row) -> the item it came from
         for item in items:
             data = item_to_dict(item)
             if data.get("item_link"):
                 rows.append(data)
+                sources[id(data)] = item
             else:
                 failed += 1
+                failed_items.append(item)
                 logger.error("Failed to persist product: item has no 'item_link'")
         for start in range(0, len(rows), self._batch_size):
             batch = rows[start : start + self._batch_size]
@@ -76,6 +84,7 @@ class SupabaseStorageProvider(StorageProvider):
                         self._client.rpc("upsert_product_from_json", {"p": data}).execute()
                     except Exception as e2:
                         failed += 1
+                        failed_items.append(sources[id(data)])
                         logger.error("Failed to persist product %s: %s", data["item_link"], e2)
         return failed
 

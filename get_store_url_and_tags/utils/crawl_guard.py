@@ -505,9 +505,9 @@ class CrawlGuard:
     def mark_fetched(self, url: str) -> None:
         self._mark("fetched_at", url)
 
-    def _mark(self, kind: str, url: str) -> None:
+    def _mark(self, kind: str, url: str, at: float | None = None) -> None:
         key = self._key(url)
-        self._state[kind][key] = self._new_marks[kind][key] = time.time()
+        self._state[kind][key] = self._new_marks[kind][key] = time.time() if at is None else at
 
     # --- category pages: skipped while the sitemap says they did not change ---
     @staticmethod
@@ -537,9 +537,10 @@ class CrawlGuard:
         self._counts(store).skipped += 1
         return True
 
-    def mark_category_fetched(self, url: str) -> None:
-        """Call after a category page gave products (a good fetch)."""
-        self._mark("category_fetched_at", url)
+    def mark_category_fetched(self, url: str, at: float | None = None) -> None:
+        """Call after a category page gave products (a good fetch). ``at`` is when the page was
+        read, for a caller that marks it later; default: now."""
+        self._mark("category_fetched_at", url, at)
 
     # --- plain HTTP (sitemaps, robots.txt): ETag / Last-Modified, saved text for a 304 ---
     def _body_path(self, url: str) -> Path | None:

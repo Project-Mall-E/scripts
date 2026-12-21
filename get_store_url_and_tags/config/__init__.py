@@ -51,6 +51,7 @@ class Settings:
     scrape_scroll_delay_seconds: float = 0.6  # delay between scroll steps
     scrape_scroll_count: int = 2  # number of scroll steps to mimic human behavior
     fallback_probe_pages: int = 2  # a store with no parser stops after this many URLs in a row with 0 products (0 = never)
+    save_every_category_urls: int = 10  # with --store-in-database: save a store's products this often
     # Navigation discovery
     navigation_wait_seconds: float = 1.5  # wait after goto before extracting nav
     navigation_hover_delay_seconds: float = 0.2  # delay per hover
@@ -160,6 +161,7 @@ def load_config(config_path: str | None = None) -> Config:
         scrape_scroll_delay_seconds=settings_data.get("scrape_scroll_delay_seconds", 0.6),
         scrape_scroll_count=settings_data.get("scrape_scroll_count", 2),
         fallback_probe_pages=settings_data.get("fallback_probe_pages", 2),
+        save_every_category_urls=settings_data.get("save_every_category_urls", 10),
         navigation_wait_seconds=settings_data.get("navigation_wait_seconds", 1.5),
         navigation_hover_delay_seconds=settings_data.get("navigation_hover_delay_seconds", 0.2),
         navigation_post_hover_seconds=settings_data.get("navigation_post_hover_seconds", 0.5),
@@ -169,6 +171,8 @@ def load_config(config_path: str | None = None) -> Config:
     _check_store_pacing(stores, settings)
     if settings.max_concurrent_stores < 1:
         raise ValueError("max_concurrent_stores must be at least 1")
+    if settings.save_every_category_urls < 1:
+        raise ValueError("save_every_category_urls must be at least 1")
     if settings.store_start_jitter_seconds < 0:
         raise ValueError("store_start_jitter_seconds must not be negative")
     return Config(stores=stores, settings=settings)
@@ -271,6 +275,7 @@ def save_config(config: Config, config_path: str) -> None:
             "scrape_scroll_delay_seconds": config.settings.scrape_scroll_delay_seconds,
             "scrape_scroll_count": config.settings.scrape_scroll_count,
             "fallback_probe_pages": config.settings.fallback_probe_pages,
+            "save_every_category_urls": config.settings.save_every_category_urls,
             "navigation_wait_seconds": config.settings.navigation_wait_seconds,
             "navigation_hover_delay_seconds": config.settings.navigation_hover_delay_seconds,
             "navigation_post_hover_seconds": config.settings.navigation_post_hover_seconds,

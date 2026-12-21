@@ -17,20 +17,26 @@ def _link(item: Any) -> Any:
 class StorageProvider(ABC):
     """Abstract base class for persisting and retrieving items by URL."""
 
+    def connect(self) -> None:
+        """Open the client now; raise when the settings are missing. Default: nothing to open."""
+        return None
+
     @abstractmethod
     def upsert(self, item: Any) -> None:
         """Insert or update a single item."""
         ...
 
-    def upsert_many(self, items: list[Any]) -> int:
-        """Insert or update many items; return how many failed. A failure is logged and does not
-        stop the rest. Backends that can save in bulk override this."""
+    def upsert_many(self, items: list[Any], failed_items: list[Any] | None = None) -> int:
+        """Insert or update many items; return how many failed, and add those to ``failed_items``.
+        A failure is logged and does not stop the rest. Backends that can save in bulk override this."""
         failed = 0
         for item in items:
             try:
                 self.upsert(item)
             except Exception as e:
                 failed += 1
+                if failed_items is not None:
+                    failed_items.append(item)
                 logger.error("Failed to persist product %s: %s", _link(item), e)
         return failed
 

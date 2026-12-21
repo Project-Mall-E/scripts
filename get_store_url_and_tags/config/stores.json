@@ -190,6 +190,7 @@
     "block_rest_hours": 24,
     "max_block_rest_days": 7,
     "store_start_jitter_seconds": 120,
-    "max_concurrent_stores": 3
+    "max_concurrent_stores": 3,
+    "save_every_category_urls": 10
   }
 }

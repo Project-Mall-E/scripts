@@ -255,7 +255,10 @@ async def test_run_pipeline_store_in_database_calls_upsert(tmp_path: Path) -> No
                 mock_provider.upsert_many.return_value = 0
                 mock_get_storage.return_value = mock_provider
                 await run_pipeline(config, options)
-    mock_provider.upsert_many.assert_called_once_with([product])
+    mock_provider.connect.assert_called_once_with()
+    save = mock_scrape_class.call_args.kwargs["save_products"]
+    assert save([product]) == []
+    mock_provider.upsert_many.assert_called_once_with([product], [])
 
 
 def _product(store: str, n: int) -> Product:
