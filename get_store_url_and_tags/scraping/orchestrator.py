@@ -103,11 +103,13 @@ class ScrapingOrchestrator:
         pdp_select: Callable[[list[Product]], list[Product]] | None = None,
         galleries: dict[str, GalleryConfig] | None = None,
         robots_checker: RobotsChecker | None = None,
+        proxies: dict[str, str] | None = None,
     ):
         self.robots_checker = robots_checker or RobotsChecker(
             agent=getattr(settings, "robots_agent", "ClothingAggregatorBot"),
             request_agent=getattr(settings, "http_agent", None),
         )
+        self.proxies = proxies or {}  # store name -> env var NAME holding its proxy URL
         self.headless = headless
         self.dump_item_html = dump_item_html
         self.settings = settings
@@ -177,7 +179,10 @@ class ScrapingOrchestrator:
                 stats.stopped_reason = rest
                 return []
             await self._apply_robots_delay(store_name, store_entries)
-            async with self.pool.page() as page:
+            proxy_env = self.proxies.get(store_name)
+            if proxy_env:
+                logger.info("[%s] Using a proxy for this store", store_name)
+            async with self.pool.page(proxy_env=proxy_env) if proxy_env else self.pool.page() as page:
                 return await self._scrape_store_page(page, store_name, store_entries)
 
     async def _apply_robots_delay(self, store_name: str, store_entries: list[StoreLink]) -> None:
@@ -237,6 +242,9 @@ class ScrapingOrchestrator:
                     store_name, entry.url, entry.lastmod
                 ):
                     logger.info("[%s] Skipping %s: sitemap lastmod %s is not newer than the last good fetch", store_name, entry.url, entry.lastmod)
+                    continue
+                if store_name in self.proxies and not await self.robots_checker.is_allowed(entry.url):
+                    logger.info("[%s] Skipping %s: robots.txt disallows it (proxy in use)", store_name, entry.url)
                     continue
                 logger.info("Scraping products for %s at %s", store_name, entry.url)
                 batch = await scraper.scrape(

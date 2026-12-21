@@ -251,6 +251,8 @@ Cleanup skips a store that gave 0 products, so a store that stays blocked keeps 
 
 **Per-store crawl fields (optional, in a store entry):** `crawl_delay_min_seconds`, `crawl_delay_max_seconds`, `block_backoff_seconds` and `daily_page_budget`. A field the store does not set comes from `settings`. The loader rejects a store whose min delay is larger than its max delay.
 
+**Per-store proxy (optional, owner approval needed per store):** `"proxy_env": "NAME"` names an environment variable that holds the proxy URL (`http://user:pass@host:port`; several URLs separated by commas form a pool, and one is picked per store for the whole run). The URL and login are never stored in the JSON file or logged; the log only says that the store uses a proxy. If the variable is unset the store fails instead of fetching directly. While a store uses a proxy, each category URL is checked against robots.txt before it is loaded; a disallowed URL is skipped. Only the scraping phase uses the proxy: discovery pages and pagination links inside one category are not checked or proxied. Do not set it for a store whose robots.txt disallows our pages.
+
 **Global `settings` (optional in JSON):**
 
 | Key | Default | Description |
