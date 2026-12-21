@@ -46,6 +46,10 @@ class StorageProvider(ABC):
         caller then treats every product as new."""
         return {}
 
+    def list_enrichment_stores(self) -> list[str]:
+        """Names of every store that can have products, in a fixed order."""
+        raise NotImplementedError("list_enrichment_stores is not implemented for this backend")
+
     def list_for_enrichment(self, stores: list[str] | None) -> Iterator[dict]:
         """Every product, lowest id first, with its stored enrichment hash: dicts with id, store,
         item_name, description, color_name, material, item_image_links, tags (names),

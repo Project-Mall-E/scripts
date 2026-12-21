@@ -2,10 +2,11 @@
 
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from itertools import islice
 
 from .ollama_client import OllamaClient, fetch_image_b64
 from .prompt import build_prompt, content_hash, missing_fields, validate
@@ -17,14 +18,31 @@ _GENDER_TAGS = {"womens": "womens", "mens": "mens", "kids": "kids", "unisex": "u
 
 
 @dataclass
-class EnrichResult:
+class StoreCounts:
     tagged: int = 0
     skipped: int = 0
     failed: int = 0
+
+
+@dataclass
+class EnrichResult:
+    by_store: dict[str, StoreCounts] = field(default_factory=dict)
     retries: int = 0
     photo_seconds: float = 0.0
     model_seconds: float = 0.0
     elapsed_seconds: float = 0.0
+
+    @property
+    def tagged(self) -> int:
+        return sum(c.tagged for c in self.by_store.values())
+
+    @property
+    def skipped(self) -> int:
+        return sum(c.skipped for c in self.by_store.values())
+
+    @property
+    def failed(self) -> int:
+        return sum(c.failed for c in self.by_store.values())
 
     @property
     def attempted(self) -> int:
@@ -49,6 +67,12 @@ class EnrichResult:
             f"avg model {self.avg_model_seconds:.2f}s, "
             f"{self.products_per_minute:.1f} products/min"
         )
+
+    def store_summaries(self) -> list[str]:
+        return [
+            f"enrich store {name}: tagged {c.tagged}, skipped {c.skipped}, failed {c.failed}"
+            for name, c in self.by_store.items()
+        ]
 
 
 @dataclass
@@ -130,6 +154,28 @@ def _tag_row(client, row, facts, fetch_image, clock):
         return None, exc, timing
 
 
+def _products_to_tag(storage, store: str, force: bool, counts: StoreCounts) -> Iterator[tuple]:
+    """One store's products that need tags, lowest id first; counts the ones it skips."""
+    for row in storage.list_for_enrichment([store]):
+        facts = site_facts(row)
+        digest = content_hash(facts)
+        if row.get("content_hash") == digest and not force:
+            counts.skipped += 1
+            continue
+        yield row, facts, digest, counts
+
+
+def _take_turns(queues: list[Iterator]) -> Iterator:
+    """One item from each queue in turn; an empty queue drops out."""
+    while queues:
+        for queue in list(queues):
+            item = next(queue, None)
+            if item is None:
+                queues.remove(queue)
+            else:
+                yield item
+
+
 def enrich(
     storage,
     client: OllamaClient,
@@ -142,31 +188,26 @@ def enrich(
 ) -> EnrichResult:
     """Tag products with `workers` threads. Only the calling thread saves and counts, so each
     product is saved once and the storage client is never used from two threads.
+    The stores take turns, one product each, so a stopped or limited run covers all of them.
     `limit` counts the products to tag; skipped products do not count."""
     result = EnrichResult()
     run_start = clock()
-    todo = []
-    for row in storage.list_for_enrichment(stores):
-        facts = site_facts(row)
-        digest = content_hash(facts)
-        if row.get("content_hash") == digest and not force:
-            result.skipped += 1
-            continue
-        todo.append((row, facts, digest))
-        # Stop here, before the next row is asked for, so no further page is read.
-        if limit is not None and len(todo) >= limit:
-            break
+    names = [n for n in dict.fromkeys(stores or storage.list_enrichment_stores()) if n]
+    result.by_store = {name: StoreCounts() for name in names}
+    queues = [_products_to_tag(storage, n, force, result.by_store[n]) for n in names]
+    # islice asks for no row past the limit, so no further page is read.
+    todo = list(islice(_take_turns(queues), limit))
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         futures = {
-            pool.submit(_tag_row, client, row, facts, fetch_image, clock): (row, digest)
-            for row, facts, digest in todo
+            pool.submit(_tag_row, client, row, facts, fetch_image, clock): (row, digest, counts)
+            for row, facts, digest, counts in todo
         }
         for future in as_completed(futures):
-            row, digest = futures[future]
+            row, digest, counts = futures[future]
             tags, exc, timing = future.result()
             if exc is not None:
                 logger.warning("enrich failed for product %s: %s", row["id"], exc)
-                result.failed += 1
+                counts.failed += 1
                 _record(result, row["id"], timing, "failed")
                 continue
             _record(result, row["id"], timing, "tagged")
@@ -185,9 +226,11 @@ def enrich(
                 )
             except Exception as save_exc:  # noqa: BLE001 - a failed save must not stop the batch
                 logger.warning("enrich save failed for product %s: %s", row["id"], save_exc)
-                result.failed += 1
+                counts.failed += 1
                 continue
-            result.tagged += 1
+            counts.tagged += 1
     result.elapsed_seconds = clock() - run_start
+    for line in result.store_summaries():
+        logger.info(line)
     logger.info(result.summary())
     return result

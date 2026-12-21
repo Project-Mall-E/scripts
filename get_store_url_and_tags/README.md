@@ -103,7 +103,10 @@ product whose output fails validation is tried once more with thinking on. `sear
 search only, never filters. Each row stores `enrichment_model`, `enrichment_version`, `enriched_at`.
 Exit code 2 means some products failed.
 
-`enrich` reads every product of the named stores, lowest id first, in pages. `--limit N` tries to
+`enrich` reads every product of the named stores (without `--stores`: every store in the `stores`
+table) in pages. The stores take turns: one product that needs tags from each store, lowest id first
+inside a store. When a store has no more, the others go on. The run ends with the tagged, skipped and
+failed counts for each store (skipped counts only the products read). `--limit N` tries to
 tag at most N products: products skipped as already tagged do not count, and a product that fails
 does. With `--force` no product is skipped. Reading stops once N products are found.
 

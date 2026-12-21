@@ -84,8 +84,11 @@ class FakeStorage(StorageProvider):
 
     def upsert(self, item): ...
     def get_by_url(self, url): ...
+    def list_enrichment_stores(self):
+        return sorted({r["store"] for r in self.rows})
+
     def list_for_enrichment(self, stores):
-        return iter(self.rows)
+        return iter([r for r in self.rows if r["store"] in stores])
 
     def save_enrichment(self, row):
         self.saved.append(row)
@@ -107,6 +110,7 @@ def make_client(replies):
 
 ROW = {
     "id": 7,
+    "store": "Gap",
     "item_name": "Tee",
     "description": "soft",
     "color_name": "Navy",
@@ -366,7 +370,9 @@ class CappedQuery:
 
     def execute(self):
         self.client.queries.append(self)
-        if self.table == "product_enrichment":
+        if self.table == "stores":
+            found = [{"name": n} for n in sorted({r["store"] for r in self.client.rows})]
+        elif self.table == "product_enrichment":
             found = [
                 {"product_id": i, "content_hash": self.client.hashes[i]}
                 for i in self.ids
@@ -427,7 +433,9 @@ def test_enrich_reads_every_page_past_the_server_row_cap():
     result = run_capped(client)
     assert (result.tagged, result.skipped) == (2500, 0)
     assert sorted(client.saved) == list(range(1, 2501))
-    assert [q.after for q in client.pages()] == [None, 1000, 2000, 2500]
+    for store, last in (("Gap", 2499), ("Zara", 2500)):
+        afters = [q.after for q in client.pages() if q.stores == [store]]
+        assert len(afters) == 3 and afters[0] is None and afters[-1] == last
     hash_queries = [q for q in client.queries if q.table == "product_enrichment"]
     assert max(len(q.ids) for q in hash_queries) == 100
 
@@ -456,11 +464,79 @@ def test_force_with_limit_tags_tagged_products_and_stops_reading():
     result = run_capped(client, limit=50, force=True)
     assert (result.tagged, result.skipped) == (50, 0)
     assert sorted(client.saved) == list(range(1, 51))
-    assert len(client.pages()) == 1
-    assert len([q for q in client.queries if q.table == "product_enrichment"]) == 1
+    assert len(client.pages()) == 2  # one page for each store
+    assert len([q for q in client.queries if q.table == "product_enrichment"]) == 2
 
 
 def test_store_filter_applies_to_every_page():
     client = CappedClient(50, cap=10)
     assert run_capped(client, stores=["Gap"]).tagged == 25
     assert all(q.stores == ["Gap"] for q in client.pages())
+
+
+def store_rows(sizes):
+    """Rows with each store's ids in one block, as a real scrape saves them."""
+    rows, next_id = [], 1
+    for store, size in sizes.items():
+        for _ in range(size):
+            rows.append(dict(ROW, id=next_id, store=store, item_name=f"Tee {next_id}x"))
+            next_id += 1
+    return rows
+
+
+def run_stores(storage, fail_names=(), **kw):
+    model, seen = _product_client(fail_names)
+    return enrich(storage, model, fetch_image=lambda u: None, **kw), seen
+
+
+def test_limit_is_split_evenly_between_stores():
+    storage = FakeStorage(store_rows({"Aa": 100, "Bb": 100, "Cc": 100}))
+    result, _ = run_stores(storage, limit=30)
+    assert {n: c.tagged for n, c in result.by_store.items()} == {"Aa": 10, "Bb": 10, "Cc": 10}
+    saved = sorted(r["product_id"] for r in storage.saved)
+    assert saved == [*range(1, 11), *range(101, 111), *range(201, 211)]
+
+
+def test_stores_take_turns_in_the_order_products_are_tagged():
+    _, seen = run_stores(FakeStorage(store_rows({"Aa": 3, "Bb": 3, "Cc": 3})))
+    order = [int(p.split("Tee ")[1].split("x")[0]) for p in seen]
+    assert order == [1, 4, 7, 2, 5, 8, 3, 6, 9]
+
+
+def test_other_stores_use_the_rest_of_the_limit():
+    storage = FakeStorage(store_rows({"Aa": 2, "Bb": 100, "Cc": 100}))
+    result, _ = run_stores(storage, limit=30)
+    assert [c.tagged for c in result.by_store.values()] == [2, 14, 14]
+
+
+def test_tagged_products_do_not_use_up_a_stores_turn():
+    rows = store_rows({"Aa": 20, "Bb": 20})
+    for row in rows[:10]:
+        row["content_hash"] = content_hash(site_facts(row))
+    result, _ = run_stores(FakeStorage(rows), limit=8)
+    assert [(c.tagged, c.skipped) for c in result.by_store.values()] == [(4, 10), (4, 0)]
+
+
+def test_stores_limits_the_run_to_the_named_stores():
+    client = CappedClient(20)
+    result = run_capped(client, stores=["Zara", "Zara", ""], limit=4)
+    assert list(result.by_store) == ["Zara"]
+    assert sorted(client.saved) == [2, 4, 6, 8]
+    assert not [q for q in client.queries if q.table == "stores"]
+
+
+def test_store_names_come_from_the_stores_table():
+    client = CappedClient(10)
+    assert list(run_capped(client).by_store) == ["Gap", "Zara"]
+    assert [q.table for q in client.queries][0] == "stores"
+
+
+def test_store_summaries_count_tagged_skipped_and_failed():
+    rows = store_rows({"Aa": 3, "Bb": 2})
+    rows[0]["content_hash"] = content_hash(site_facts(rows[0]))
+    result, _ = run_stores(FakeStorage(rows), fail_names=("Tee 4x",))
+    assert result.store_summaries() == [
+        "enrich store Aa: tagged 2, skipped 1, failed 0",
+        "enrich store Bb: tagged 1, skipped 0, failed 1",
+    ]
+    assert (result.tagged, result.skipped, result.failed) == (3, 1, 1)

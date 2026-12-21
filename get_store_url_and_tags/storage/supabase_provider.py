@@ -108,6 +108,11 @@ class SupabaseStorageProvider(StorageProvider):
                 found[row["item_link"]] = row.get("pdp_fetched_at")
         return found
 
+    def list_enrichment_stores(self) -> list[str]:
+        self._ensure_client()
+        resp = self._client.from_("stores").select("name").order("name").execute()
+        return [r["name"] for r in resp.data or []]
+
     def list_for_enrichment(self, stores: list[str] | None) -> Iterator[dict]:
         self._ensure_client()
         last_id: int | None = None

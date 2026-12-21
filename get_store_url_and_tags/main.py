@@ -298,7 +298,7 @@ def parse_enrich_args(argv: list[str]) -> argparse.Namespace:
         description=(
             "Tag products with a local Ollama model: category, colour, pattern, material, fit, "
             "sleeve, neckline, occasion, season. Tags products with no LLM tags or whose name, "
-            "description or image URLs changed."
+            "description or image URLs changed. The stores take turns, one product each."
         ),
     )
     parser.add_argument("--stores", default=None, help="Comma-separated store names (default: all)")
@@ -381,6 +381,8 @@ async def enrich_main(argv: list[str]) -> int:
         print(f"enrich: {e}", file=sys.stderr)
         return 1
     print(f"enrich: tagged {result.tagged}, skipped {result.skipped}, failed {result.failed}")
+    for line in result.store_summaries():
+        print(line)
     print(result.summary())
     print(
         f"enrich photos: {photos.downloads} downloaded, {photos.cache_hits} from cache, "
