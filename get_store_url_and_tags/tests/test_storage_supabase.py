@@ -213,3 +213,28 @@ def test_base_provider_default_treats_every_product_as_new() -> None:
         def get_by_url(self, url): ...
 
     assert Minimal().get_pdp_fetched_at(["https://s.com/p"]) == {}
+
+
+def test_supabase_hidden_product_counts_reads_the_rpc() -> None:
+    mock_client = MagicMock()
+    mock_client.rpc.return_value.execute.return_value = MagicMock(
+        data=[{"store": "Alpha", "hidden": 90}, {"store": "Beta", "hidden": 2}]
+    )
+    with patch.object(SupabaseStorageProvider, "_ensure_client"):
+        provider = SupabaseStorageProvider(url="https://fake.supabase.co", key="fake-key")
+        provider._client = mock_client
+
+        counts = provider.hidden_product_counts()
+
+    assert counts == {"Alpha": 90, "Beta": 2}
+    mock_client.rpc.assert_called_once_with("hidden_product_counts", {})
+
+
+def test_supabase_hidden_product_counts_empty() -> None:
+    mock_client = MagicMock()
+    mock_client.rpc.return_value.execute.return_value = MagicMock(data=[])
+    with patch.object(SupabaseStorageProvider, "_ensure_client"):
+        provider = SupabaseStorageProvider(url="https://fake.supabase.co", key="fake-key")
+        provider._client = mock_client
+
+        assert provider.hidden_product_counts() == {}

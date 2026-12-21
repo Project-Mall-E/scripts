@@ -45,3 +45,8 @@ class StorageProvider(ABC):
         raise NotImplementedError(
             "delete_items_not_updated_since is not implemented for this storage backend"
         )
+
+    def hidden_product_counts(self) -> dict[str, int]:
+        """Per store, how many stored products the catalog hides because they were not seen for a
+        long time. Backends without that feature return {}."""
+        return {}

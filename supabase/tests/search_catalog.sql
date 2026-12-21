@@ -116,6 +116,39 @@ begin
   perform pg_temp.check_that((select facets from public.products where id = 3) = '{}', 'facets cleared with enrichment');
 end $$;
 
+-- Hidden products: a row not seen for catalog_stale_days() (default 30) is not returned; the row stays.
+do $$
+declare before_ids bigint[];
+begin
+  perform pg_temp.check_that(public.catalog_stale_days() = 30, 'default limit is 30 days');
+  -- Product 6 (Red Scarf) was last seen 31 days ago, product 5 29 days ago.
+  update public.products set last_seen_at = now() - interval '31 days' where id = 6;
+  update public.products set last_seen_at = now() - interval '29 days' where id = 5;
+  perform pg_temp.check_that(not pg_temp.ids('red') @> array[6]::bigint[], 'search hides a stale product');
+  perform pg_temp.check_that(pg_temp.ids('red') @> array[5]::bigint[], 'search keeps a product seen 29 days ago');
+  perform pg_temp.check_that(not pg_temp.ids('') @> array[6]::bigint[], 'empty query hides a stale product');
+  perform pg_temp.check_that(not pg_temp.ids('scarv') @> array[6]::bigint[], 'typo match hides a stale product');
+  perform pg_temp.check_that((select count(*) from public.products where id = 6) = 1, 'the stale row stays in the table');
+  perform pg_temp.check_that(not exists (select 1 from public.products_with_tags where id = 6), 'view hides a stale product');
+  perform pg_temp.check_that(exists (select 1 from public.products_with_tags where id = 5), 'view keeps a recent product');
+  perform pg_temp.check_that((select coalesce(sum(n), 0) from public.search_catalog_facets('') where facet = 'store' and value = 'ANF') = 2,
+    'facet counts skip the stale product');
+  perform pg_temp.check_that((select hidden from public.hidden_product_counts() where store = 'ANF') = 1
+    and not exists (select 1 from public.hidden_product_counts() where store = 'AE'), 'hidden count per store');
+  -- A later upsert makes it visible again.
+  perform public.upsert_product_from_json('{"item_link":"https://x/6","store":"ANF","item_name":"Red Scarf","price_amount":15}'::jsonb);
+  perform pg_temp.check_that(pg_temp.ids('red') @> array[6]::bigint[], 'an upsert makes the product visible again');
+  perform pg_temp.check_that(exists (select 1 from public.products_with_tags where id = 6), 'view shows it again');
+  perform pg_temp.check_that(not exists (select 1 from public.hidden_product_counts() where store = 'ANF'), 'hidden count back to none');
+  -- The limit is a setting.
+  perform set_config('app.catalog_stale_days', '10', true);
+  perform pg_temp.check_that(not pg_temp.ids('red') @> array[5]::bigint[], 'a smaller limit hides product 5');
+  perform set_config('app.catalog_stale_days', '60', true);
+  perform pg_temp.check_that(pg_temp.ids('red') @> array[5]::bigint[], 'a larger limit shows it');
+  perform set_config('app.catalog_stale_days', '', true);
+  perform pg_temp.check_that(public.catalog_stale_days() = 30, 'empty setting falls back to 30');
+end $$;
+
 -- Roles: signed-in users may call both functions; anon may not.
 do $$
 begin

@@ -186,6 +186,11 @@ mall-e-scrape --stores Abercrombie --store-in-database --delete-stale-items 14
 
 **Auth / RLS:** The scraper should use **`SUPABASE_SERVICE_ROLE_KEY`** only on trusted runners. That key **bypasses RLS** and is required to execute **`upsert_product_from_json`**. Signed-in app clients should use the **`authenticated`** (or **`anon`**) key: RLS grants **`authenticated`** read access (`SELECT`) to the catalog, **`stores`**, and each user’s own **`store_favorites`** rows (`insert`/`delete` favorites as that user). **`anon`** has no catalog or store list access unless you add policies. Do not ship the service role key in end-user apps. See [`../supabase/README.md`](../supabase/README.md) for example queries (URL, full text, tags, description tokens, favorites).
 
+
+### Hidden products (stores that stay blocked)
+
+Cleanup skips a store that gave 0 products, so a store that stays blocked keeps its old rows. Every upsert sets `products.last_seen_at`. The catalog view `products_with_tags`, `search_catalog` and `search_catalog_facets` do not return a product whose `last_seen_at` is older than `catalog_stale_days()` (default 30; set it with `alter database postgres set app.catalog_stale_days = '45'`). The row stays in the table, and a later good run shows the product again. A run with `--store-in-database` logs the hidden count per store (`Hidden products for store ...`). `last_seen_at` is a separate column from `updated_at`, because `updated_at` also moves when enrichment or a trigger touches the row. The migration is `supabase/migrations/20261220130000_products_last_seen_at.sql`; its rollback is in `supabase/rollbacks/`.
+
 ### Config file: `config/stores.json`
 
 **Per-store fields:**

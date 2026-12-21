@@ -16,6 +16,7 @@ If you apply `products.sql` before `stores.sql`, creating `upsert_product_from_j
 |--------|---------|
 | `products`, `tags`, `product_tags` | Normalized catalog; tags only accumulate (the RPC never deletes them) |
 | `product_categories` | One row per product and category page it was seen on: `category_url`, `site_tags`, `first_seen`, `last_seen` |
+| `products.last_seen_at` | Set by every upsert. The view and search hide rows older than `catalog_stale_days()` (default 30, setting `app.catalog_stale_days`); `hidden_product_counts()` (service role) counts them per store. Rollback: `rollbacks/` |
 | `products_with_tags` | Read view (`security_invoker`); `tags` is the union of `product_tags` and `product_categories.site_tags` |
 | `stores` | One row per supported store (`name` PK); same string as `products.store` / `config/stores.json` `name` |
 | `store_favorites` | `(user_id, store_name)` — authenticated users manage their own rows |

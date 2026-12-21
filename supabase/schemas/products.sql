@@ -64,6 +64,7 @@ create table if not exists public.products (
   sale_price numeric(12, 2),
   in_stock boolean,
   pdp_fetched_at timestamptz,
+  last_seen_at timestamptz not null default now(), -- set by every upsert; the catalog hides rows not seen for catalog_stale_days()
   search_doc tsvector, -- weighted search document, kept by triggers (see the search_catalog section)
   facets text[] not null default array[]::text[], -- 'gender:womens', 'category:tops', 'colour:red'
   on_sale boolean generated always as (
@@ -157,6 +158,47 @@ create policy product_enrichment_select_authenticated
   to authenticated
   using (true);
 
+-- 4b) Hide products not seen for a long time. Every upsert sets products.last_seen_at. The catalog view and the
+-- search functions skip rows older than catalog_stale_days() (default 30; change it with
+-- `alter database postgres set app.catalog_stale_days = '45'`). The rows stay in the table, and a later upsert
+-- makes the product visible again. updated_at is not used: it also moves when enrichment or a trigger touches the row.
+create or replace function public.catalog_stale_days()
+returns integer
+language sql
+stable
+set search_path = public, pg_catalog
+as $f$
+  select coalesce(nullif(current_setting('app.catalog_stale_days', true), '')::integer, 30)
+$f$;
+
+create or replace function public.catalog_cutoff()
+returns timestamptz
+language sql
+stable
+set search_path = public, pg_catalog
+as $f$
+  select now() - make_interval(days => public.catalog_stale_days())
+$f$;
+
+create index if not exists idx_products_last_seen_at on public.products (last_seen_at);
+
+-- Per store: how many products are hidden. For the scraper run log (service role only).
+create or replace function public.hidden_product_counts()
+returns table (store text, hidden bigint)
+language sql
+stable
+security invoker
+set search_path = public, pg_catalog
+as $f$
+  select p.store, count(*) from public.products p
+  where p.last_seen_at < public.catalog_cutoff()
+  group by p.store
+  order by p.store
+$f$;
+
+revoke execute on function public.hidden_product_counts() from public, anon, authenticated;
+grant execute on function public.hidden_product_counts() to service_role;
+
 -- 5) View (invoker: RLS on underlying tables applies)
 drop view if exists public.products_with_tags;
 
@@ -188,6 +230,7 @@ select
   p.raw,
   p.created_at,
   p.updated_at,
+  p.last_seen_at,
   coalesce(
     (
       select jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name) order by x.name)
@@ -207,7 +250,8 @@ select
     '[]'::jsonb
   ) as tags
 from public.products p
-left join public.product_enrichment e on e.product_id = p.id;
+left join public.product_enrichment e on e.product_id = p.id
+where p.last_seen_at >= public.catalog_cutoff();
 
 -- 6) Upsert from JSON (matches Python Product asdict: item_image_links, item_descriptions, tags)
 create or replace function public.upsert_product_from_json(p jsonb)
@@ -349,7 +393,8 @@ begin
     original_price_amount = excluded.original_price_amount,
     currency = excluded.currency,
     item_descriptions = excluded.item_descriptions,
-    raw = excluded.raw
+    raw = excluded.raw,
+    last_seen_at = now()
   returning id into v_product_id;
 
   if nullif(trim(coalesce(p ->> 'style_group_id', '')), '') is not null then
@@ -707,7 +752,8 @@ begin
     -- Plain count (no LIMIT): with a LIMIT the planner prefers a table scan when matches are rare.
     select count(*) into fts_count from (
       select 1 from public.products p
-      where p.search_doc @@ tsq
+      where p.last_seen_at >= public.catalog_cutoff()
+        and p.search_doc @@ tsq
         and (stores is null or p.store = any (stores))
         and (facet_gender is null or p.facets @> facet_gender)
         and (facet_category is null or p.facets @> facet_category)
@@ -739,7 +785,8 @@ begin
          else 0
        end)::real as score
     from public.products c
-    where (
+    where c.last_seen_at >= public.catalog_cutoff()
+      and (
         tsq is null and cleaned = ''
         or (tsq is not null and c.search_doc @@ tsq)
         or (use_typo and cleaned <% c.item_name and not exists (
@@ -790,7 +837,9 @@ declare
   fts_count int;
 begin
   if tsq is not null and cleaned <> '' then
-    select count(*) into fts_count from (select 1 from public.products p where p.search_doc @@ tsq) few;
+    select count(*) into fts_count from (
+      select 1 from public.products p where p.last_seen_at >= public.catalog_cutoff() and p.search_doc @@ tsq
+    ) few;
     use_typo := fts_count < 5 and cleaned !~ '["-]' and cleaned !~ '\mor\M';  -- no typo guess for operator queries
   end if;
 
@@ -798,11 +847,12 @@ begin
   with hits as (
     select p.store, p.facets, p.price_amount, p.on_sale
     from public.products p
-    where tsq is null and cleaned = ''
+    where p.last_seen_at >= public.catalog_cutoff()
+      and (tsq is null and cleaned = ''
        or (tsq is not null and p.search_doc @@ tsq)
        or (use_typo and cleaned <% p.item_name and not exists (
              select 1 from unnest(toks) w
-             where not (p.search_doc @@ websearch_to_tsquery('english', w) or w <% p.item_name)))
+             where not (p.search_doc @@ websearch_to_tsquery('english', w) or w <% p.item_name))))
   ),
   flags as (
     select

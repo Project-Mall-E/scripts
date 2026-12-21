@@ -58,3 +58,14 @@ def test_schema_file_has_the_same_functions():
 def test_sql_checks_pass_on_postgres():
     out = subprocess.run(["bash", str(SUPABASE / "tests" / "run.sh")], capture_output=True, text=True, timeout=300)
     assert "ALL SEARCH CHECKS PASSED" in out.stdout, out.stdout + out.stderr
+
+
+@pytest.mark.skipif(shutil.which("docker") is None, reason="needs docker")
+def test_last_seen_migration_and_rollback_round_trip():
+    out = subprocess.run(
+        ["bash", str(SUPABASE / "tests" / "last_seen_migration.sh")],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert "ROUND TRIP PASSED" in out.stdout, out.stdout + out.stderr

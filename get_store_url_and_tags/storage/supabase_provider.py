@@ -131,3 +131,13 @@ class SupabaseStorageProvider(StorageProvider):
         if data is None:
             return 0
         return len(data)
+
+    def hidden_product_counts(self) -> dict[str, int]:
+        """Per store, the products the catalog hides (``last_seen_at`` older than the limit)."""
+        self._ensure_client()
+        resp = self._client.rpc("hidden_product_counts", {}).execute()
+        return {
+            row["store"]: int(row["hidden"])
+            for row in resp.data or []
+            if isinstance(row, dict) and row.get("store") is not None
+        }

@@ -224,6 +224,9 @@ async def _run_pipeline(
                 },
             )
 
+    if options.store_in_database and not options.disable_fetch_clothing_items:
+        _log_hidden_products(options.stores_filter)
+
     from .scraping.scrapers import get_registered_store_names
     from .scraping.structured import PARSER_STRUCTURED
 
@@ -402,6 +405,30 @@ def _delete_stale_for_refreshed_stores(
             store_scope,
             cutoff.isoformat(),
         )
+
+
+def _log_hidden_products(stores_filter: list[str] | None) -> None:
+    """Log, per store, how many products the catalog hides because they were not seen for a long time.
+
+    A store that stays blocked keeps its old rows; this line shows how many of them users no longer see.
+    A failure here is logged and never stops the run."""
+    try:
+        counts = _get_storage_provider().hidden_product_counts()
+    except Exception as e:
+        logger.warning("Could not read the hidden product counts: %s", e)
+        return
+    if not isinstance(counts, dict):
+        return
+    shown = {
+        name: n
+        for name, n in counts.items()
+        if n and (not stores_filter or name in stores_filter)
+    }
+    if not shown:
+        logger.info("Hidden products (not seen for a long time): none.")
+        return
+    for name in sorted(shown):
+        logger.info("Hidden products for store %r: %d (not seen for a long time).", name, shown[name])
 
 
 def _get_storage_provider():

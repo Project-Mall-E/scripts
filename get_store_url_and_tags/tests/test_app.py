@@ -415,3 +415,44 @@ async def test_stale_delete_all_stores_stopped_deletes_nothing(tmp_path: Path) -
         _stale_options(tmp_path), _two_links()[:2], [_product("Alpha", 1)], stats
     )
     provider.delete_items_not_updated_since.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_run_log_lists_hidden_products_per_store(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    import logging
+
+    config = _make_config()
+    links = [StoreLink(name="Alpha", url="https://alpha.com/c", tags=["Womens"])]
+    caplog.set_level(logging.INFO)
+    with patch("get_store_url_and_tags.app.DiscoveryOrchestrator") as mock_orch_class:
+        mock_orch = MagicMock()
+        mock_orch.run = AsyncMock(return_value=links)
+        mock_orch.close = AsyncMock()
+        mock_orch_class.return_value = mock_orch
+        with patch(
+            "get_store_url_and_tags.scraping.orchestrator.ScrapingOrchestrator"
+        ) as scrape_cls:
+            scrape = MagicMock()
+            scrape.run = AsyncMock(return_value=[_product("Alpha", 1)])
+            scrape_cls.return_value = scrape
+            with patch("get_store_url_and_tags.app._get_storage_provider") as mock_get_storage:
+                provider = MagicMock()
+                provider.hidden_product_counts.return_value = {"Alpha": 90, "Beta": 0}
+                mock_get_storage.return_value = provider
+                await run_pipeline(
+                    config, PipelineOptions(store_in_database=True, debug_dir=tmp_path)
+                )
+    text = caplog.text
+    assert "Hidden products for store 'Alpha': 90" in text
+    assert "Beta" not in text
+
+
+def test_log_hidden_products_survives_a_read_error(caplog: pytest.LogCaptureFixture) -> None:
+    from get_store_url_and_tags.app import _log_hidden_products
+
+    with patch("get_store_url_and_tags.app._get_storage_provider") as mock_get_storage:
+        mock_get_storage.return_value.hidden_product_counts.side_effect = RuntimeError("down")
+        _log_hidden_products(None)
+    assert "Could not read the hidden product counts" in caplog.text
