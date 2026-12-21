@@ -170,6 +170,14 @@ Examples:
         ),
     )
     parser.add_argument(
+        "--ignore-block-rest",
+        action="store_true",
+        help=(
+            "Run stores that are resting after a block (see block_rest_hours in the README). "
+            "For a manual test only."
+        ),
+    )
+    parser.add_argument(
         "--pdp-refresh-days",
         type=_positive_int,
         metavar="DAYS",
@@ -214,6 +222,7 @@ def args_to_options(args: argparse.Namespace) -> PipelineOptions:
         enrich_pdp=args.enrich_pdp,
         gallery=args.gallery,
         pdp_refresh_days=args.pdp_refresh_days,
+        ignore_block_rest=args.ignore_block_rest,
         summary_json=args.summary_json,
         debug_dir=Path(__file__).resolve().parent / "debug",
     )

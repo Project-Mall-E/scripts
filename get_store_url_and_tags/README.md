@@ -67,6 +67,9 @@ Hollister (same platform as Abercrombie) needs `--headless=false`: a headless se
 
 A store whose JSON-LD lists only one photo can give the stage its own gallery reader: override `gallery_images(soup)` on the store's scraper. Abercrombie does: it reads every photo in the page's image section (`model1`, `prod1`, `life1` ...), dedupes by image id, and saves each at `policy=product-large` with its view name. Its image host ignores the Scene7 `req=exists` check, so the page is the only source. Run it with `--headless=false`: headless gets the bot check on the first page, and even headed Abercrombie answers "Client Challenge" after a few pages in one session. The crawl guard then backs off and stops the store for the run; the other stores go on.
 
+### Resting a blocked store (`--ignore-block-rest`)
+When the crawl guard stops a store because of a block, it saves the time and reason in `debug/crawl_state.json`. The next runs skip that store before they open a page, and the log and run summary say why ("resting after a block until ..."). The rest is `block_rest_hours` (24) after the first block and doubles for each further block in a row, up to `max_block_rest_days` (7). A run that loads pages for the store with no block clears the count. To try the store anyway, add `--ignore-block-rest`.
+
 ### Gallery images from an image server (`--gallery`)
 
 ```bash
@@ -213,6 +216,7 @@ mall-e-scrape --stores Abercrombie --store-in-database --delete-stale-items 14
 | `block_backoff_seconds` | [30, 120] | On HTTP 403/429 or a bot-check title: wait these times and retry, then stop that store for the run |
 | `max_blocks_per_run` | 3 | Blocks on one store in one run, counted over all its URLs and stages (listing, product page, gallery). A good page load does not reset the count. At the limit the store stops for the run and the reason is logged once |
 | `block_delay_factor` / `max_block_delay_seconds` | 4 / 300 | After a block, the store's delay range is multiplied by the factor (up to the maximum) and stays raised for the rest of the run, even after good pages. Logged at WARNING; the run summary lists the final delay of each slowed store |
+| `block_rest_hours` / `max_block_rest_days` | 24 / 7 | When a block stops a store, the time, the reason and a count of blocks in a row are saved in `debug/crawl_state.json`. The next runs skip that store (log line and run summary say why) until the rest is over: `block_rest_hours` after the first block, doubled for each further block in a row, up to `max_block_rest_days`. A run that loads pages for the store without a block clears the count. Run the store anyway with `--ignore-block-rest` (manual test) |
 | `max_retries` | 3 | Retries for the robots.txt fetch and the sitemap fetch |
 | `request_timeout_seconds` | 30.0 | Timeout for HTTP and browser |
 | `robots_agent` | `ClothingAggregatorBot` | Product token matched against robots.txt rules; also sent as the User-Agent on the robots.txt request |

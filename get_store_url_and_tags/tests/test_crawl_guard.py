@@ -1,5 +1,8 @@
 """Polite crawling: pacing, bot-check stop, daily budget, recent-page skip, image limit, summary."""
 
+import asyncio
+import json
+import time
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -351,3 +354,124 @@ def test_summary_lists_the_final_delay_of_a_slowed_store():
     text = format_summary(rows)
     assert "S slowed after a block: final delay 8-20s" in text
     assert "T slowed" not in text
+
+
+# --- blocks kept across runs: a blocked store rests before the next try ---
+async def _block_store(guard: CrawlGuard, store: str = "S") -> None:
+    """Block the store until the guard stops it."""
+    async def no_sleep(_):
+        return None
+
+    with patch("asyncio.sleep", no_sleep):
+        attempt = 0
+        while await guard.backoff(store, attempt, "HTTP 403"):
+            attempt += 1
+
+
+async def test_a_stop_for_a_block_is_saved_and_the_next_run_skips_the_store(tmp_path):
+    state = tmp_path / "state.json"
+    first = _guard(state_path=state, backoff_seconds=(0.0,), block_rest_hours=24.0)
+    await _block_store(first)
+    first.save_state()
+    saved = json.loads(state.read_text())["blocks"]["S"]
+    assert saved["count"] == 1 and saved["reason"] == "HTTP 403"
+    assert saved["rest_until"] - saved["at"] == pytest.approx(24 * 3600)
+
+    second = _guard(state_path=state)
+    reason = second.apply_rest("S")
+    assert reason and "resting after a block" in reason and "HTTP 403" in reason
+    with pytest.raises(StoreStopped):  # stopped before any page load
+        await second.before_page("S", "s.test")
+    assert second.counts["S"].fetched == 0
+    assert second.apply_rest("Other") is None
+
+
+async def test_ignore_block_rest_runs_the_store(tmp_path):
+    state = tmp_path / "state.json"
+    first = _guard(state_path=state, backoff_seconds=(0.0,))
+    await _block_store(first)
+    first.save_state()
+    second = _guard(state_path=state, ignore_block_rest=True, delay_min=0, delay_max=0)
+    assert second.apply_rest("S") is None
+    await second.before_page("S", "s.test")
+
+
+async def test_the_store_runs_again_when_the_rest_is_over(tmp_path):
+    state = tmp_path / "state.json"
+    first = _guard(state_path=state, backoff_seconds=(0.0,), block_rest_hours=24.0)
+    await _block_store(first)
+    first.save_state()
+    second = _guard(state_path=state)
+    later = time.time() + 25 * 3600
+    with patch("time.time", lambda: later):
+        assert second.apply_rest("S") is None
+
+
+def test_the_rest_doubles_for_each_block_in_a_row_up_to_the_maximum():
+    guard = _guard(block_rest_hours=24.0, max_block_rest_days=7.0)
+    assert [guard.rest_hours_for(n) for n in (1, 2, 3, 4, 5, 9)] == [24, 48, 96, 168, 168, 168]
+
+
+async def test_each_block_in_a_row_doubles_the_saved_rest(tmp_path):
+    state = tmp_path / "state.json"
+    rests = []
+    for _ in range(3):
+        g = _guard(state_path=state, backoff_seconds=(0.0,), block_rest_hours=24.0)
+        await _block_store(g)
+        g.save_state()
+        block = json.loads(state.read_text())["blocks"]["S"]
+        rests.append((block["count"], round((block["rest_until"] - block["at"]) / 3600)))
+    assert rests == [(1, 24), (2, 48), (3, 96)]
+
+
+async def test_a_run_without_a_block_clears_the_count(tmp_path):
+    state = tmp_path / "state.json"
+    first = _guard(state_path=state, backoff_seconds=(0.0,))
+    await _block_store(first)
+    first.save_state()
+    second = _guard(state_path=state, ignore_block_rest=True, delay_min=0, delay_max=0)
+    await second.before_page("S", "s.test")
+    await second.before_page("Other", "o.test")
+    second.save_state()
+    assert "S" not in json.loads(state.read_text())["blocks"]
+
+
+async def test_a_resting_store_keeps_its_block_when_the_run_ends(tmp_path):
+    state = tmp_path / "state.json"
+    first = _guard(state_path=state, backoff_seconds=(0.0,))
+    await _block_store(first)
+    first.save_state()
+    second = _guard(state_path=state)
+    second.apply_rest("S")
+    second.save_state()
+    assert json.loads(state.read_text())["blocks"]["S"]["count"] == 1
+
+
+async def test_a_budget_stop_is_not_a_block(tmp_path):
+    state = tmp_path / "state.json"
+    guard = _guard(state_path=state, default_budget=1, delay_min=0, delay_max=0)
+    await guard.before_page("S", "s.test")
+    with pytest.raises(StoreStopped):
+        await guard.before_page("S", "s.test")
+    guard.save_state()
+    assert json.loads(state.read_text())["blocks"] == {}
+
+
+def test_an_old_state_file_without_blocks_loads(tmp_path):
+    state = tmp_path / "state.json"
+    state.write_text(json.dumps({"day": "2020-01-01", "pages_today": {}, "fetched_at": {"u": 1}}))
+    guard = _guard(state_path=state)
+    assert guard.apply_rest("S") is None
+
+
+async def test_orchestrator_skips_a_resting_store_before_opening_a_page(tmp_path):
+    state = tmp_path / "state.json"
+    first = _guard(state_path=state, backoff_seconds=(0.0,))
+    await _block_store(first)
+    first.save_state()
+    pool = MagicMock()
+    pool.page = MagicMock(side_effect=AssertionError("a page was opened"))
+    orch = ScrapingOrchestrator(pool=pool, crawl_state_path=state)
+    result = await orch._scrape_one_store("S", [StoreLink(name="S", url="https://s.test/a", tags=[])], asyncio.Semaphore(1))
+    assert result == []
+    assert "resting after a block" in orch.store_stats["S"].stopped_reason

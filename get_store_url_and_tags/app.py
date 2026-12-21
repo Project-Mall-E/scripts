@@ -71,6 +71,7 @@ class PipelineOptions:
     )
     gallery: bool = False  # --gallery: save every image-server view of each product
     enrich_pdp: bool = False  # --enrich-pdp: read each due product page (JSON-LD) after the listings
+    ignore_block_rest: bool = False  # --ignore-block-rest: run stores that are resting after a block
     pdp_refresh_days: float | None = None  # --pdp-refresh-days: None = the config setting
     debug_dir: Path | None = None  # where to write dump_store_urls / dump_item_html
     html_sink: Callable[[str, str], None] | None = None  # gets (url, html) of each page scraped
@@ -192,6 +193,7 @@ async def _run_pipeline(
                 if st.block_backoff_seconds
             },
             crawl_state_path=options.debug_dir / "crawl_state.json",
+            ignore_block_rest=options.ignore_block_rest,
             enrich_pdp=options.enrich_pdp,
             galleries=_galleries(config.stores) if options.gallery else None,
             pdp_select=_pdp_selector(options, config.settings) if options.enrich_pdp else None,

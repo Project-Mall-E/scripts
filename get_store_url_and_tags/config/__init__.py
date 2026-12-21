@@ -38,6 +38,8 @@ class Settings:
     block_backoff_seconds: tuple[float, ...] = (30.0, 120.0)  # waits after a block, then the store stops
     block_delay_factor: float = 4.0  # after a block, multiply the store's delay range by this for the rest of the run
     max_block_delay_seconds: float = 300.0  # the raised delay never goes above this
+    block_rest_hours: float = 24.0  # a store that blocked us rests this long before the next run tries it
+    max_block_rest_days: float = 7.0  # each block in a row doubles the rest, up to this
     max_blocks_per_run: int = 3  # blocks on one store in one run (all URLs) before the store stops
     # Scraping (product listing pages)
     scrape_page_wait_seconds: float = 2.5  # wait after page load before scraping
@@ -125,6 +127,8 @@ def load_config(config_path: str | None = None) -> Config:
         max_blocks_per_run=settings_data.get("max_blocks_per_run", 3),
         block_delay_factor=settings_data.get("block_delay_factor", 4.0),
         max_block_delay_seconds=settings_data.get("max_block_delay_seconds", 300.0),
+        block_rest_hours=settings_data.get("block_rest_hours", 24.0),
+        max_block_rest_days=settings_data.get("max_block_rest_days", 7.0),
         scrape_page_wait_seconds=settings_data.get("scrape_page_wait_seconds", 2.5),
         scrape_scroll_delay_seconds=settings_data.get("scrape_scroll_delay_seconds", 0.6),
         scrape_scroll_count=settings_data.get("scrape_scroll_count", 2),
@@ -210,6 +214,8 @@ def save_config(config: Config, config_path: str) -> None:
             "max_blocks_per_run": config.settings.max_blocks_per_run,
             "block_delay_factor": config.settings.block_delay_factor,
             "max_block_delay_seconds": config.settings.max_block_delay_seconds,
+            "block_rest_hours": config.settings.block_rest_hours,
+            "max_block_rest_days": config.settings.max_block_rest_days,
             "scrape_page_wait_seconds": config.settings.scrape_page_wait_seconds,
             "scrape_scroll_delay_seconds": config.settings.scrape_scroll_delay_seconds,
             "scrape_scroll_count": config.settings.scrape_scroll_count,

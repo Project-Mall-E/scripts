@@ -96,6 +96,7 @@ class ScrapingOrchestrator:
         backoffs: dict[str, tuple[float, ...]] | None = None,
         crawl_state_path: Path | None = None,
         guard: CrawlGuard | None = None,
+        ignore_block_rest: bool = False,
         enrich_pdp: bool = False,
         pdp_select: Callable[[list[Product]], list[Product]] | None = None,
         galleries: dict[str, GalleryConfig] | None = None,
@@ -112,14 +113,15 @@ class ScrapingOrchestrator:
         self.pdp_select = pdp_select  # picks the products whose page is due; None = all
         self.galleries = galleries or {}  # --gallery: store name -> image-server gallery config
         self.guard = guard or self._build_guard(
-            settings, budgets, crawl_state_path, delays, backoffs
+            settings, budgets, crawl_state_path, delays, backoffs, ignore_block_rest
         )
         self._owns_pool = pool is None
         self.pool = pool or BrowserPool(headless=headless)
         self.store_stats: dict[str, ScrapeStats] = {}  # filled by run(), read by the run summary
 
     @staticmethod
-    def _build_guard(settings, budgets, state_path, delays=None, backoffs=None) -> CrawlGuard:
+    def _build_guard(settings, budgets, state_path, delays=None, backoffs=None, ignore_block_rest=False
+    ) -> CrawlGuard:
         def get(name, default):
             return getattr(settings, name, default) if settings else default
 
@@ -135,6 +137,9 @@ class ScrapingOrchestrator:
             max_blocks_per_run=get("max_blocks_per_run", 3),
             block_delay_factor=get("block_delay_factor", 4.0),
             max_block_delay_seconds=get("max_block_delay_seconds", 300.0),
+            block_rest_hours=get("block_rest_hours", 24.0),
+            max_block_rest_days=get("max_block_rest_days", 7.0),
+            ignore_block_rest=ignore_block_rest,
             state_path=state_path,
             delays=delays,
             backoffs=backoffs,
@@ -148,6 +153,11 @@ class ScrapingOrchestrator:
     ) -> list[Product]:
         """Scrape all entries for a single store (one context, sequential requests)."""
         async with semaphore:
+            rest = self.guard.apply_rest(store_name)
+            if rest:  # before any page is opened
+                stats = self.store_stats.setdefault(store_name, ScrapeStats())
+                stats.stopped_reason = rest
+                return []
             async with self.pool.page() as page:
                 return await self._scrape_store_page(page, store_name, store_entries)
 

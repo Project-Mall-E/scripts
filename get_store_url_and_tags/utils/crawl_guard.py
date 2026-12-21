@@ -100,6 +100,9 @@ class CrawlGuard:
         max_blocks_per_run: int | None = 3,
         block_delay_factor: float = 4.0,
         max_block_delay_seconds: float = 300.0,
+        block_rest_hours: float = 24.0,
+        max_block_rest_days: float = 7.0,
+        ignore_block_rest: bool = False,
         state_path: Path | None = None,
         delays: dict[str, tuple[float, float]] | None = None,
         backoffs: dict[str, tuple[float, ...]] | None = None,
@@ -115,6 +118,9 @@ class CrawlGuard:
         self.max_blocks_per_run = max_blocks_per_run
         self.block_delay_factor = max(1.0, block_delay_factor)
         self.max_block_delay_seconds = max(0.0, max_block_delay_seconds)
+        self.block_rest_hours = max(0.0, block_rest_hours)
+        self.max_block_rest_days = max(0.0, max_block_rest_days)
+        self.ignore_block_rest = ignore_block_rest
         self.state_path = state_path
         # Per-store overrides, keyed by store name; a store not listed uses the values above.
         self.delays = {
@@ -129,7 +135,7 @@ class CrawlGuard:
     # --- state (pages fetched today, product pages fetched recently) ---
     def _load_state(self) -> dict:
         today = datetime.now(UTC).date().isoformat()
-        state = {"day": today, "pages_today": {}, "fetched_at": {}}
+        state = {"day": today, "pages_today": {}, "fetched_at": {}, "blocks": {}}
         if self.state_path is not None and Path(self.state_path).exists():
             try:
                 saved = json.loads(Path(self.state_path).read_text(encoding="utf-8"))
@@ -137,6 +143,9 @@ class CrawlGuard:
                 logger.warning("Ignoring unreadable crawl state %s: %s", self.state_path, e)
                 return state
             state["fetched_at"] = saved.get("fetched_at", {})
+            blocks = saved.get("blocks", {})  # a file from before blocks were kept has no key
+            if isinstance(blocks, dict):
+                state["blocks"] = {k: v for k, v in blocks.items() if isinstance(v, dict)}
             if saved.get("day") == today:
                 state["pages_today"] = saved.get("pages_today", {})
         return state
@@ -144,6 +153,7 @@ class CrawlGuard:
     def save_state(self) -> None:
         if self.state_path is None:
             return
+        self._clear_blocks_of_clean_stores()
         cutoff = time.time() - self.recent_days * 86400
         self._state["fetched_at"] = {
             u: t for u, t in self._state["fetched_at"].items() if t >= cutoff
@@ -153,6 +163,57 @@ class CrawlGuard:
             Path(self.state_path).write_text(json.dumps(self._state), encoding="utf-8")
         except OSError as e:
             logger.warning("Could not save crawl state %s: %s", self.state_path, e)
+
+    # --- blocks kept across runs (a blocked store rests before the next try) ---
+    def rest_hours_for(self, count: int) -> float:
+        """Rest after the `count`-th block in a row: block_rest_hours, doubled for each more, capped."""
+        hours = self.block_rest_hours * 2 ** max(0, count - 1)
+        return min(hours, self.max_block_rest_days * 24)
+
+    def _record_block(self, store: str, reason: str) -> None:
+        previous = self._state["blocks"].get(store, {})
+        count = int(previous.get("count", 0)) + 1
+        now = time.time()
+        hours = self.rest_hours_for(count)
+        self._state["blocks"][store] = {
+            "at": now,
+            "reason": reason,
+            "count": count,
+            "rest_until": now + hours * 3600,
+        }
+        logger.warning("[%s] Block #%d in a row: resting the store for %.0f hours", store, count, hours)
+
+    def _clear_blocks_of_clean_stores(self) -> None:
+        """A run that loaded pages for a store without one block ends that store's block count."""
+        for store, counts in self.counts.items():
+            if counts.fetched > 0 and counts.blocks == 0:
+                self._state["blocks"].pop(store, None)
+
+    def rest_reason(self, store: str) -> str | None:
+        """Why the store must rest now (a saved block whose rest is not over), else None."""
+        if self.ignore_block_rest:
+            return None
+        block = self._state["blocks"].get(store)
+        if not block:
+            return None
+        until = block.get("rest_until")
+        if not isinstance(until, int | float) or time.time() >= until:
+            return None
+        when = datetime.fromtimestamp(until, UTC).strftime("%Y-%m-%d %H:%M UTC")
+        return (
+            f"resting after a block until {when} "
+            f"(block #{block.get('count', 1)}: {block.get('reason', 'unknown')}); "
+            "use --ignore-block-rest to run it anyway"
+        )
+
+    def apply_rest(self, store: str) -> str | None:
+        """Stop the store for this run before any page load when it is resting. Returns the reason."""
+        reason = self.rest_reason(store)
+        if reason:
+            counts = self._counts(store)
+            counts.stopped_reason = reason
+            logger.warning("[%s] Skipped for the whole run: %s", store, reason)
+        return reason
 
     # --- pacing ---
     def _lock(self, key: str) -> asyncio.Lock:
@@ -229,6 +290,12 @@ class CrawlGuard:
             store, new_low, new_high,
         )
 
+    def _stop_blocked(self, store: str, reason: str, message: str) -> None:
+        """Stop the store for a block and remember it for the next run (once per run)."""
+        if self._counts(store).stopped_reason is None:
+            self._record_block(store, reason)
+        self.stop(store, message)
+
     async def backoff(self, store: str, attempt: int, reason: str) -> bool:
         """Record a block and wait. Returns True if the caller may retry, False when the
         store is now stopped (retries used up, or max_blocks_per_run reached for the whole run)."""
@@ -236,12 +303,12 @@ class CrawlGuard:
         counts.blocks += 1  # the run count: a good page load never resets it
         limit = self.max_blocks_per_run
         if limit is not None and counts.blocks >= limit:
-            self.stop(store, f"blocked ({reason}); {counts.blocks} blocks in this run")
+            self._stop_blocked(store, reason, f"blocked ({reason}); {counts.blocks} blocks in this run")
             return False
         self._slow_down(store)
         waits = self.backoff_for(store)
         if attempt >= len(waits):
-            self.stop(store, f"blocked ({reason}); gave up after {attempt} retries")
+            self._stop_blocked(store, reason, f"blocked ({reason}); gave up after {attempt} retries")
             return False
         wait = waits[attempt]
         logger.warning("[%s] Blocked (%s). Backing off %.0fs ...", store, reason, wait)

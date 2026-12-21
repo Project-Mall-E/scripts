@@ -134,6 +134,8 @@
     "block_backoff_seconds": [30, 120],
     "max_blocks_per_run": 3,
     "block_delay_factor": 4,
-    "max_block_delay_seconds": 300
+    "max_block_delay_seconds": 300,
+    "block_rest_hours": 24,
+    "max_block_rest_days": 7
   }
 }
