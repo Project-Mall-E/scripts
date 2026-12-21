@@ -186,6 +186,8 @@ class ScrapingOrchestrator:
         stats = self.store_stats.setdefault(store_name, ScrapeStats())
         scraper = None
         is_fallback = False
+        probe_reason: str | None = None
+        empty_in_a_row = 0
         try:
             if store_name in self.structured_stores:
                 scraper = StructuredScraper(store_name)
@@ -205,7 +207,12 @@ class ScrapingOrchestrator:
             timeout_s = (
                 getattr(self.settings, "request_timeout_seconds", 30.0) if self.settings else 30.0
             )
+            probe_limit = (
+                getattr(self.settings, "fallback_probe_pages", 2) if self.settings else 2
+            )
             for entry in store_entries:
+                if probe_reason:
+                    break
                 if self.guard.is_stopped(store_name):
                     logger.warning(
                         "[%s] Skipping %s: %s", store_name, entry.url, self.guard.is_stopped(store_name)
@@ -229,6 +236,14 @@ class ScrapingOrchestrator:
                 logger.info("Found %d products at %s", len(batch), entry.url)
                 products.extend(batch)
                 stats.urls_scraped += 1
+                if is_fallback and probe_limit > 0:
+                    empty_in_a_row = 0 if batch else empty_in_a_row + 1
+                    if empty_in_a_row >= probe_limit:
+                        probe_reason = (
+                            f"no parser and no structured data on the first {empty_in_a_row} "
+                            "pages; remaining pages not loaded"
+                        )
+                        logger.warning("[%s] Stopping: %s", store_name, probe_reason)
         except Exception as e:
             stats.error = str(e) or type(e).__name__
             raise
@@ -240,6 +255,8 @@ class ScrapingOrchestrator:
                 stats.blocks = counts.blocks
                 stats.stopped_reason = counts.stopped_reason
                 stats.slowed_delay = counts.slowed_delay
+            if probe_reason and not stats.stopped_reason:
+                stats.stopped_reason = probe_reason
             dropped = getattr(scraper, "cards_dropped", 0)
             stats.cards_dropped = dropped if isinstance(dropped, int) else 0
         if is_fallback and not products:

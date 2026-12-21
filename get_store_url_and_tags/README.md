@@ -195,7 +195,7 @@ mall-e-scrape --stores Abercrombie --store-in-database --delete-stale-items 14
 | `extra_category_patterns` | no | Regex list; URLs matching are kept as category pages |
 | `extra_exclude_patterns` | no | Regex list; URLs matching are excluded |
 | `max_path_depth` | no | Max path segments (e.g. 3 = `/a/b/c`); deeper URLs dropped |
-| `parser` | no | `"structured"` = read only the JSON-LD `Product`/`ItemList`/`@graph` data on the page (`scraping/structured.py`), ignoring any registered scraper. Without it, a store with no registered scraper still tries JSON-LD and logs "no parser and no structured data" when it finds none. An `ItemList` with only URLs gives nothing (product pages are not fetched). |
+| `parser` | no | `"structured"` = read only the JSON-LD `Product`/`ItemList`/`@graph` data on the page (`scraping/structured.py`), ignoring any registered scraper. Without it, a store with no registered scraper still tries JSON-LD, but stops after `fallback_probe_pages` empty URLs in a row; with it, every URL is loaded. An `ItemList` with only URLs gives nothing (product pages are not fetched). |
 
 **Discovery strategies:**
 
@@ -218,6 +218,7 @@ mall-e-scrape --stores Abercrombie --store-in-database --delete-stale-items 14
 | `image_delay_min_seconds` / `image_delay_max_seconds` | 0.5 / 1.5 | Separate limit for image servers (`CrawlGuard.before_image`) |
 | `block_backoff_seconds` | [30, 120] | On HTTP 403/429 or a bot-check title: wait these times and retry, then stop that store for the run |
 | `max_blocks_per_run` | 3 | Blocks on one store in one run, counted over all its URLs and stages (listing, product page, gallery). A good page load does not reset the count. At the limit the store stops for the run and the reason is logged once |
+| `fallback_probe_pages` | 2 | A store with no registered parser (JSON-LD fallback) stops after this many URLs in a row with 0 products. 0 = never stop. Not used for `"parser": "structured"` stores |
 | `block_delay_factor` / `max_block_delay_seconds` | 4 / 300 | After a block, the store's delay range is multiplied by the factor (up to the maximum) and stays raised for the rest of the run, even after good pages. Logged at WARNING; the run summary lists the final delay of each slowed store |
 | `block_rest_hours` / `max_block_rest_days` | 24 / 7 | When a block stops a store, the time, the reason and a count of blocks in a row are saved in `debug/crawl_state.json`. The next runs skip that store (log line and run summary say why) until the rest is over: `block_rest_hours` after the first block, doubled for each further block in a row, up to `max_block_rest_days`. A run that loads pages for the store without a block clears the count. Run the store anyway with `--ignore-block-rest` (manual test) |
 | `max_retries` | 3 | Retries for the robots.txt fetch and the sitemap fetch |
@@ -289,7 +290,7 @@ Hooks: `find_cards(soup)`, `extract_name`, `extract_price`, `extract_link`, `ext
 
 3. **Import the module** in `scraping/scrapers/__init__.py` (`from . import loft`). The class registers itself under its `STORE_NAME`; there is no registry to edit.
 
-Stores in config without a scraper are still discovered (URLs + tags), but their category pages are skipped during scraping with a warning.
+Stores in config without a scraper are still discovered (URLs + tags). During scraping they try the JSON-LD fallback on their category pages, and stop after `fallback_probe_pages` URLs in a row with 0 products (default 2). The log says why once, and the run summary shows it as the stop reason. A store with `"parser": "structured"` is not probed: it keeps loading every URL.
 
 ---
 
@@ -312,7 +313,7 @@ Stores in config without a scraper are still discovered (URLs + tags), but their
    ```
    Check `debug/newstore_urls_<timestamp>.json` for discovered category URLs and tags.
 
-3. **Optional: add a product scraper** so the pipeline can scrape products from that store (see section 3). If you don’t add a scraper, discovery still runs; scraping will log “No scraper available” for that store.
+3. **Optional: add a product scraper** so the pipeline can scrape products from that store (see section 3). If you don’t add a scraper, discovery still runs; scraping tries the JSON-LD fallback on the first `fallback_probe_pages` URLs, then stops that store and logs “No scraper available” if it found nothing.
 
 ---
 

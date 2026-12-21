@@ -45,6 +45,7 @@ class Settings:
     scrape_page_wait_seconds: float = 2.5  # wait after page load before scraping
     scrape_scroll_delay_seconds: float = 0.6  # delay between scroll steps
     scrape_scroll_count: int = 2  # number of scroll steps to mimic human behavior
+    fallback_probe_pages: int = 2  # a store with no parser stops after this many URLs in a row with 0 products (0 = never)
     # Navigation discovery
     navigation_wait_seconds: float = 1.5  # wait after goto before extracting nav
     navigation_hover_delay_seconds: float = 0.2  # delay per hover
@@ -132,6 +133,7 @@ def load_config(config_path: str | None = None) -> Config:
         scrape_page_wait_seconds=settings_data.get("scrape_page_wait_seconds", 2.5),
         scrape_scroll_delay_seconds=settings_data.get("scrape_scroll_delay_seconds", 0.6),
         scrape_scroll_count=settings_data.get("scrape_scroll_count", 2),
+        fallback_probe_pages=settings_data.get("fallback_probe_pages", 2),
         navigation_wait_seconds=settings_data.get("navigation_wait_seconds", 1.5),
         navigation_hover_delay_seconds=settings_data.get("navigation_hover_delay_seconds", 0.2),
         navigation_post_hover_seconds=settings_data.get("navigation_post_hover_seconds", 0.5),
@@ -219,6 +221,7 @@ def save_config(config: Config, config_path: str) -> None:
             "scrape_page_wait_seconds": config.settings.scrape_page_wait_seconds,
             "scrape_scroll_delay_seconds": config.settings.scrape_scroll_delay_seconds,
             "scrape_scroll_count": config.settings.scrape_scroll_count,
+            "fallback_probe_pages": config.settings.fallback_probe_pages,
             "navigation_wait_seconds": config.settings.navigation_wait_seconds,
             "navigation_hover_delay_seconds": config.settings.navigation_hover_delay_seconds,
             "navigation_post_hover_seconds": config.settings.navigation_post_hover_seconds,

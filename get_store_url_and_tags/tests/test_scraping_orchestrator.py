@@ -1,6 +1,7 @@
 """Tests for scraping.orchestrator."""
 
 from dataclasses import replace
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -322,3 +323,83 @@ async def test_run_records_store_error() -> None:
             orch = ScrapingOrchestrator(headless=True)
             await orch.run(entries, sequential=False)
     assert orch.store_stats["StoreA"].error == "boom"
+
+
+def _probe_orchestrator(structured=(), probe=2, parser_found=None):
+    """Orchestrator with a fake scraper in place of the page work; returns (orch, scraper)."""
+    scraper = MagicMock()
+    scraper.scrape = AsyncMock(return_value=[])
+    scraper.cards_dropped = 0
+    scraper.style_group_id = MagicMock(return_value=None)
+    settings = SimpleNamespace(fallback_probe_pages=probe)
+    orch = ScrapingOrchestrator(
+        headless=True, settings=settings, structured_stores=structured, pool=MagicMock()
+    )
+    orch.robots_checker = MagicMock()
+    return orch, scraper
+
+
+def _entries(n):
+    return [StoreLink(name="NoParser", url=f"https://np.com/c/{i}", tags=[]) for i in range(n)]
+
+
+@pytest.mark.asyncio
+async def test_fallback_store_stops_after_probe_pages_with_no_products(caplog) -> None:
+    orch, scraper = _probe_orchestrator(probe=2)
+    with (
+        patch("get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store", return_value=None),
+        patch("get_store_url_and_tags.scraping.orchestrator.StructuredScraper", return_value=scraper),
+    ):
+        result = await orch._scrape_store_page(MagicMock(), "NoParser", _entries(10))
+    assert result == []
+    assert scraper.scrape.call_count == 2
+    stats = orch.store_stats["NoParser"]
+    assert "no parser and no structured data" in stats.stopped_reason
+    assert sum("Stopping:" in r.message for r in caplog.records) == 1
+
+
+@pytest.mark.asyncio
+async def test_fallback_store_keeps_going_while_pages_give_products() -> None:
+    orch, scraper = _probe_orchestrator(probe=2)
+    product = _product("https://np.com/p/1", [])
+    calls = iter([[], [product], [], [], [product]])
+    scraper.scrape = AsyncMock(side_effect=lambda *a, **k: next(calls))
+    with (
+        patch("get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store", return_value=None),
+        patch("get_store_url_and_tags.scraping.orchestrator.StructuredScraper", return_value=scraper),
+    ):
+        await orch._scrape_store_page(MagicMock(), "NoParser", _entries(10))
+    assert scraper.scrape.call_count == 4  # empty, hit, empty, empty -> stop
+    assert orch.store_stats["NoParser"].stopped_reason is not None
+
+
+@pytest.mark.asyncio
+async def test_structured_store_loads_every_url_even_with_no_products() -> None:
+    orch, scraper = _probe_orchestrator(structured=["NoParser"], probe=2)
+    with patch(
+        "get_store_url_and_tags.scraping.orchestrator.StructuredScraper", return_value=scraper
+    ):
+        await orch._scrape_store_page(MagicMock(), "NoParser", _entries(6))
+    assert scraper.scrape.call_count == 6
+    assert orch.store_stats["NoParser"].stopped_reason is None
+
+
+@pytest.mark.asyncio
+async def test_registered_parser_store_loads_every_url_even_with_no_products() -> None:
+    orch, scraper = _probe_orchestrator(probe=2)
+    with patch(
+        "get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store", return_value=scraper
+    ):
+        await orch._scrape_store_page(MagicMock(), "NoParser", _entries(5))
+    assert scraper.scrape.call_count == 5
+
+
+@pytest.mark.asyncio
+async def test_probe_pages_zero_turns_the_stop_off() -> None:
+    orch, scraper = _probe_orchestrator(probe=0)
+    with (
+        patch("get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store", return_value=None),
+        patch("get_store_url_and_tags.scraping.orchestrator.StructuredScraper", return_value=scraper),
+    ):
+        await orch._scrape_store_page(MagicMock(), "NoParser", _entries(5))
+    assert scraper.scrape.call_count == 5

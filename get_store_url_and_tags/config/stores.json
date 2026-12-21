@@ -133,6 +133,7 @@
     "image_delay_max_seconds": 1.5,
     "block_backoff_seconds": [30, 120],
     "max_blocks_per_run": 3,
+    "fallback_probe_pages": 2,
     "block_delay_factor": 4,
     "max_block_delay_seconds": 300,
     "block_rest_hours": 24,
