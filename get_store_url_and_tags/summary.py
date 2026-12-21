@@ -58,6 +58,7 @@ class StoreSummary:
     suspected_blocks: int | None = None
     stopped_reason: str | None = None
     slowed_delay: tuple[float, float] | None = None
+    from_cache: bool = False  # the URLs came from the saved list, not from a discovery
 
 
 def build_summaries(
@@ -70,6 +71,7 @@ def build_summaries(
     scraped: bool = True,
     discovery_pages: dict[str, int] | None = None,
     stopped_reasons: dict[str, str] | None = None,
+    cached_stores: Iterable[str] = (),
 ) -> list[StoreSummary]:
     """
     One summary per store. scrape_stats is None when scraping did not run
@@ -81,6 +83,7 @@ def build_summaries(
     parsers = set(parser_stores)
     disabled = set(disabled_stores)
     stats = scrape_stats or {}
+    cached = set(cached_stores)
 
     rows: list[StoreSummary] = []
     for name in store_names:
@@ -115,6 +118,7 @@ def build_summaries(
                 suspected_blocks=(s.suspected_blocks if s else 0) if ran else None,
                 stopped_reason=(s.stopped_reason if s else None) or (stopped_reasons or {}).get(name),
                 slowed_delay=s.slowed_delay if s else None,
+                from_cache=name in cached,
             )
         )
     return rows
@@ -133,11 +137,12 @@ def _cell(value: int | None) -> str:
 
 def format_summary(summaries: list[StoreSummary]) -> str:
     """Plain-text table, one line per store."""
-    header = ["Store", "Discovery", "URLs found", "URLs scraped", "Products", "Dropped", "Disc. pages", "Pages", "Skipped", "Blocks", "Suspect", "Status"]
+    header = ["Store", "Discovery", "Cached", "URLs found", "URLs scraped", "Products", "Dropped", "Disc. pages", "Pages", "Skipped", "Blocks", "Suspect", "Status"]
     rows = [
         [
             s.store,
             s.strategy,
+            "yes" if s.from_cache else "no",
             _cell(s.urls_found),
             _cell(s.urls_scraped),
             _cell(s.products),

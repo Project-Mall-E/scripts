@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from .config import Config
+from .discovery.cache import CACHE_FILE_NAME, DiscoveryCache
 from .models import Product, StoreLink
 from .orchestrator import DiscoveryOrchestrator
 from .output import dump_discovered_urls, emit_discovery_summary
@@ -71,6 +72,7 @@ class PipelineOptions:
     )
     gallery: bool = False  # --gallery: save every image-server view of each product
     enrich_pdp: bool = False  # --enrich-pdp: read each due product page (JSON-LD) after the listings
+    refresh_discovery: bool = False  # --refresh-discovery: ignore the saved URL lists
     ignore_block_rest: bool = False  # --ignore-block-rest: run stores that are resting after a block
     pdp_refresh_days: float | None = None  # --pdp-refresh-days: None = the config setting
     debug_dir: Path | None = None  # where to write dump_store_urls / dump_item_html
@@ -127,7 +129,15 @@ async def _run_pipeline(
     logger.info("Discovery phase starting ...")
     guard = _build_guard(config, options, options.debug_dir)
     orchestrator = DiscoveryOrchestrator(
-        config=config, headless=options.headless, pool=pool, guard=guard
+        config=config,
+        headless=options.headless,
+        pool=pool,
+        guard=guard,
+        cache=DiscoveryCache(
+            options.debug_dir / CACHE_FILE_NAME,
+            config.settings.discovery_cache_days,
+            refresh=options.refresh_discovery,
+        ),
     )
     try:
         entries = await orchestrator.run(
@@ -241,6 +251,7 @@ async def _run_pipeline(
         scraped=not options.disable_fetch_clothing_items,
         discovery_pages={n: c.discovery_fetched for n, c in guard.counts.items()},
         stopped_reasons={n: c.stopped_reason for n, c in guard.counts.items() if c.stopped_reason},
+        cached_stores=getattr(orchestrator, "cached_stores", set()),
     )
     return PipelineResult(entries=entries, products=products, summaries=summaries)
 

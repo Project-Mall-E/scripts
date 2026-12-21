@@ -170,6 +170,14 @@ Examples:
         ),
     )
     parser.add_argument(
+        "--refresh-discovery",
+        action="store_true",
+        help=(
+            "Run discovery for every store, even when a saved URL list is younger than "
+            "discovery_cache_days. The new list replaces the saved one."
+        ),
+    )
+    parser.add_argument(
         "--ignore-block-rest",
         action="store_true",
         help=(
@@ -222,6 +230,7 @@ def args_to_options(args: argparse.Namespace) -> PipelineOptions:
         enrich_pdp=args.enrich_pdp,
         gallery=args.gallery,
         pdp_refresh_days=args.pdp_refresh_days,
+        refresh_discovery=args.refresh_discovery,
         ignore_block_rest=args.ignore_block_rest,
         summary_json=args.summary_json,
         debug_dir=Path(__file__).resolve().parent / "debug",

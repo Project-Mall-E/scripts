@@ -33,6 +33,7 @@ class Settings:
     suspect_block_bytes: int = 20000  # a page under this size with 0 products counts as a suspected block
     daily_page_budget: int = 500  # page loads per store per day; a store may set its own
     pdp_refresh_days: float = 30.0  # --enrich-pdp reads a product page again after this many days
+    discovery_cache_days: float = 7.0  # reuse a store's saved URL list this long; 0 = always discover
     recent_page_days: float = 7.0  # a product page fetched within this many days is not fetched again
     image_delay_min_seconds: float = 0.5  # image servers (e.g. Scene7) have their own, lighter limit
     image_delay_max_seconds: float = 1.5
@@ -124,6 +125,7 @@ def load_config(config_path: str | None = None) -> Config:
         suspect_block_bytes=settings_data.get("suspect_block_bytes", 20000),
         daily_page_budget=settings_data.get("daily_page_budget", 500),
         pdp_refresh_days=settings_data.get("pdp_refresh_days", 30.0),
+        discovery_cache_days=settings_data.get("discovery_cache_days", 7.0),
         recent_page_days=settings_data.get("recent_page_days", 7.0),
         image_delay_min_seconds=settings_data.get("image_delay_min_seconds", 0.5),
         image_delay_max_seconds=settings_data.get("image_delay_max_seconds", 1.5),
@@ -218,6 +220,7 @@ def save_config(config: Config, config_path: str) -> None:
             "suspect_block_bytes": config.settings.suspect_block_bytes,
             "daily_page_budget": config.settings.daily_page_budget,
             "pdp_refresh_days": config.settings.pdp_refresh_days,
+            "discovery_cache_days": config.settings.discovery_cache_days,
             "recent_page_days": config.settings.recent_page_days,
             "image_delay_min_seconds": config.settings.image_delay_min_seconds,
             "image_delay_max_seconds": config.settings.image_delay_max_seconds,

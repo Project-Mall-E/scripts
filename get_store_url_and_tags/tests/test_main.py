@@ -334,3 +334,10 @@ def test_enrich_pdp_flags_reach_the_options(monkeypatch):
     monkeypatch.setattr("sys.argv", ["prog"])
     options = main.args_to_options(main.parse_args())
     assert options.enrich_pdp is False and options.pdp_refresh_days is None
+
+
+def test_refresh_discovery_flag_reaches_options() -> None:
+    with patch.object(sys, "argv", ["get_store_url_and_tags"]):
+        assert args_to_options(parse_args()).refresh_discovery is False
+    with patch.object(sys, "argv", ["get_store_url_and_tags", "--refresh-discovery"]):
+        assert args_to_options(parse_args()).refresh_discovery is True

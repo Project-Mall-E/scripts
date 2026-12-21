@@ -70,6 +70,9 @@ A store whose JSON-LD lists only one photo can give the stage its own gallery re
 ### Robots.txt Crawl-delay
 If a store's robots.txt has a `Crawl-delay` for `robots_agent` (or for `*`), that many seconds is the minimum delay for the store. The crawl guard (product pages) and the link crawler use the larger of this and their own delay; a larger own delay wins. The log says once per store which delay is used. Navigation discovery loads one page per store, so it has no delay to raise. `Request-rate` is not read.
 
+### Reusing the category URL list (`--refresh-discovery`)
+After a discovery that finds URLs, the run saves each store's URL list to `debug/discovery_cache.json`, with the time and the text the tags come from (link text, page title, breadcrumb). A later run uses the saved list while it is younger than `discovery_cache_days` (7), so no discovery pages load for that store. The robots.txt filter, dedupe and tagging still run on the saved URLs. The run summary has a `Cached` column. `--refresh-discovery` ignores the saved lists and replaces them. `discovery_cache_days: 0` turns the reuse off. A store whose discovery finds 0 URLs keeps its old saved list (log WARNING) and is not served from it. A list is not reused when the store's `homepage` or `discovery_strategy` changed, and a list made only of `seed_urls` is not saved.
+
 ### Resting a blocked store (`--ignore-block-rest`)
 When the crawl guard stops a store because of a block, it saves the time and reason in `debug/crawl_state.json`. The next runs skip that store before they open a page, and the log and run summary say why ("resting after a block until ..."). The rest is `block_rest_hours` (24) after the first block and doubles for each further block in a row, up to `max_block_rest_days` (7). A run that loads pages for the store with no block clears the count. To try the store anyway, add `--ignore-block-rest`.
 

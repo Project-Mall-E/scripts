@@ -3,6 +3,7 @@
 import asyncio
 
 from .config import Config, load_config
+from .discovery.cache import DiscoveryCache
 from .discovery.link_crawler import LinkCrawlerDiscovery
 from .discovery.navigation import NavigationDiscovery
 from .discovery.pipeline import process as pipeline_process
@@ -31,7 +32,9 @@ class DiscoveryOrchestrator:
         headless: bool = True,
         pool: BrowserPool | None = None,
         guard: CrawlGuard | None = None,
+        cache: DiscoveryCache | None = None,
     ):
+        self.cache = cache  # saved URL lists; None = discover on every run
         self.guard = guard  # paces and counts navigation and link crawler page loads
         self.config = config or load_config()
         self.headless = headless
@@ -41,6 +44,8 @@ class DiscoveryOrchestrator:
         )
         # store name -> strategies that found URLs ("sitemap", "seed", ...); read by the run summary
         self.strategies_used: dict[str, str] = {}
+        # stores whose URLs came from the saved list this run; read by the run summary
+        self.cached_stores: set[str] = set()
 
         self.rate_limiter = RateLimiter(
             default_delay=self.config.settings.rate_limit_seconds,
@@ -78,6 +83,37 @@ class DiscoveryOrchestrator:
         )
 
     async def _discover_store(self, store: StoreDefinition) -> list[DiscoveredURL]:
+        """Use the saved URL list of the store when it is fresh, else run discovery and save it."""
+        if store.disabled_reason or self.cache is None:
+            return await self._discover_fresh(store)
+
+        saved = self.cache.get(store.name, store.homepage, store.discovery_strategy)
+        if saved is not None:
+            self.cached_stores.add(store.name)
+            self.strategies_used[store.name] = "+".join(
+                dict.fromkeys(u.discovery_method for u in saved)
+            )
+            logger.info(
+                "[%s] Using %d saved URLs (younger than %s days); --refresh-discovery runs discovery",
+                store.name,
+                len(saved),
+                self.cache.max_age_days,
+            )
+            return saved
+
+        discovered = await self._discover_fresh(store)
+        # Seed URLs come from the config, not from a discovery; they are not worth saving.
+        found = [u for u in discovered if u.discovery_method != "seed"]
+        if found:
+            self.cache.put(store.name, store.homepage, store.discovery_strategy, discovered)
+        elif self.cache.has_entry(store.name):
+            logger.warning(
+                "[%s] Discovery found 0 URLs; keeping the saved URL list from the earlier run",
+                store.name,
+            )
+        return discovered
+
+    async def _discover_fresh(self, store: StoreDefinition) -> list[DiscoveredURL]:
         """
         Run discovery strategies for a single store.
 
