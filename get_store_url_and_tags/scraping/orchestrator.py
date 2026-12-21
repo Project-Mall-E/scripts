@@ -92,6 +92,8 @@ class ScrapingOrchestrator:
         html_sink: Callable[[str, str], None] | None = None,
         max_pages: dict[str, int] | None = None,
         budgets: dict[str, int] | None = None,
+        delays: dict[str, tuple[float, float]] | None = None,
+        backoffs: dict[str, tuple[float, ...]] | None = None,
         crawl_state_path: Path | None = None,
         guard: CrawlGuard | None = None,
         enrich_pdp: bool = False,
@@ -109,13 +111,15 @@ class ScrapingOrchestrator:
         self.enrich_pdp = enrich_pdp  # --enrich-pdp: read each product page after the listings
         self.pdp_select = pdp_select  # picks the products whose page is due; None = all
         self.galleries = galleries or {}  # --gallery: store name -> image-server gallery config
-        self.guard = guard or self._build_guard(settings, budgets, crawl_state_path)
+        self.guard = guard or self._build_guard(
+            settings, budgets, crawl_state_path, delays, backoffs
+        )
         self._owns_pool = pool is None
         self.pool = pool or BrowserPool(headless=headless)
         self.store_stats: dict[str, ScrapeStats] = {}  # filled by run(), read by the run summary
 
     @staticmethod
-    def _build_guard(settings, budgets, state_path) -> CrawlGuard:
+    def _build_guard(settings, budgets, state_path, delays=None, backoffs=None) -> CrawlGuard:
         def get(name, default):
             return getattr(settings, name, default) if settings else default
 
@@ -129,6 +133,8 @@ class ScrapingOrchestrator:
             image_delay_max=get("image_delay_max_seconds", 1.5),
             backoff_seconds=tuple(get("block_backoff_seconds", (30.0, 120.0))),
             state_path=state_path,
+            delays=delays,
+            backoffs=backoffs,
         )
 
     async def _scrape_one_store(

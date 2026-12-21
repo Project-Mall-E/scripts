@@ -198,6 +198,8 @@ mall-e-scrape --stores Abercrombie --store-in-database --delete-stale-items 14
 - **navigation**: Only nav-menu discovery.
 - **links**: Only link-crawler discovery.
 
+**Per-store crawl fields (optional, in a store entry):** `crawl_delay_min_seconds`, `crawl_delay_max_seconds`, `block_backoff_seconds` and `daily_page_budget`. A field the store does not set comes from `settings`. The loader rejects a store whose min delay is larger than its max delay.
+
 **Global `settings` (optional in JSON):**
 
 | Key | Default | Description |

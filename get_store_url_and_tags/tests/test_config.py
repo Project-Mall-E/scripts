@@ -121,3 +121,46 @@ def test_save_config_keeps_per_store_patterns_and_depth(
     assert reloaded.stores[0].extra_category_patterns == [r"/extra/"]
     assert reloaded.stores[0].extra_exclude_patterns == [r"/exclude/"]
     assert reloaded.stores[0].max_path_depth == 4
+
+
+def test_store_crawl_fields_load_and_default_to_none(sample_config_json: Path) -> None:
+    data = json.loads(sample_config_json.read_text())
+    data["stores"][0].update(
+        crawl_delay_min_seconds=20,
+        crawl_delay_max_seconds=40,
+        block_backoff_seconds=[100, 200],
+        daily_page_budget=50,
+    )
+    sample_config_json.write_text(json.dumps(data))
+    config = load_config(str(sample_config_json))
+    s = config.stores[0]
+    assert (s.crawl_delay_min_seconds, s.crawl_delay_max_seconds) == (20, 40)
+    assert s.block_backoff_seconds == (100, 200)
+    assert s.daily_page_budget == 50
+    if len(config.stores) > 1:
+        assert config.stores[1].crawl_delay_min_seconds is None
+
+
+def test_load_config_rejects_min_delay_above_max(sample_config_json: Path) -> None:
+    data = json.loads(sample_config_json.read_text())
+    data["stores"][0].update(crawl_delay_min_seconds=30, crawl_delay_max_seconds=10)
+    sample_config_json.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="crawl_delay_min_seconds.*larger"):
+        load_config(str(sample_config_json))
+
+
+def test_load_config_rejects_store_min_above_global_max(sample_config_json: Path) -> None:
+    data = json.loads(sample_config_json.read_text())
+    data["stores"][0]["crawl_delay_min_seconds"] = 99  # global max is 5
+    sample_config_json.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="larger"):
+        load_config(str(sample_config_json))
+
+
+def test_save_config_keeps_store_crawl_fields(sample_config_json: Path, tmp_path: Path) -> None:
+    data = json.loads(sample_config_json.read_text())
+    data["stores"][0].update(crawl_delay_min_seconds=20, crawl_delay_max_seconds=40)
+    sample_config_json.write_text(json.dumps(data))
+    out = tmp_path / "out.json"
+    save_config(load_config(str(sample_config_json)), str(out))
+    assert load_config(str(out)).stores[0].crawl_delay_max_seconds == 40

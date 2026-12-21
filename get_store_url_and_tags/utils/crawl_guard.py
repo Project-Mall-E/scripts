@@ -97,6 +97,8 @@ class CrawlGuard:
         image_delay_max: float = 1.5,
         backoff_seconds: tuple[float, ...] = (30.0, 120.0),
         state_path: Path | None = None,
+        delays: dict[str, tuple[float, float]] | None = None,
+        backoffs: dict[str, tuple[float, ...]] | None = None,
     ):
         self.delay_min = max(0.0, delay_min)
         self.delay_max = max(self.delay_min, delay_max)
@@ -107,6 +109,11 @@ class CrawlGuard:
         self.image_delay_max = max(self.image_delay_min, image_delay_max)
         self.backoff_seconds = backoff_seconds
         self.state_path = state_path
+        # Per-store overrides, keyed by store name; a store not listed uses the values above.
+        self.delays = {
+            name: (max(0.0, lo), max(max(0.0, lo), hi)) for name, (lo, hi) in (delays or {}).items()
+        }
+        self.backoffs = backoffs or {}
         self.counts: dict[str, CrawlCounts] = {}
         self._last: dict[str, float] = {}  # domain key -> monotonic time of the last request
         self._locks: dict[str, asyncio.Lock] = {}
@@ -161,6 +168,12 @@ class CrawlGuard:
     def budget_for(self, store: str) -> int | None:
         return self.budgets.get(store, self.default_budget)
 
+    def delay_for(self, store: str) -> tuple[float, float]:
+        return self.delays.get(store, (self.delay_min, self.delay_max))
+
+    def backoff_for(self, store: str) -> tuple[float, ...]:
+        return self.backoffs.get(store, self.backoff_seconds)
+
     def is_stopped(self, store: str) -> str | None:
         return self._counts(store).stopped_reason
 
@@ -180,7 +193,8 @@ class CrawlGuard:
         if budget is not None and used >= budget:
             self.stop(store, f"daily page budget of {budget} used")
             raise StoreStopped(store, counts.stopped_reason)
-        await self._pace(domain or store, self.delay_min, self.delay_max)
+        low, high = self.delay_for(store)
+        await self._pace(domain or store, low, high)
         self._state["pages_today"][store] = used + 1
         counts.fetched += 1
 
@@ -193,10 +207,11 @@ class CrawlGuard:
         """Record a block and wait. Returns True if the caller may retry, False when the
         store is now stopped (retries used up)."""
         self._counts(store).blocks += 1
-        if attempt >= len(self.backoff_seconds):
+        waits = self.backoff_for(store)
+        if attempt >= len(waits):
             self.stop(store, f"blocked ({reason}); gave up after {attempt} retries")
             return False
-        wait = self.backoff_seconds[attempt]
+        wait = waits[attempt]
         logger.warning("[%s] Blocked (%s). Backing off %.0fs ...", store, reason, wait)
         await asyncio.sleep(wait)
         return True

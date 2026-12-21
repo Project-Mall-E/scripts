@@ -91,6 +91,11 @@ def load_config(config_path: str | None = None) -> Config:
             parser=s.get("parser"),
             max_pages=s.get("max_pages", DEFAULT_MAX_PAGES),
             daily_page_budget=s.get("daily_page_budget"),
+            crawl_delay_min_seconds=s.get("crawl_delay_min_seconds"),
+            crawl_delay_max_seconds=s.get("crawl_delay_max_seconds"),
+            block_backoff_seconds=(
+                tuple(s["block_backoff_seconds"]) if s.get("block_backoff_seconds") else None
+            ),
             disabled_reason=s.get("disabled_reason"),
             gallery=s.get("gallery"),
         )
@@ -123,7 +128,28 @@ def load_config(config_path: str | None = None) -> Config:
         link_crawler_post_goto_seconds=settings_data.get("link_crawler_post_goto_seconds", 0.5),
     )
 
+    _check_store_pacing(stores, settings)
     return Config(stores=stores, settings=settings)
+
+
+def _check_store_pacing(stores: list[StoreDefinition], settings: "Settings") -> None:
+    """Reject a store whose effective delay range is backwards (min larger than max)."""
+    for s in stores:
+        low = (
+            s.crawl_delay_min_seconds
+            if s.crawl_delay_min_seconds is not None
+            else settings.crawl_delay_min_seconds
+        )
+        high = (
+            s.crawl_delay_max_seconds
+            if s.crawl_delay_max_seconds is not None
+            else settings.crawl_delay_max_seconds
+        )
+        if low > high:
+            raise ValueError(
+                f"Store {s.name!r}: crawl_delay_min_seconds ({low}) is larger than "
+                f"crawl_delay_max_seconds ({high})"
+            )
 
 
 def save_config(config: Config, config_path: str) -> None:
@@ -147,6 +173,15 @@ def save_config(config: Config, config_path: str) -> None:
                 "max_pages": s.max_pages,
                 **({"daily_page_budget": s.daily_page_budget} if s.daily_page_budget else {}),
                 **({"gallery": s.gallery} if s.gallery else {}),
+                **{
+                    k: list(v) if isinstance(v, tuple) else v
+                    for k in (
+                        "crawl_delay_min_seconds",
+                        "crawl_delay_max_seconds",
+                        "block_backoff_seconds",
+                    )
+                    if (v := getattr(s, k)) is not None
+                },
             }
             for s in config.stores
         ],

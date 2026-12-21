@@ -227,3 +227,46 @@ def test_summary_prints_pages_skipped_blocks():
     assert "Pages" in text and "Skipped" in text and "Blocks" in text
     assert rows[0].pages_fetched == 9 and rows[0].pages_skipped == 2 and rows[0].blocks == 1
     assert "S stopped early: blocked (HTTP 429)" in text
+
+
+async def test_store_with_its_own_delay_waits_in_its_own_range():
+    sleeps: dict[str, list[float]] = {"slow": [], "fast": []}
+    current = {"name": ""}
+
+    async def fake_sleep(s):
+        sleeps[current["name"]].append(s)
+
+    guard = _guard(delay_min=2.0, delay_max=5.0, delays={"Slow": (20.0, 40.0)})
+    with patch("asyncio.sleep", fake_sleep), patch("time.monotonic", lambda: 100.0):
+        current["name"] = "slow"
+        for _ in range(20):
+            await guard.before_page("Slow", "slow.com")
+        current["name"] = "fast"
+        for _ in range(20):
+            await guard.before_page("Fast", "fast.com")
+    assert len(sleeps["slow"]) == 19 and all(20.0 <= s <= 40.0 for s in sleeps["slow"])
+    assert len(sleeps["fast"]) == 19 and all(2.0 <= s <= 5.0 for s in sleeps["fast"])
+
+
+async def test_store_with_its_own_backoff_uses_it_and_others_use_the_global():
+    guard = _guard(backoffs={"Slow": (100.0,)})
+    sleeps: list[float] = []
+
+    async def fake_sleep(s):
+        sleeps.append(s)
+
+    with patch("asyncio.sleep", fake_sleep):
+        assert await guard.backoff("Slow", 0, "HTTP 403") is True
+        assert await guard.backoff("Slow", 1, "HTTP 403") is False  # only one step for Slow
+        assert await guard.backoff("Other", 0, "HTTP 403") is True
+        assert await guard.backoff("Other", 1, "HTTP 403") is True
+    assert sleeps == [100.0, 7.0, 11.0]
+
+
+async def test_store_budget_overrides_default():
+    guard = _guard(delay_min=0, delay_max=0, default_budget=5, budgets={"Small": 1})
+    await guard.before_page("Small", "s.com")
+    with pytest.raises(StoreStopped):
+        await guard.before_page("Small", "s.com")
+    for _ in range(5):
+        await guard.before_page("Big", "b.com")

@@ -18,6 +18,9 @@
     },
     {
       "name": "Abercrombie",
+      "crawl_delay_min_seconds": 20,
+      "crawl_delay_max_seconds": 40,
+      "block_backoff_seconds": [120, 300],
       "homepage": "https://www.abercrombie.com/shop/us/",
       "domain": "abercrombie.com",
       "discovery_strategy": "sitemap",
@@ -75,18 +78,27 @@
     }, 
     {
       "name": "Coach",
+      "crawl_delay_min_seconds": 20,
+      "crawl_delay_max_seconds": 40,
+      "block_backoff_seconds": [120, 300],
       "homepage": "https://www.coach.com/shop/",
       "domain": "coach.com",
       "discovery_strategy": "auto"
     },
     {
       "name": "Aritzia",
+      "crawl_delay_min_seconds": 20,
+      "crawl_delay_max_seconds": 40,
+      "block_backoff_seconds": [120, 300],
       "homepage": "https://www.aritzia.com/us/en/clothing/",
       "domain": "aritzia.com",
       "discovery_strategy": "links"
     },
     {
       "name": "Altar'dState",
+      "crawl_delay_min_seconds": 20,
+      "crawl_delay_max_seconds": 40,
+      "block_backoff_seconds": [120, 300],
       "homepage": "https://www.altardstate.com/",
       "domain": "altardstate.com",
       "discovery_strategy": "auto"
@@ -100,6 +112,9 @@
     },
     {
       "name": "Reformation",
+      "crawl_delay_min_seconds": 20,
+      "crawl_delay_max_seconds": 40,
+      "block_backoff_seconds": [120, 300],
       "homepage": "https://www.reformation.com/",
       "domain": "reformation.com",
       "discovery_strategy": "auto"

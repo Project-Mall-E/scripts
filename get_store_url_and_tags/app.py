@@ -174,6 +174,23 @@ async def _run_pipeline(
             budgets={
                 st.name: st.daily_page_budget for st in config.stores if st.daily_page_budget
             },
+            delays={
+                st.name: (
+                    st.crawl_delay_min_seconds
+                    if st.crawl_delay_min_seconds is not None
+                    else config.settings.crawl_delay_min_seconds,
+                    st.crawl_delay_max_seconds
+                    if st.crawl_delay_max_seconds is not None
+                    else config.settings.crawl_delay_max_seconds,
+                )
+                for st in config.stores
+                if st.crawl_delay_min_seconds is not None or st.crawl_delay_max_seconds is not None
+            },
+            backoffs={
+                st.name: st.block_backoff_seconds
+                for st in config.stores
+                if st.block_backoff_seconds
+            },
             crawl_state_path=options.debug_dir / "crawl_state.json",
             enrich_pdp=options.enrich_pdp,
             galleries=_galleries(config.stores) if options.gallery else None,

@@ -39,6 +39,9 @@ class StoreDefinition:
     )
     max_pages: int = DEFAULT_MAX_PAGES  # pages / load-more steps read per category
     daily_page_budget: int | None = None  # page loads per day for this store; None = global default
+    crawl_delay_min_seconds: float | None = None  # None = settings value
+    crawl_delay_max_seconds: float | None = None  # None = settings value
+    block_backoff_seconds: tuple[float, ...] | None = None  # None = settings value
     disabled_reason: str | None = None  # when set, the store is skipped with one log line
     gallery: dict | None = None  # image-server gallery (see scraping/scene7.py); None = none
 
