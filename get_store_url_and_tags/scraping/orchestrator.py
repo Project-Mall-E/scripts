@@ -8,6 +8,7 @@ from urllib.parse import urldefrag
 
 from bs4 import BeautifulSoup
 
+from ..filters.robots_checker import RobotsChecker
 from ..models import Product, StoreLink
 from ..summary import ScrapeStats
 from ..utils.browser import BrowserPool
@@ -100,7 +101,11 @@ class ScrapingOrchestrator:
         enrich_pdp: bool = False,
         pdp_select: Callable[[list[Product]], list[Product]] | None = None,
         galleries: dict[str, GalleryConfig] | None = None,
+        robots_checker: RobotsChecker | None = None,
     ):
+        self.robots_checker = robots_checker or RobotsChecker(
+            agent=getattr(settings, "robots_agent", "ClothingAggregatorBot")
+        )
         self.headless = headless
         self.dump_item_html = dump_item_html
         self.settings = settings
@@ -158,8 +163,20 @@ class ScrapingOrchestrator:
                 stats = self.store_stats.setdefault(store_name, ScrapeStats())
                 stats.stopped_reason = rest
                 return []
+            await self._apply_robots_delay(store_name, store_entries)
             async with self.pool.page() as page:
                 return await self._scrape_store_page(page, store_name, store_entries)
+
+    async def _apply_robots_delay(self, store_name: str, store_entries: list[StoreLink]) -> None:
+        """Read the store's robots.txt Crawl-delay and make it the guard's minimum delay."""
+        if not store_entries:
+            return
+        try:
+            seconds = await self.robots_checker.crawl_delay(store_entries[0].url)
+        except Exception as e:  # robots.txt is optional input here: never stop the scrape for it
+            logger.warning("[%s] Could not read the robots.txt Crawl-delay: %s", store_name, e)
+            return
+        self.guard.set_robots_delay(store_name, seconds)
 
     async def _scrape_store_page(
         self, page, store_name: str, store_entries: list[StoreLink]

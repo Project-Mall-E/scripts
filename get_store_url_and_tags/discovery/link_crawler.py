@@ -43,6 +43,7 @@ class LinkCrawlerDiscovery(DiscoveryStrategy):
         self.post_goto_seconds = post_goto_seconds
         self.rate_limiter = rate_limiter or RateLimiter()
         self.robots_checker = robots_checker or RobotsChecker()
+        self._logged_delay: set[str] = set()
         self.classifier = classifier or URLClassifier()
         self._owns_pool = pool is None
         self.pool = pool or BrowserPool(headless=headless)
@@ -146,7 +147,14 @@ class LinkCrawlerDiscovery(DiscoveryStrategy):
                 if not await self.robots_checker.is_allowed(url):
                     continue
 
-                await self.rate_limiter.acquire(store.domain)
+                robots_delay = await self.robots_checker.crawl_delay(url)
+                if robots_delay and store.name not in self._logged_delay:
+                    self._logged_delay.add(store.name)
+                    logger.info(
+                        "[%s] robots.txt Crawl-delay is %.1fs: used as the minimum delay",
+                        store.name, robots_delay,
+                    )
+                await self.rate_limiter.acquire(store.domain, min_delay=robots_delay)
 
                 try:
                     logger.debug("[%s] Crawling (depth=%s): %s", store.name, depth, url)

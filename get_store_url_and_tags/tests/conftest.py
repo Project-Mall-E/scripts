@@ -119,3 +119,17 @@ def _asdict(obj: Any) -> dict:
     if is_dataclass(obj) and not isinstance(obj, type):
         return asdict(obj)
     raise TypeError("item must be a dataclass instance or dict")
+
+
+@pytest.fixture(autouse=True)
+def _no_robots_crawl_delay_lookup(request, monkeypatch):
+    """Keep tests off the network: the Crawl-delay lookup returns None unless a test sets it up."""
+    if request.module.__name__.endswith(("test_filters_robots_checker", "test_robots_crawl_delay")):
+        return
+
+    async def _none(self, url):
+        return None
+
+    from get_store_url_and_tags.filters.robots_checker import RobotsChecker
+
+    monkeypatch.setattr(RobotsChecker, "crawl_delay", _none)

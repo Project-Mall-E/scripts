@@ -107,6 +107,25 @@ class RobotsChecker:
             self._parsers[domain] = parser
             return parser
 
+    async def crawl_delay(self, url: str) -> float | None:
+        """
+        Seconds the store's robots.txt asks us to wait between requests, or None.
+
+        Uses the group for our agent and falls back to the `*` group (urllib does both).
+        A missing, unreadable or negative value gives None.
+        """
+        parser = await self._fetch_robots(self._get_domain(url), self._get_robots_url(url))
+        if parser is None or isinstance(parser, _DisallowAll):
+            return None
+        raw = parser.crawl_delay(self.agent)
+        if raw is None:
+            return None
+        try:
+            delay = float(raw)
+        except (TypeError, ValueError):
+            return None
+        return delay if delay > 0 else None
+
     async def is_allowed(self, url: str) -> bool:
         """
         Check if a URL is allowed by robots.txt.

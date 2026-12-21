@@ -127,6 +127,7 @@ class CrawlGuard:
             name: (max(0.0, lo), max(max(0.0, lo), hi)) for name, (lo, hi) in (delays or {}).items()
         }
         self.backoffs = backoffs or {}
+        self.robots_delays: dict[str, float] = {}  # store -> Crawl-delay from robots.txt
         self.counts: dict[str, CrawlCounts] = {}
         self._last: dict[str, float] = {}  # domain key -> monotonic time of the last request
         self._locks: dict[str, asyncio.Lock] = {}
@@ -236,11 +237,30 @@ class CrawlGuard:
     def budget_for(self, store: str) -> int | None:
         return self.budgets.get(store, self.default_budget)
 
+    def set_robots_delay(self, store: str, seconds: float | None) -> None:
+        """Keep the store's robots.txt Crawl-delay; delay_for never goes below it. Logs once."""
+        if not seconds or seconds <= 0 or store in self.robots_delays:
+            return
+        self.robots_delays[store] = seconds
+        low, high = self.delays.get(store, (self.delay_min, self.delay_max))
+        if seconds > low:
+            logger.info(
+                "[%s] robots.txt Crawl-delay is %.1fs: using it as the minimum delay (own delay %.1f-%.1fs)",
+                store, seconds, low, high,
+            )
+        else:
+            logger.info(
+                "[%s] robots.txt Crawl-delay is %.1fs: own minimum delay %.1fs is already larger",
+                store, seconds, low,
+            )
+
     def delay_for(self, store: str) -> tuple[float, float]:
         slowed = self._counts(store).slowed_delay
-        if slowed is not None:
-            return slowed
-        return self.delays.get(store, (self.delay_min, self.delay_max))
+        low, high = slowed if slowed is not None else self.delays.get(
+            store, (self.delay_min, self.delay_max)
+        )
+        floor = self.robots_delays.get(store, 0.0)
+        return max(low, floor), max(high, floor)
 
     def backoff_for(self, store: str) -> tuple[float, ...]:
         return self.backoffs.get(store, self.backoff_seconds)

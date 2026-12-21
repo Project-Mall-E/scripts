@@ -67,6 +67,9 @@ Hollister (same platform as Abercrombie) needs `--headless=false`: a headless se
 
 A store whose JSON-LD lists only one photo can give the stage its own gallery reader: override `gallery_images(soup)` on the store's scraper. Abercrombie does: it reads every photo in the page's image section (`model1`, `prod1`, `life1` ...), dedupes by image id, and saves each at `policy=product-large` with its view name. Its image host ignores the Scene7 `req=exists` check, so the page is the only source. Run it with `--headless=false`: headless gets the bot check on the first page, and even headed Abercrombie answers "Client Challenge" after a few pages in one session. The crawl guard then backs off and stops the store for the run; the other stores go on.
 
+### Robots.txt Crawl-delay
+If a store's robots.txt has a `Crawl-delay` for `robots_agent` (or for `*`), that many seconds is the minimum delay for the store. The crawl guard (product pages) and the link crawler use the larger of this and their own delay; a larger own delay wins. The log says once per store which delay is used. Navigation discovery loads one page per store, so it has no delay to raise. `Request-rate` is not read.
+
 ### Resting a blocked store (`--ignore-block-rest`)
 When the crawl guard stops a store because of a block, it saves the time and reason in `debug/crawl_state.json`. The next runs skip that store before they open a page, and the log and run summary say why ("resting after a block until ..."). The rest is `block_rest_hours` (24) after the first block and doubles for each further block in a row, up to `max_block_rest_days` (7). A run that loads pages for the store with no block clears the count. To try the store anyway, add `--ignore-block-rest`.
 

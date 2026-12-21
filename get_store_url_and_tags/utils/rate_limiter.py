@@ -27,17 +27,18 @@ class RateLimiter:
         self._last_request_time: dict[str, float] = defaultdict(float)
         self._locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
 
-    async def acquire(self, domain: str) -> None:
+    async def acquire(self, domain: str, min_delay: float | None = None) -> None:
         """
         Wait until it's safe to make a request to the given domain.
 
         Args:
             domain: The domain to rate limit (e.g., 'abercrombie.com')
+            min_delay: A larger minimum for this call (e.g. the robots.txt Crawl-delay)
         """
         async with self._locks[domain]:
             now = time.monotonic()
             elapsed = now - self._last_request_time[domain]
-            wait_time = self.default_delay - elapsed
+            wait_time = max(self.default_delay, min_delay or 0.0) - elapsed
             if self.jitter_seconds > 0 and wait_time > 0:
                 jitter = random.uniform(-self.jitter_seconds, self.jitter_seconds)
                 wait_time = max(0.0, wait_time + jitter)
