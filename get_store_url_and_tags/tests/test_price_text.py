@@ -19,6 +19,7 @@ from get_store_url_and_tags.utils.price_text import clean_price_text
         ("Was $1,100, now $900$1,100$900", "$1,100 $900"),
         ("Now:$107.99 — $199.99", "$107.99 — $199.99"),
         ("Was $80, now $60$60", "$80 $60"),
+        ("Was $50, now $25 50% off $25", "$50 $25"),
         ("$65", "$65"),
         ("$25$25", "$25$25"),
         ("From $12", "From $12"),

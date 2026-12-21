@@ -14,10 +14,11 @@ _SENTENCE_RE = re.compile(
 _LABEL_RE = re.compile(r"\b(?:was|now)\b\s*:?\s*(?=[$€£¥])", re.IGNORECASE)
 _GLUED_RE = re.compile(r"(?<=\d)(?=[$€£¥])")
 _NUMBER_RE = re.compile(r"\d(?:[\d.,]*\d)?")
+_MARKED_RE = re.compile(rf"[$€£¥]\s?({_NUMBER_RE.pattern})")
 
 
-def _numbers(text: str) -> set[float]:
-    return {float(n.replace(",", "")) for n in _NUMBER_RE.findall(text) if n.count(".") <= 1}
+def _numbers(found: list[str]) -> set[float]:
+    return {float(n.replace(",", "")) for n in found if n.count(".") <= 1}
 
 
 def clean_price_text(text: str | None) -> str | None:
@@ -34,7 +35,9 @@ def clean_price_text(text: str | None) -> str | None:
     if sentence:
         was, now = sentence.group("was").strip(), sentence.group("now").strip()
         rest = (cleaned[: sentence.start()] + cleaned[sentence.end() :]).strip()
-        cleaned = rest if _numbers(was) | _numbers(now) <= _numbers(rest) else f"{was} {now}"
+        said = _numbers(_NUMBER_RE.findall(f"{was} {now}"))
+        # Only amounts with a currency sign count: the 50 in "50% off" is not a price.
+        cleaned = rest if said <= _numbers(_MARKED_RE.findall(rest)) else f"{was} {now}"
     cleaned = _LABEL_RE.sub("", cleaned)
     if cleaned == text:
         return text
