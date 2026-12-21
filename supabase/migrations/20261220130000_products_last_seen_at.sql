@@ -374,7 +374,7 @@ returns table (
 language plpgsql
 stable
 security invoker
-set search_path = public, pg_catalog
+set search_path = public, extensions, pg_catalog
 as $func$
 declare
   lim int := greatest(1, least(coalesce(page_size, 40), 100));
@@ -466,7 +466,7 @@ returns table (facet text, value text, n bigint)
 language plpgsql
 stable
 security invoker
-set search_path = public, pg_catalog
+set search_path = public, extensions, pg_catalog
 as $func$
 declare
   tsq tsquery := public.search_catalog_tsquery(q);
