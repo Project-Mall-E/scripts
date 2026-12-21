@@ -252,6 +252,7 @@ async def _run_pipeline(
         discovery_pages={n: c.discovery_fetched for n, c in guard.counts.items()},
         stopped_reasons={n: c.stopped_reason for n, c in guard.counts.items() if c.stopped_reason},
         cached_stores=getattr(orchestrator, "cached_stores", set()),
+        blocked_stores=[n for n, c in guard.counts.items() if c.blocked],
     )
     return PipelineResult(entries=entries, products=products, summaries=summaries)
 

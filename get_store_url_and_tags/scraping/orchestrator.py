@@ -201,6 +201,7 @@ class ScrapingOrchestrator:
         is_fallback = False
         probe_reason: str | None = None
         empty_in_a_row = 0
+        stopped_skips = 0
         try:
             if store_name in self.structured_stores:
                 scraper = StructuredScraper(store_name)
@@ -230,9 +231,7 @@ class ScrapingOrchestrator:
                 if probe_reason:
                     break
                 if self.guard.is_stopped(store_name):
-                    logger.warning(
-                        "[%s] Skipping %s: %s", store_name, entry.url, self.guard.is_stopped(store_name)
-                    )
+                    stopped_skips += 1
                     continue
                 if entry.lastmod and self.guard.should_skip_unchanged(
                     store_name, entry.url, entry.lastmod
@@ -272,12 +271,17 @@ class ScrapingOrchestrator:
             stats.error = str(e) or type(e).__name__
             raise
         finally:
+            if stopped_skips:
+                logger.warning(
+                    "[%s] Skipped %d URLs: %s", store_name, stopped_skips, self.guard.is_stopped(store_name)
+                )
             counts = self.guard.counts.get(store_name)
             if counts is not None:
                 stats.pages_fetched = counts.fetched
                 stats.pages_skipped = counts.skipped
                 stats.blocks = counts.blocks
                 stats.stopped_reason = counts.stopped_reason
+                stats.blocked = counts.blocked
                 stats.slowed_delay = counts.slowed_delay
             if probe_reason and not stats.stopped_reason:
                 stats.stopped_reason = probe_reason
@@ -345,6 +349,7 @@ class ScrapingOrchestrator:
                 stats.pages_skipped = counts.skipped
                 stats.blocks = counts.blocks
                 stats.stopped_reason = counts.stopped_reason
+                stats.blocked = counts.blocked
                 stats.slowed_delay = counts.slowed_delay
 
     async def _gallery_store(

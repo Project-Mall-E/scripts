@@ -83,6 +83,7 @@ class CrawlCounts:
     skipped: int = 0
     blocks: int = 0
     stopped_reason: str | None = None
+    blocked: bool = False  # the store was stopped because of a block (not a budget or rest)
     slowed_delay: tuple[float, float] | None = None  # raised delay range after a block
 
 
@@ -343,6 +344,7 @@ class CrawlGuard:
         """Stop the store for a block and remember it for the next run (once per run)."""
         if self._counts(store).stopped_reason is None:
             self._record_block(store, reason)
+            self._counts(store).blocked = True
         self.stop(store, message)
 
     async def backoff(self, store: str, attempt: int, reason: str) -> bool:

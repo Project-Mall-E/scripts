@@ -12,10 +12,11 @@ STATUS_NO_PARSER = "no-parser"
 STATUS_NO_URLS = "no-urls"
 STATUS_NO_PRODUCTS = "no-products"
 STATUS_ERROR = "error"
+STATUS_BLOCKED = "blocked"  # the crawl guard stopped the store because of a block
 STATUS_DISABLED = "disabled"  # store turned off in config; skipped on purpose, never a failure
 
 # Statuses that make the run exit with code 2
-FAILING_STATUSES = frozenset({STATUS_NO_URLS, STATUS_NO_PRODUCTS, STATUS_ERROR})
+FAILING_STATUSES = frozenset({STATUS_NO_URLS, STATUS_NO_PRODUCTS, STATUS_ERROR, STATUS_BLOCKED})
 
 EXIT_OK = 0
 EXIT_STORE_FAILED = 2
@@ -34,6 +35,7 @@ class ScrapeStats:
     blocks: int = 0  # HTTP 403/429 or bot-check pages met
     suspected_blocks: int = 0  # small pages with 0 products (may be a block page)
     stopped_reason: str | None = None  # why the store stopped early (block or budget)
+    blocked: bool = False  # the stop was a block
     slowed_delay: tuple[float, float] | None = None  # delay range after a block slowed the store
     pdp_fetched: int = 0  # product pages read by --enrich-pdp
     pdp_failed: int = 0  # product pages that failed; tried again on a later run
@@ -72,6 +74,7 @@ def build_summaries(
     discovery_pages: dict[str, int] | None = None,
     stopped_reasons: dict[str, str] | None = None,
     cached_stores: Iterable[str] = (),
+    blocked_stores: Iterable[str] = (),
 ) -> list[StoreSummary]:
     """
     One summary per store. scrape_stats is None when scraping did not run
@@ -84,6 +87,7 @@ def build_summaries(
     disabled = set(disabled_stores)
     stats = scrape_stats or {}
     cached = set(cached_stores)
+    blocked = set(blocked_stores)
 
     rows: list[StoreSummary] = []
     for name in store_names:
@@ -91,17 +95,20 @@ def build_summaries(
         s = stats.get(name)
         if name in disabled:
             status = STATUS_DISABLED
-        elif name not in parsers:
-            status = STATUS_NO_PARSER
         elif s is not None and s.error:
             status = STATUS_ERROR
+        elif name in blocked or (s is not None and s.blocked):
+            status = STATUS_BLOCKED
+        elif name not in parsers:
+            status = STATUS_NO_PARSER
         elif urls == 0:
             status = STATUS_NO_URLS
         elif scraped and (s is None or s.products == 0):
             status = STATUS_NO_PRODUCTS
         else:
             status = STATUS_OK
-        ran = scraped and name in parsers and name not in disabled
+        # a store without a parser still ran when the fallback loaded pages
+        ran = scraped and name not in disabled and (name in parsers or s is not None)
         rows.append(
             StoreSummary(
                 store=name,

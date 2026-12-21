@@ -221,6 +221,24 @@ async def test_stopped_store_skips_its_remaining_urls():
     assert page.goto.await_count == 1  # URLs 2 and 3 never loaded
 
 
+async def test_stopped_store_logs_one_skip_line(caplog):
+    orch = ScrapingOrchestrator(pool=MagicMock(), guard=_guard(delay_min=0, delay_max=0, backoff_seconds=()))
+    page = _page(status=429)
+    links = [StoreLink(name="S", url=f"https://s.test/c{i}", tags=[]) for i in range(4)]
+    with (
+        caplog.at_level("INFO"),
+        patch("asyncio.sleep", AsyncMock()),
+        patch(
+            "get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store",
+            side_effect=lambda n: Site(n),
+        ),
+    ):
+        await orch._scrape_store_page(page, "S", links)
+    skip_lines = [r.getMessage() for r in caplog.records if "Skipped" in r.getMessage() or "Skipping" in r.getMessage()]
+    assert len(skip_lines) == 1 and "3 URLs" in skip_lines[0]
+    assert orch.store_stats["S"].blocked is True
+
+
 def test_summary_prints_pages_skipped_blocks():
     stats = {"S": ScrapeStats(urls_scraped=1, products=4, pages_fetched=9, pages_skipped=2,
                               blocks=1, stopped_reason="blocked (HTTP 429)")}

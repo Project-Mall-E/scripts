@@ -268,7 +268,7 @@ Two settings in the `settings` block of `config/stores.json` control how stores 
 ---
 
 ### Exit codes and run summary
-Logs and the summary go to stderr; stdout holds only the product output. Exit code: `0` when every store with a parser returned products, `2` when one has no URLs, no products or crashed, `1` when the whole run fails. Statuses: `ok`, `no-parser`, `no-urls`, `no-products`, `error`, `disabled` (store turned off in config; never a failure).
+Logs and the summary go to stderr; stdout holds only the product output. Exit code: `0` when every store with a parser returned products, `2` when one has no URLs, no products or crashed, `1` when the whole run fails. Statuses: `ok`, `no-parser`, `no-urls`, `no-products`, `error`, `blocked` (the crawl guard stopped the store for a block; exit code 2; pages, skipped and blocks still show, also for a store on the fallback parser), `disabled` (store turned off in config; never a failure).
 
 ## 3. Scrapers (product parsers)
 

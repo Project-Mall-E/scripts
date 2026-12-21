@@ -202,3 +202,32 @@ def test_logging_console_handler_uses_stderr(tmp_path) -> None:
     setup_logging(log_file=str(tmp_path / "l.log"))
     streams = [h.stream for h in logging.getLogger().handlers if type(h) is logging.StreamHandler]
     assert streams == [sys.stderr]
+
+
+def test_blocked_store_fails_the_run_and_keeps_its_counts() -> None:
+    stats = ScrapeStats(urls_scraped=1, products=0, pages_fetched=141, pages_skipped=3, blocks=3,
+                        stopped_reason="blocked (HTTP 403)", blocked=True)
+    rows = _rows(store_names=["B"], entries=[_link("B")], parser_stores=["B"], scrape_stats={"B": stats})
+    assert rows[0].status == "blocked"
+    assert (rows[0].pages_fetched, rows[0].pages_skipped, rows[0].blocks) == (141, 3, 3)
+    assert exit_code_for(rows) == 2
+
+
+def test_blocked_beats_no_parser() -> None:
+    stats = ScrapeStats(pages_fetched=5, blocks=2, blocked=True)
+    rows = _rows(store_names=["F"], entries=[_link("F")], parser_stores=[], scrape_stats={"F": stats})
+    assert rows[0].status == "blocked"
+    assert rows[0].pages_fetched == 5
+
+
+def test_fallback_store_shows_its_page_count() -> None:
+    stats = ScrapeStats(urls_scraped=4, products=0, pages_fetched=7, blocks=0)
+    rows = _rows(store_names=["F"], entries=[_link("F")], parser_stores=[], scrape_stats={"F": stats})
+    assert rows[0].status == "no-parser"
+    assert rows[0].pages_fetched == 7 and rows[0].blocks == 0
+    assert rows[0].urls_scraped == 4
+
+
+def test_blocked_store_from_discovery_is_blocked() -> None:
+    rows = build_summaries(["D"], {}, [_link("D")], None, ["D"], scraped=False, blocked_stores=["D"])
+    assert rows[0].status == "blocked"
