@@ -104,3 +104,13 @@ def test_product_page_migration_and_schema_add_columns_table_and_fill_them():
         assert "enable row level security" in sql and "product_images_select_authenticated" in sql
         assert GRANT_UPSERT in sql
         assert "pdp_fetched_at" in sql and "v_has_pdp" in sql
+
+
+def test_batch_function_is_service_role_only_in_schema_and_migration():
+    revoke = "revoke execute on function public.upsert_products_from_json(jsonb[]) from public, anon, authenticated;"
+    grant = "grant execute on function public.upsert_products_from_json(jsonb[]) to service_role;"
+    migration = SUPABASE / "migrations" / "20261220140000_upsert_products_from_json.sql"
+    for path in (migration, PRODUCTS):
+        sql = path.read_text()
+        assert revoke in sql, path
+        assert grant in sql, path

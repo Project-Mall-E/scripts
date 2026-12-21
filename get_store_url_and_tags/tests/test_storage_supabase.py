@@ -238,3 +238,82 @@ def test_supabase_hidden_product_counts_empty() -> None:
         provider._client = mock_client
 
         assert provider.hidden_product_counts() == {}
+
+
+def _batch_provider(client: MagicMock, batch_size: int = 200) -> SupabaseStorageProvider:
+    provider = SupabaseStorageProvider(url="https://fake.supabase.co", key="k", batch_size=batch_size)
+    provider._client = client
+    return provider
+
+
+def _items(n: int) -> list[dict]:
+    return [{"item_link": f"https://x/{i}", "item_name": f"Item {i}"} for i in range(n)]
+
+
+def test_supabase_upsert_many_sends_450_products_in_three_calls() -> None:
+    client = MagicMock()
+    failed = _batch_provider(client).upsert_many(_items(450))
+    assert failed == 0
+    calls = client.rpc.call_args_list
+    assert [c[0][0] for c in calls] == ["upsert_products_from_json"] * 3
+    sizes = [len(c[0][1]["p"]) for c in calls]
+    assert sizes == [200, 200, 50]
+    assert calls[2][0][1]["p"][0]["item_link"] == "https://x/400"
+
+
+def test_supabase_upsert_many_failed_batch_falls_back_to_single_calls() -> None:
+    client = MagicMock()
+
+    def rpc(name, payload):
+        res = MagicMock()
+        if name == "upsert_products_from_json":
+            res.execute.side_effect = RuntimeError("batch boom")
+        elif payload["p"]["item_link"] == "https://x/1":
+            res.execute.side_effect = RuntimeError("bad product")
+        return res
+
+    client.rpc.side_effect = rpc
+    failed = _batch_provider(client, batch_size=3).upsert_many(_items(5))
+    names = [c[0][0] for c in client.rpc.call_args_list]
+    # batch of 3 fails -> 3 single calls; batch of 2 fails -> 2 single calls
+    assert names.count("upsert_products_from_json") == 2
+    assert names.count("upsert_product_from_json") == 5
+    assert failed == 1
+
+
+def test_supabase_upsert_many_skips_item_without_link() -> None:
+    client = MagicMock()
+    failed = _batch_provider(client).upsert_many([{"name": "no link"}, *_items(2)])
+    assert failed == 1
+    assert len(client.rpc.call_args[0][1]["p"]) == 2
+
+
+def test_supabase_upsert_many_empty_makes_no_calls() -> None:
+    client = MagicMock()
+    assert _batch_provider(client).upsert_many([]) == 0
+    client.rpc.assert_not_called()
+
+
+def test_supabase_batch_size_from_env(monkeypatch) -> None:
+    monkeypatch.setenv("SUPABASE_UPSERT_BATCH_SIZE", "7")
+    assert SupabaseStorageProvider(url="u", key="k")._batch_size == 7
+    monkeypatch.setenv("SUPABASE_UPSERT_BATCH_SIZE", "zero")
+    assert SupabaseStorageProvider(url="u", key="k")._batch_size == 200
+
+
+def test_base_upsert_many_counts_failures_and_continues() -> None:
+    from get_store_url_and_tags.storage.base import StorageProvider
+
+    seen: list = []
+
+    class P(StorageProvider):
+        def upsert(self, item):
+            if item == "bad":
+                raise ValueError("x")
+            seen.append(item)
+
+        def get_by_url(self, url):
+            return None
+
+    assert P().upsert_many(["a", "bad", "b"]) == 1
+    assert seen == ["a", "b"]

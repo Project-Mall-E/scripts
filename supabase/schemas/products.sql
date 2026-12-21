@@ -505,6 +505,27 @@ grant select on public.products_with_tags to authenticated;
 revoke execute on function public.upsert_product_from_json(jsonb) from public, anon, authenticated;
 grant execute on function public.upsert_product_from_json(jsonb) to service_role;
 
+-- 6b) Batch upsert (loops over the function above)
+create or replace function public.upsert_products_from_json(p jsonb[])
+returns bigint[]
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $body$
+declare
+  v_item jsonb;
+  v_ids bigint[] := array[]::bigint[];
+begin
+  foreach v_item in array coalesce(p, array[]::jsonb[]) loop
+    v_ids := v_ids || public.upsert_product_from_json(v_item);
+  end loop;
+  return v_ids;
+end;
+$body$;
+
+revoke execute on function public.upsert_products_from_json(jsonb[]) from public, anon, authenticated;
+grant execute on function public.upsert_products_from_json(jsonb[]) to service_role;
+
 alter table public.products enable row level security;
 alter table public.tags enable row level security;
 alter table public.product_tags enable row level security;

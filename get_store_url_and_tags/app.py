@@ -200,11 +200,9 @@ async def _run_pipeline(
 
         if options.store_in_database and products:
             provider = _get_storage_provider()
-            for p in products:
-                try:
-                    provider.upsert(p)
-                except Exception as e:
-                    logger.error("Failed to persist product %s: %s", p.item_link, e)
+            failed = provider.upsert_many(products)
+            if failed:
+                logger.error("%d of %d products could not be saved", failed, len(products))
 
     if options.delete_stale_items_days is not None:
         if options.disable_fetch_clothing_items:

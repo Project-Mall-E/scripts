@@ -4,6 +4,14 @@ from abc import ABC, abstractmethod
 from datetime import datetime
 from typing import Any
 
+from ..utils.logger import get_logger
+
+logger = get_logger(__name__)
+
+
+def _link(item: Any) -> Any:
+    return getattr(item, "item_link", None) or (item.get("item_link") if isinstance(item, dict) else None)
+
 
 class StorageProvider(ABC):
     """Abstract base class for persisting and retrieving items by URL."""
@@ -12,6 +20,18 @@ class StorageProvider(ABC):
     def upsert(self, item: Any) -> None:
         """Insert or update a single item."""
         ...
+
+    def upsert_many(self, items: list[Any]) -> int:
+        """Insert or update many items; return how many failed. A failure is logged and does not
+        stop the rest. Backends that can save in bulk override this."""
+        failed = 0
+        for item in items:
+            try:
+                self.upsert(item)
+            except Exception as e:
+                failed += 1
+                logger.error("Failed to persist product %s: %s", _link(item), e)
+        return failed
 
     @abstractmethod
     def get_by_url(self, url: str) -> Any | None:

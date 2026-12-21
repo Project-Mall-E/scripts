@@ -252,9 +252,10 @@ async def test_run_pipeline_store_in_database_calls_upsert(tmp_path: Path) -> No
             mock_scrape_class.return_value = mock_scrape
             with patch("get_store_url_and_tags.app._get_storage_provider") as mock_get_storage:
                 mock_provider = MagicMock()
+                mock_provider.upsert_many.return_value = 0
                 mock_get_storage.return_value = mock_provider
                 await run_pipeline(config, options)
-    mock_provider.upsert.assert_called_once_with(product)
+    mock_provider.upsert_many.assert_called_once_with([product])
 
 
 def _product(store: str, n: int) -> Product:

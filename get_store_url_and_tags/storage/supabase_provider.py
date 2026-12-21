@@ -4,10 +4,14 @@ import os
 from datetime import UTC, datetime
 from typing import Any
 
+from ..utils.logger import get_logger
 from .base import StorageProvider
 from .common import item_to_dict
 
+logger = get_logger(__name__)
+
 PDP_LOOKUP_CHUNK = 100  # URLs per query: keeps the request URL short
+DEFAULT_UPSERT_BATCH_SIZE = 200  # products per call; override with SUPABASE_UPSERT_BATCH_SIZE
 
 
 class SupabaseStorageProvider(StorageProvider):
@@ -17,10 +21,12 @@ class SupabaseStorageProvider(StorageProvider):
         self,
         url: str | None = None,
         key: str | None = None,
+        batch_size: int | None = None,
     ) -> None:
         self._url = url or os.environ.get("SUPABASE_URL", "")
         self._key = key or os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
         self._client: Any = None
+        self._batch_size = batch_size or _env_batch_size()
 
     def _ensure_client(self) -> None:
         if self._client is not None:
@@ -41,6 +47,35 @@ class SupabaseStorageProvider(StorageProvider):
         if not url:
             raise ValueError("item must have an 'item_link' field")
         self._client.rpc("upsert_product_from_json", {"p": data}).execute()
+
+    def upsert_many(self, items: list[Any]) -> int:
+        """Save products in batches of ``batch_size`` (one RPC per batch). A failed batch is logged
+        and retried one product at a time. Returns how many products failed."""
+        self._ensure_client()
+        failed = 0
+        rows: list[dict] = []
+        for item in items:
+            data = item_to_dict(item)
+            if data.get("item_link"):
+                rows.append(data)
+            else:
+                failed += 1
+                logger.error("Failed to persist product: item has no 'item_link'")
+        for start in range(0, len(rows), self._batch_size):
+            batch = rows[start : start + self._batch_size]
+            try:
+                self._client.rpc("upsert_products_from_json", {"p": batch}).execute()
+            except Exception as e:
+                logger.error(
+                    "Batch of %d products failed (%s); saving them one by one", len(batch), e
+                )
+                for data in batch:
+                    try:
+                        self._client.rpc("upsert_product_from_json", {"p": data}).execute()
+                    except Exception as e2:
+                        failed += 1
+                        logger.error("Failed to persist product %s: %s", data["item_link"], e2)
+        return failed
 
     def get_by_url(self, url: str) -> dict | None:
         self._ensure_client()
@@ -141,3 +176,12 @@ class SupabaseStorageProvider(StorageProvider):
             for row in resp.data or []
             if isinstance(row, dict) and row.get("store") is not None
         }
+
+
+def _env_batch_size() -> int:
+    raw = os.environ.get("SUPABASE_UPSERT_BATCH_SIZE", "")
+    try:
+        n = int(raw)
+    except ValueError:
+        return DEFAULT_UPSERT_BATCH_SIZE
+    return n if n > 0 else DEFAULT_UPSERT_BATCH_SIZE
