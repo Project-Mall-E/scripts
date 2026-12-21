@@ -3,6 +3,7 @@
 import asyncio
 import os
 import random
+import re
 import shutil
 import sys
 from collections.abc import AsyncIterator, Callable
@@ -16,13 +17,45 @@ from .logger import get_logger
 
 logger = get_logger(__name__)
 
-from ..config import DEFAULT_USER_AGENT as USER_AGENT
+_MAJOR_RE = re.compile(r"Chrome/(\d+)")
 VIEWPORT = {"width": 1920, "height": 1080}
 INIT_SCRIPT = """
     Object.defineProperty(navigator, 'webdriver', {
         get: () => undefined
     })
 """
+
+
+def user_agent_major(user_agent: str) -> int | None:
+    """Chrome major version named in a user agent string, or None."""
+    match = _MAJOR_RE.search(user_agent)
+    return int(match.group(1)) if match else None
+
+
+def version_mismatch(user_agent: str, browser_version: str) -> bool:
+    """True when the user agent names a different Chrome major than the browser in use."""
+    major = user_agent_major(user_agent)
+    return major is not None and str(major) != browser_version.split(".")[0]
+
+
+def own_user_agent(browser_version: str, platform: str | None = None) -> str:
+    """
+    The user agent a real Chrome of this version sends: Playwright's own string with only
+    the `HeadlessChrome` token changed to `Chrome`, and the version reduced to the major
+    (`Chrome/145.0.0.0`) as released Chrome does. The major matches the browser's client hints.
+    """
+    platform = platform or sys.platform
+    if platform.startswith("win"):
+        system = "Windows NT 10.0; Win64; x64"
+    elif platform == "darwin":
+        system = "Macintosh; Intel Mac OS X 10_15_7"
+    else:
+        system = "X11; Linux x86_64"
+    major = browser_version.split(".")[0]
+    return (
+        f"Mozilla/5.0 ({system}) AppleWebKit/537.36 (KHTML, like Gecko) "
+        f"Chrome/{major}.0.0.0 Safari/537.36"
+    )
 
 
 class DisplayError(Exception):
@@ -127,11 +160,15 @@ class BrowserPool:
         self,
         headless: bool = True,
         playwright_factory: Callable[[], Any] | None = None,
-        user_agent: str = USER_AGENT,
+        user_agent: str | None = None,
         xvfb_starter: Callable[[], Any] | None = None,
+        channel: str | None = None,
     ):
         self.headless = headless
-        self.user_agent = user_agent
+        # None or "" = use the browser's own user agent, with only HeadlessChrome replaced.
+        self.user_agent = user_agent or None
+        self.channel = channel or None  # e.g. "chrome" = installed Google Chrome
+        self._detected_ua: dict[bool, str] = {}
         self._playwright_factory = playwright_factory or (lambda: async_playwright())
         self._xvfb_starter = xvfb_starter or start_xvfb
         self._lock = asyncio.Lock()
@@ -161,6 +198,8 @@ class BrowserPool:
                 browser = None
             if browser is None:
                 launch_args: dict[str, Any] = {"headless": mode}
+                if self.channel:
+                    launch_args["channel"] = self.channel
                 if not mode:
                     env = await self._ensure_display()
                     if env is not None:
@@ -174,7 +213,24 @@ class BrowserPool:
                         await self._stop()
                     raise
                 self._browsers[mode] = browser
+                self._detected_ua.pop(mode, None)
             return browser
+
+    async def _user_agent_for(self, browser: Browser, mode: bool) -> str:
+        """The configured user agent, else the one the browser itself would send (see own_user_agent)."""
+        if self.user_agent:
+            if mode not in self._detected_ua:
+                self._detected_ua[mode] = self.user_agent
+                if version_mismatch(self.user_agent, browser.version):
+                    logger.warning(
+                        "Configured user agent names Chrome %s but the browser is %s",
+                        user_agent_major(self.user_agent),
+                        browser.version,
+                    )
+            return self.user_agent
+        if mode not in self._detected_ua:
+            self._detected_ua[mode] = own_user_agent(str(browser.version))
+        return self._detected_ua[mode]
 
     @asynccontextmanager
     async def page(
@@ -191,10 +247,13 @@ class BrowserPool:
         proxy is fixed for the context's whole life (no rotation inside one session).
         A missing variable raises ProxyConfigError: it never falls back to a direct request.
         """
-        options: dict[str, Any] = {"user_agent": self.user_agent, "viewport": VIEWPORT}
+        options: dict[str, Any] = {"viewport": VIEWPORT}
         if proxy_env:
             options["proxy"] = proxy_from_env(proxy_env)
         browser = await self._get_browser(headless)
+        options["user_agent"] = await self._user_agent_for(
+            browser, self.headless if headless is None else headless
+        )
         context = await browser.new_context(**options)
         try:
             page = await context.new_page()

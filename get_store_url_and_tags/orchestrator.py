@@ -46,7 +46,9 @@ class DiscoveryOrchestrator:
         self.headless = headless
         self._owns_pool = pool is None
         self.pool = pool or BrowserPool(
-            headless=headless, user_agent=self.config.settings.user_agent
+            headless=headless,
+            user_agent=self.config.settings.user_agent,
+            channel=self.config.settings.browser_channel,
         )
         # store name -> strategies that found URLs ("sitemap", "seed", ...); read by the run summary
         self.strategies_used: dict[str, str] = {}

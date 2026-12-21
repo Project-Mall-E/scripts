@@ -101,7 +101,11 @@ async def run_pipeline(
     Run the pipeline with one browser pool, started on first use and closed at the end.
     See _run_pipeline for the steps.
     """
-    pool = BrowserPool(headless=options.headless, user_agent=config.settings.user_agent)
+    pool = BrowserPool(
+        headless=options.headless,
+        user_agent=config.settings.user_agent,
+        channel=config.settings.browser_channel,
+    )
     try:
         return await _run_pipeline(config, options, pool)
     finally:

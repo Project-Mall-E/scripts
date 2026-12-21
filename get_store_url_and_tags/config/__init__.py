@@ -8,10 +8,7 @@ from ..models import StoreDefinition
 from ..models.store import DEFAULT_MAX_PAGES
 
 
-DEFAULT_USER_AGENT = (
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
-)
+DEFAULT_USER_AGENT = ""  # empty = the browser's own user agent (HeadlessChrome token replaced)
 
 
 @dataclass
@@ -26,6 +23,8 @@ class Settings:
     # user_agent is the full string the browser sends. See README "Identity and robots.txt".
     robots_agent: str = "ClothingAggregatorBot"
     user_agent: str = DEFAULT_USER_AGENT
+    # None = Playwright's bundled Chromium; "chrome" = the installed Google Chrome.
+    browser_channel: str | None = None
     # Which identity plain HTTP requests (robots.txt, sitemaps) send: "robots_agent" or "user_agent".
     http_identity: str = "robots_agent"
     max_crawl_depth: int = 2  # link crawler max depth
@@ -68,7 +67,8 @@ class Settings:
             raise ValueError(
                 f"settings.http_identity must be 'robots_agent' or 'user_agent', got {self.http_identity!r}"
             )
-        return getattr(self, self.http_identity)
+        # An empty user_agent means "the browser's own", which plain HTTP has none of.
+        return getattr(self, self.http_identity) or self.robots_agent
 
 
 @dataclass
@@ -134,6 +134,7 @@ def load_config(config_path: str | None = None) -> Config:
         request_timeout_seconds=settings_data.get("request_timeout_seconds", 30.0),
         robots_agent=settings_data.get("robots_agent", "ClothingAggregatorBot"),
         user_agent=settings_data.get("user_agent", DEFAULT_USER_AGENT),
+        browser_channel=settings_data.get("browser_channel"),
         http_identity=settings_data.get("http_identity", "robots_agent"),
         max_crawl_depth=settings_data.get("max_crawl_depth", 2),
         crawl_delay_min_seconds=settings_data.get("crawl_delay_min_seconds", 2.0),
@@ -238,6 +239,7 @@ def save_config(config: Config, config_path: str) -> None:
             "request_timeout_seconds": config.settings.request_timeout_seconds,
             "robots_agent": config.settings.robots_agent,
             "user_agent": config.settings.user_agent,
+            "browser_channel": config.settings.browser_channel,
             "http_identity": config.settings.http_identity,
             "max_crawl_depth": config.settings.max_crawl_depth,
             "crawl_delay_min_seconds": config.settings.crawl_delay_min_seconds,

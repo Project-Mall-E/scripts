@@ -8,7 +8,12 @@ import pytest
 from get_store_url_and_tags.discovery.link_crawler import LinkCrawlerDiscovery
 from get_store_url_and_tags.discovery.navigation import NavigationDiscovery
 from get_store_url_and_tags.orchestrator import DiscoveryOrchestrator
-from get_store_url_and_tags.utils.browser import INIT_SCRIPT, USER_AGENT, BrowserPool
+from get_store_url_and_tags.utils.browser import (
+    INIT_SCRIPT,
+    BrowserPool,
+    own_user_agent,
+    version_mismatch,
+)
 
 from .test_orchestrator import _make_config
 
@@ -22,6 +27,7 @@ class FakeEnv:
         self.contexts: list[MagicMock] = []
         self.playwrights: list[MagicMock] = []
         self.browser = MagicMock()
+        self.browser.version = "145.0.7632.6"
         self.browser.is_connected = MagicMock(return_value=True)
         self.browser.close = AsyncMock()
         self.browser.new_context = AsyncMock(side_effect=self._new_context)
@@ -107,7 +113,10 @@ async def test_page_has_user_agent_and_init_script() -> None:
     pool = BrowserPool(headless=False, playwright_factory=env.factory)
     async with pool.page() as page:
         assert page is env.contexts[0].page
-    assert env.contexts[0].kwargs["user_agent"] == USER_AGENT
+    ua = env.contexts[0].kwargs["user_agent"]
+    assert "HeadlessChrome" not in ua
+    assert "Chrome/145.0.0.0" in ua
+    assert not version_mismatch(ua, env.browser.version)
     env.contexts[0].page.add_init_script.assert_awaited_once_with(INIT_SCRIPT)
     assert env.playwrights[0].chromium.launch.call_args.kwargs == {"headless": False}
     await pool.close()
@@ -254,3 +263,50 @@ async def test_base_scraper_timeouts_come_from_argument() -> None:
     assert page.goto.call_args.kwargs["timeout"] == 9000
     if page.wait_for_selector.await_count:
         assert page.wait_for_selector.call_args.kwargs["timeout"] == 4500
+
+
+async def test_configured_user_agent_with_other_major_is_flagged(caplog) -> None:
+    env = FakeEnv()
+    old = "Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/122.0.0.0 Safari/537.36"
+    assert version_mismatch(old, env.browser.version)
+    pool = BrowserPool(playwright_factory=env.factory, user_agent=old)
+    async with pool.page():
+        pass
+    assert env.contexts[0].kwargs["user_agent"] == old
+    assert "names Chrome 122" in caplog.text
+    await pool.close()
+
+
+def test_own_user_agent_per_platform() -> None:
+    assert own_user_agent("145.0.7632.6", "win32") == (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36"
+    )
+    assert "X11; Linux x86_64" in own_user_agent("145.0.7632.6", "linux")
+    assert "Macintosh" in own_user_agent("145.0.7632.6", "darwin")
+
+
+async def test_channel_is_passed_to_launch() -> None:
+    env = FakeEnv()
+    pool = BrowserPool(playwright_factory=env.factory, channel="chrome")
+    async with pool.page():
+        pass
+    assert env.playwrights[0].chromium.launch.call_args.kwargs["channel"] == "chrome"
+    await pool.close()
+
+
+async def test_default_settings_user_agent_matches_real_chromium() -> None:
+    """Real bundled Chromium: the default identity names the same major as the browser."""
+    from get_store_url_and_tags.config import Settings
+
+    pool = BrowserPool(user_agent=Settings().user_agent)
+    try:
+        async with pool.page() as page:
+            ua = await page.evaluate("navigator.userAgent")
+            version = pool._browsers[True].version
+    except Exception as exc:  # no browser installed on this machine
+        pytest.skip(f"Chromium not available: {exc}")
+    finally:
+        await pool.close()
+    assert "HeadlessChrome" not in ua
+    assert not version_mismatch(ua, version), (ua, version)
