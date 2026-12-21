@@ -268,7 +268,7 @@ def _product(store: str, n: int) -> Product:
     )
 
 
-async def _run_stale(options: PipelineOptions, links, products):
+async def _run_stale(options: PipelineOptions, links, products, stats=None):
     """Run the pipeline with discovery/scraping/storage mocked; return the mock provider."""
     config = _make_config()
     with patch("get_store_url_and_tags.app.DiscoveryOrchestrator") as mock_orch_class:
@@ -281,6 +281,8 @@ async def _run_stale(options: PipelineOptions, links, products):
         ) as scrape_cls:
             scrape = MagicMock()
             scrape.run = AsyncMock(return_value=products)
+            if stats is not None:
+                scrape.store_stats = stats
             scrape_cls.return_value = scrape
             with patch("get_store_url_and_tags.app._get_storage_provider") as mock_get_storage:
                 provider = MagicMock()
@@ -362,3 +364,54 @@ async def test_run_pipeline_delete_stale_items_requires_store_in_database(
         with pytest.raises(ValueError, match="--store-in-database"):
             await run_pipeline(_make_config(), options)
     mock_orch_class.assert_not_called()
+
+
+def _stale_options(tmp_path: Path) -> PipelineOptions:
+    return PipelineOptions(store_in_database=True, delete_stale_items_days=7, debug_dir=tmp_path)
+
+
+def _two_links() -> list[StoreLink]:
+    return [
+        StoreLink(name="Alpha", url="https://alpha.com/c1", tags=["Womens"]),
+        StoreLink(name="Alpha", url="https://alpha.com/c2", tags=["Mens"]),
+        StoreLink(name="Beta", url="https://beta.com/c1", tags=["Womens"]),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_stale_delete_skips_store_with_stop_reason(tmp_path: Path) -> None:
+    from get_store_url_and_tags.summary import ScrapeStats
+
+    stats = {
+        "Alpha": ScrapeStats(urls_scraped=2, products=1, stopped_reason="blocked (HTTP 429)"),
+        "Beta": ScrapeStats(urls_scraped=1, products=1),
+    }
+    provider = await _run_stale(
+        _stale_options(tmp_path), _two_links(), [_product("Alpha", 1), _product("Beta", 2)], stats
+    )
+    assert provider.delete_items_not_updated_since.call_args.kwargs["store_names"] == ["Beta"]
+
+
+@pytest.mark.asyncio
+async def test_stale_delete_skips_store_with_fewer_urls_scraped(tmp_path: Path) -> None:
+    from get_store_url_and_tags.summary import ScrapeStats
+
+    stats = {
+        "Alpha": ScrapeStats(urls_scraped=1, products=1),
+        "Beta": ScrapeStats(urls_scraped=1, products=1),
+    }
+    provider = await _run_stale(
+        _stale_options(tmp_path), _two_links(), [_product("Alpha", 1), _product("Beta", 2)], stats
+    )
+    assert provider.delete_items_not_updated_since.call_args.kwargs["store_names"] == ["Beta"]
+
+
+@pytest.mark.asyncio
+async def test_stale_delete_all_stores_stopped_deletes_nothing(tmp_path: Path) -> None:
+    from get_store_url_and_tags.summary import ScrapeStats
+
+    stats = {"Alpha": ScrapeStats(urls_scraped=2, products=1, stopped_reason="budget")}
+    provider = await _run_stale(
+        _stale_options(tmp_path), _two_links()[:2], [_product("Alpha", 1)], stats
+    )
+    provider.delete_items_not_updated_since.assert_not_called()

@@ -218,6 +218,10 @@ async def _run_pipeline(
                 products or [],
                 options.stores_filter,
                 entries,
+                scrape_stats=scrape_stats,
+                stopped_reasons={
+                    n: c.stopped_reason for n, c in guard.counts.items() if c.stopped_reason
+                },
             )
 
     from .scraping.scrapers import get_registered_store_names
@@ -341,12 +345,37 @@ def _delete_stale_for_refreshed_stores(
     products: list[Product],
     stores_filter: list[str] | None,
     entries: list[StoreLink],
+    scrape_stats: dict[str, ScrapeStats] | None = None,
+    stopped_reasons: dict[str, str] | None = None,
 ) -> None:
-    """Delete stale rows only for stores that produced at least one product this run.
+    """Delete stale rows only for stores that produced products and finished all their URLs.
 
-    A store with 0 products (failed or blocked scrape) keeps all its rows.
+    A store with 0 products (failed or blocked scrape) keeps all its rows. So does a
+    store the crawl guard stopped part way (block or budget), or one that scraped fewer
+    URLs than discovery found: the categories it did not reach would look stale.
     """
     refreshed = {p.store for p in products}
+    found: dict[str, int] = {}
+    for e in entries:
+        found[e.name] = found.get(e.name, 0) + 1
+    for name in sorted(refreshed):
+        stats = (scrape_stats or {}).get(name)
+        reason = (stopped_reasons or {}).get(name) or (stats.stopped_reason if stats else None)
+        if reason:
+            logger.warning(
+                "Stale product delete skipped for store %r: it was stopped part way (%s).",
+                name,
+                reason,
+            )
+            refreshed.discard(name)
+        elif stats is not None and stats.urls_scraped < found.get(name, 0):
+            logger.warning(
+                "Stale product delete skipped for store %r: scraped %d of %d URLs.",
+                name,
+                stats.urls_scraped,
+                found[name],
+            )
+            refreshed.discard(name)
     in_scope = set(stores_filter) if stores_filter else {e.name for e in entries} | refreshed
     for name in sorted(in_scope - refreshed):
         logger.warning(

@@ -165,6 +165,7 @@ After discovery/scrape (and after upserts when `--store-in-database` is enabled)
 
 - **Requires `--store-in-database`.** Without it the run exits with an error before any network work.
 - **Only stores refreshed in this run are cleaned.** A store that produced 0 products (for example its site changed or blocked the bot) keeps all its rows; the log names each skipped store. If no store produced products, nothing is deleted.
+- **Only stores that finished are cleaned.** A store is also skipped when the crawl guard stopped it part way (block or budget; the log names the store and the reason) or when it scraped fewer URLs than discovery found (for example with `--max-urls-per-shop`). The pages it did not reach would otherwise look stale. A store that scraped all its URLs is cleaned as before.
 - **Not with `--disable-fetch-clothing-items`.** No store is refreshed then, so cleanup is skipped.
 - **Scope:** If you pass `--stores A,B`, only stores in that list are considered. The delete call always receives an explicit list of store names, never "all stores".
 - **Backend:** Implemented for **Supabase** only today. With `STORAGE_BACKEND=firestore`, the run logs an error and skips the delete (`NotImplementedError`).
