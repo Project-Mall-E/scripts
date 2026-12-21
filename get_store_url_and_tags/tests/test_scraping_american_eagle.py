@@ -173,3 +173,18 @@ def test_american_eagle_parse_html_relative_image_made_absolute() -> None:
     """
     products = AmericanEagleScraper().parse_html(BeautifulSoup(html, "html.parser"), [])
     assert products[0].item_image_links == ["https://www.ae.com/img/rel.jpg"]
+
+
+def test_american_eagle_sale_tile_saves_list_then_sale_price() -> None:
+    html = """
+    <div data-qa="product-card">
+      <h3>AE Tee</h3>
+      <div data-testid="sale-price">$30.00</div>
+      <div data-testid="list-price">$49.95</div>
+      <a href="/p/tee">L</a>
+    </div>
+    """
+    (product,) = AmericanEagleScraper().parse_html(BeautifulSoup(html, "html.parser"), [])
+    assert product.price == "$49.95 $30.00"
+    assert str(product.price_amount) == "30.00"
+    assert str(product.original_price_amount) == "49.95"

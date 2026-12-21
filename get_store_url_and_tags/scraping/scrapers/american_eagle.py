@@ -25,6 +25,15 @@ class AmericanEagleScraper(CardScraper):
     # Strip from title tokenization only; listing tiles often have no color/fit nodes.
     title_noise_words = frozenset({"ae", "aerie"})
 
+    def extract_price(self, card):
+        """A marked-down tile holds the sale price and the list price in separate elements: save
+        both, list price first, so that the parser reads it as the original price."""
+        old = card.select_one('[data-testid="list-price"]')
+        new = card.select_one('[data-testid="sale-price"]')
+        if old is None or new is None:
+            return super().extract_price(card)
+        return f"{old.get_text(strip=True)} {new.get_text(strip=True)}"
+
     async def load_more(self, page, scroll_delay_seconds: float = 0.6) -> bool:
         """AE loads the next 30 products when the page is scrolled to the bottom."""
         for _ in range(4):

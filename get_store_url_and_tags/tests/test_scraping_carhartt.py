@@ -107,3 +107,22 @@ def test_load_more_stops_when_no_button():
 
     page = _Page(_Locator(0), _Locator(24))
     assert asyncio.run(get_scraper_for_store("Carhartt").load_more(page)) is False
+
+
+def test_carhartt_sale_card_saves_old_then_new_price_without_labels() -> None:
+    html = """
+    <div class="car-product-grid-item">
+      <span class="product-name-label">Coat</span>
+      <div class="price-range-container">
+        <div class="strike-through"><span class="accessible-text">Original Price:</span>
+          <span class="price-range"> $179.99 — $189.99 </span></div>
+        <div class="product-price"><span class="accessible-text">Now: </span>
+          <span class="price-range with-strike"> $107.99 — $169.99 </span></div>
+      </div>
+      <a class="product-name-link" href="/p/coat">Coat</a>
+    </div>
+    """
+    (product,) = get_scraper_for_store("Carhartt").parse_html(BeautifulSoup(html, "html.parser"), [])
+    assert product.price == "$179.99 — $189.99 $107.99 — $169.99"
+    assert str(product.price_amount) == "107.99"
+    assert str(product.original_price_amount) == "179.99"

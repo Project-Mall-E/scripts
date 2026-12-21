@@ -3,6 +3,8 @@
 from dataclasses import dataclass, field
 from decimal import Decimal
 
+from ..utils.price_text import clean_price_text
+
 
 @dataclass
 class Product:
@@ -11,7 +13,7 @@ class Product:
 
     item_descriptions holds unique lowercase words tokenized from listing-card
     facet text (e.g. color, fit, fabric), distinct from category tags.
-    price keeps the raw display string; price_amount, original_price_amount and currency
+    price is the display string, without screen-reader words such as "Was"; price_amount, original_price_amount and currency
     are the numbers parsed from it (original is the list price when on sale).
     categories lists every category page the item was seen on, as {"url": ..., "tags": [...]}.
 
@@ -45,3 +47,7 @@ class Product:
     in_stock: bool | None = None
     pdp_fetched_at: str | None = None
     product_images: list[dict] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        # Cleaned here so that no scraper, old or new, can save the screen-reader words.
+        self.price = clean_price_text(self.price)

@@ -10,7 +10,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit, urlunsplit
 
 from ..card_descriptions import collect_item_descriptions_from_card
 from ..card_scraper import CardScraper
-from .abercrombie import NEXT_BUTTON, click_next_page
+from .abercrombie import NEXT_BUTTON, click_next_page, visible_price
 
 STORE_NAME = "Hollister"
 IMAGE_HOST = "https://img.hollisterco.com/is/image/anf/"
@@ -38,13 +38,7 @@ class HollisterScraper(CardScraper):
     image_keep = staticmethod(_is_product_photo)  # type: ignore[assignment]
 
     def extract_price(self, card):
-        """Join the visible price parts with spaces ("$44.95 $33.71"). The element also holds a
-        screen-reader sentence ("Was $44.95, now $33.71") that would repeat the numbers."""
-        element = card.select_one('[data-testid="product-price-text-wrapper"]')
-        if element is None:
-            return super().extract_price(card)
-        parts = [p.get_text(strip=True) for p in element.find_all("span")]
-        return " ".join(p for p in parts if p) or None
+        return visible_price(card) or super().extract_price(card)
 
     def extract_link(self, card):
         """The product URL with only `seq` kept. Every colour in the grid has the same path;

@@ -3,7 +3,8 @@
 The category page is an Angular grid of `car-product-grid-item` cards. It shows 24 products
 and a "See N more" button that appends the next products to the same grid, so paging clicks
 that button (a direct page URL is not needed). The price is a single amount or a range such
-as "$129.99 — $139.99"; the lower amount is read as the current price.
+as "$129.99 — $139.99"; the lower amount is read as the current price. A marked-down item
+shows the old price or range too.
 """
 
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
@@ -30,6 +31,15 @@ class CarharttScraper(CardScraper):
     ready_selector = CARD
     # Skip the warmth-rating badge and the icon SVGs; keep the product photos.
     image_keep = staticmethod(_is_product_photo)  # type: ignore[assignment]
+
+    def extract_price(self, card):
+        """A marked-down card shows the old price struck through above the new one: save both,
+        old first. The labels beside them are screen-reader text and are left out."""
+        old = card.select_one(".price-range-container .strike-through .price-range")
+        new = card.select_one(".price-range-container .product-price .price-range")
+        if old is None or new is None:
+            return super().extract_price(card)
+        return f"{old.get_text(strip=True)} {new.get_text(strip=True)}"
 
     async def load_more(self, page, scroll_delay_seconds: float = 0.6) -> bool:
         """Click "See N more" and wait until the grid holds more cards than before."""

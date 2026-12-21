@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+import pytest
 from bs4 import BeautifulSoup
 
 from get_store_url_and_tags.scraping.parsing import class_contains
@@ -297,3 +298,42 @@ def test_abercrombie_parse_html_sale_price_fills_numeric_fields() -> None:
     assert products[0].price_amount == Decimal("29.95")
     assert products[0].original_price_amount == Decimal("49.95")
     assert products[0].currency == "USD"
+
+
+@pytest.mark.parametrize(
+    ("sentence", "visible", "price", "amount", "original"),
+    [
+        ("Was $100, now $70", ["$100", "$70"], "$100 $70", "70", "100"),
+        ("$25", ["$25"], "$25", "25", None),
+        ("$35", ["$35", "$35"], "$35", "35", None),
+    ],
+)
+def test_abercrombie_saves_only_the_visible_prices(
+    sentence, visible, price, amount, original
+) -> None:
+    spans = "".join(f'<span class="product-price-text">{v}</span>' for v in visible)
+    html = f"""
+    <ul><li data-testid="catalog-product-card">
+      <h2 data-testid="catalog-product-card-name">Tee</h2>
+      <span data-testid="product-price"><span class="screen-reader-text">{sentence}</span>
+      <span data-testid="product-price-text-wrapper">{spans}<span class="clearance-badge">Price When You Buy 4+ Items</span></span></span>
+      <a class="link" href="/p/tee">Tee</a>
+    </li></ul>
+    """
+    (product,) = AbercrombieScraper().parse_html(BeautifulSoup(html, "html.parser"), [])
+    assert product.price == price
+    assert product.price_amount == Decimal(amount)
+    assert product.original_price_amount == (Decimal(original) if original else None)
+
+
+def test_abercrombie_sale_text_without_the_price_wrapper_is_cleaned() -> None:
+    html = """
+    <ul><li data-testid="catalog-product-card">
+      <h2 data-testid="catalog-product-card-name">Jean</h2>
+      <span data-testid="product-price">Was $90, now $63$90$63</span>
+      <a class="link" href="/p/jean">Jean</a>
+    </li></ul>
+    """
+    (product,) = AbercrombieScraper().parse_html(BeautifulSoup(html, "html.parser"), [])
+    assert product.price == "$90 $63"
+    assert (product.price_amount, product.original_price_amount) == (Decimal("63"), Decimal("90"))

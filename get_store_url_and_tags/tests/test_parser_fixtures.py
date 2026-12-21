@@ -27,7 +27,7 @@ EXPECTED = {
         30,
         (
             "AE Relaxed Fit Long-Sleeve Sport T-Shirt",
-            "$30.00",
+            "$49.95 $30.00",
             "https://www.ae.com/us/en/p/men/tops/t-shirts/ae-relaxed-fit-long-sleeve-sport-t-shirt/2171_5524_100",
         ),
     ),

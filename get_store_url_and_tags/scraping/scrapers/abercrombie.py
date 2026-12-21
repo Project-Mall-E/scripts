@@ -47,6 +47,23 @@ def _image_url_from_intlkic(intlkic: str) -> str | None:
     return f"https://img.abercrombie.com/is/image/anf/{image_id}?policy=product-medium"
 
 
+def visible_price(card) -> str | None:
+    """The prices the card shows, joined with spaces ("$44.95 $33.71"), or None.
+
+    The price element also holds a screen-reader sentence ("Was $44.95, now $33.71") that would
+    repeat the numbers, and the visible part may hold a promo badge, which is not a price.
+    A price shown twice ("$25" and "$25") is given once. Hollister shares this markup.
+    """
+    wrapper = card.select_one('[data-testid="product-price-text-wrapper"]')
+    if wrapper is None:
+        return None
+    spans = wrapper.select(".product-price-text") or wrapper.find_all("span")
+    parts = [text for text in (s.get_text(strip=True) for s in spans) if text]
+    if len(set(parts)) == 1:
+        return parts[0]
+    return " ".join(parts) or None
+
+
 def _product_name_only(raw: str) -> str:
     """Extract product name by dropping price/promo text (e.g. $14.95, Price After 25% Off)."""
     if not raw or "Activating this element" in raw:
@@ -155,6 +172,9 @@ class AbercrombieScraper(CardScraper):
         return name.replace("New!", "") if name else None
 
     def extract_price(self, card):
+        visible = visible_price(card)
+        if visible:
+            return visible
         price = super().extract_price(card)
         if not price:
             elem = card.find(
