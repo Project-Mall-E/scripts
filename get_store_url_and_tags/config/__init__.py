@@ -36,6 +36,7 @@ class Settings:
     image_delay_min_seconds: float = 0.5  # image servers (e.g. Scene7) have their own, lighter limit
     image_delay_max_seconds: float = 1.5
     block_backoff_seconds: tuple[float, ...] = (30.0, 120.0)  # waits after a block, then the store stops
+    max_blocks_per_run: int = 3  # blocks on one store in one run (all URLs) before the store stops
     # Scraping (product listing pages)
     scrape_page_wait_seconds: float = 2.5  # wait after page load before scraping
     scrape_scroll_delay_seconds: float = 0.6  # delay between scroll steps
@@ -119,6 +120,7 @@ def load_config(config_path: str | None = None) -> Config:
         image_delay_min_seconds=settings_data.get("image_delay_min_seconds", 0.5),
         image_delay_max_seconds=settings_data.get("image_delay_max_seconds", 1.5),
         block_backoff_seconds=tuple(settings_data.get("block_backoff_seconds", (30.0, 120.0))),
+        max_blocks_per_run=settings_data.get("max_blocks_per_run", 3),
         scrape_page_wait_seconds=settings_data.get("scrape_page_wait_seconds", 2.5),
         scrape_scroll_delay_seconds=settings_data.get("scrape_scroll_delay_seconds", 0.6),
         scrape_scroll_count=settings_data.get("scrape_scroll_count", 2),
@@ -201,6 +203,7 @@ def save_config(config: Config, config_path: str) -> None:
             "image_delay_min_seconds": config.settings.image_delay_min_seconds,
             "image_delay_max_seconds": config.settings.image_delay_max_seconds,
             "block_backoff_seconds": list(config.settings.block_backoff_seconds),
+            "max_blocks_per_run": config.settings.max_blocks_per_run,
             "scrape_page_wait_seconds": config.settings.scrape_page_wait_seconds,
             "scrape_scroll_delay_seconds": config.settings.scrape_scroll_delay_seconds,
             "scrape_scroll_count": config.settings.scrape_scroll_count,

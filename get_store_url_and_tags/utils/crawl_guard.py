@@ -96,6 +96,7 @@ class CrawlGuard:
         image_delay_min: float = 0.5,
         image_delay_max: float = 1.5,
         backoff_seconds: tuple[float, ...] = (30.0, 120.0),
+        max_blocks_per_run: int | None = 3,
         state_path: Path | None = None,
         delays: dict[str, tuple[float, float]] | None = None,
         backoffs: dict[str, tuple[float, ...]] | None = None,
@@ -108,6 +109,7 @@ class CrawlGuard:
         self.image_delay_min = max(0.0, image_delay_min)
         self.image_delay_max = max(self.image_delay_min, image_delay_max)
         self.backoff_seconds = backoff_seconds
+        self.max_blocks_per_run = max_blocks_per_run
         self.state_path = state_path
         # Per-store overrides, keyed by store name; a store not listed uses the values above.
         self.delays = {
@@ -205,8 +207,13 @@ class CrawlGuard:
     # --- blocks ---
     async def backoff(self, store: str, attempt: int, reason: str) -> bool:
         """Record a block and wait. Returns True if the caller may retry, False when the
-        store is now stopped (retries used up)."""
-        self._counts(store).blocks += 1
+        store is now stopped (retries used up, or max_blocks_per_run reached for the whole run)."""
+        counts = self._counts(store)
+        counts.blocks += 1  # the run count: a good page load never resets it
+        limit = self.max_blocks_per_run
+        if limit is not None and counts.blocks >= limit:
+            self.stop(store, f"blocked ({reason}); {counts.blocks} blocks in this run")
+            return False
         waits = self.backoff_for(store)
         if attempt >= len(waits):
             self.stop(store, f"blocked ({reason}); gave up after {attempt} retries")

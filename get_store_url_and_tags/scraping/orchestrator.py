@@ -132,6 +132,7 @@ class ScrapingOrchestrator:
             image_delay_min=get("image_delay_min_seconds", 0.5),
             image_delay_max=get("image_delay_max_seconds", 1.5),
             backoff_seconds=tuple(get("block_backoff_seconds", (30.0, 120.0))),
+            max_blocks_per_run=get("max_blocks_per_run", 3),
             state_path=state_path,
             delays=delays,
             backoffs=backoffs,

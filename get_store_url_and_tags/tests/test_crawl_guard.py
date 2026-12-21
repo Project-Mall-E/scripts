@@ -270,3 +270,27 @@ async def test_store_budget_overrides_default():
         await guard.before_page("Small", "s.com")
     for _ in range(5):
         await guard.before_page("Big", "b.com")
+
+
+async def test_blocks_count_for_the_whole_run_and_a_good_load_does_not_reset():
+    guard = _guard(delay_min=0, delay_max=0, backoff_seconds=(0.0, 0.0, 0.0, 0.0), max_blocks_per_run=3)
+    with patch("asyncio.sleep", AsyncMock()):
+        assert await guard.backoff("S", 0, "HTTP 403") is True  # block 1 on URL A
+        await guard.before_page("S", "s.test")  # a good load in between
+        assert await guard.backoff("S", 0, "HTTP 403") is True  # block 2 on URL B (attempt restarts at 0)
+        await guard.before_page("S", "s.test")
+        assert guard.is_stopped("S") is None
+        assert await guard.backoff("S", 0, "HTTP 403") is False  # block 3 on URL C
+    assert guard.counts["S"].blocks == 3
+    assert "3 blocks in this run" in guard.is_stopped("S")
+    with pytest.raises(StoreStopped):
+        await guard.before_page("S", "s.test")
+
+
+async def test_run_block_count_is_per_store():
+    guard = _guard(delay_min=0, delay_max=0, backoff_seconds=(0.0,) * 5, max_blocks_per_run=3)
+    with patch("asyncio.sleep", AsyncMock()):
+        await guard.backoff("A", 0, "HTTP 403")
+        await guard.backoff("A", 0, "HTTP 403")
+        assert await guard.backoff("B", 0, "HTTP 403") is True
+    assert guard.is_stopped("A") is None and guard.is_stopped("B") is None
