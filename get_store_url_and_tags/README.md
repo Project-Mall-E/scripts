@@ -243,7 +243,16 @@ The link crawler loads at most `link_crawler_max_pages` pages per store (default
 
 Lower delays speed up runs but may increase bot-block risk on strict sites; all values are tunable per environment.
 
-**Concurrency:** By default, discovery runs **in parallel** across stores (each store’s link retrieval is concurrent), and scraping runs **one task per store** in parallel (each store uses one browser context and sequential requests within that store to respect per-domain politeness; up to 5 store tasks at once). Use **`--sequential`** to run discovery and scraping one store at a time instead (useful for debugging, low-memory environments, or sites that are sensitive to concurrent traffic).
+**Concurrency:** By default, discovery runs **in parallel** across stores (each store’s link retrieval is concurrent), and scraping runs **one task per store** in parallel (each store uses one browser context and sequential requests within that store to respect per-domain politeness; at most `max_concurrent_stores` store tasks at once). Use **`--sequential`** to run discovery and scraping one store at a time instead (useful for debugging, low-memory environments, or sites that are sensitive to concurrent traffic).
+
+Two settings in the `settings` block of `config/stores.json` control how stores start in a parallel run:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `store_start_jitter_seconds` | 120 | Each store waits a random 0 to this many seconds before discovery starts, and again before scraping starts. This spreads the first requests over time instead of sending them all at once. `0` turns the wait off. |
+| `max_concurrent_stores` | 3 | How many stores run discovery, and how many run scraping, at the same time. A store that is waiting does not use a slot. Must be 1 or more. |
+
+`--sequential` ignores both settings: one store runs at a time and nobody waits. A store whose URL list comes from the saved list (`discovery_cache_days`) starts at once, because it sends no requests.
 
 ---
 

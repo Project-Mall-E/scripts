@@ -159,3 +159,70 @@ async def test_discover_store_disabled_is_skipped_with_one_log_line(caplog) -> N
     orch._sitemap_discovery.discover.assert_not_called()
     msgs = [r.getMessage() for r in caplog.records if "Off" in r.getMessage()]
     assert len(msgs) == 1 and "blocks bots" in msgs[0]
+
+
+def _stores(n: int) -> list[StoreDefinition]:
+    return [
+        StoreDefinition(
+            name=f"S{i}", homepage=f"https://s{i}.com", domain=f"s{i}.com", discovery_strategy="auto"
+        )
+        for i in range(n)
+    ]
+
+
+@pytest.mark.asyncio
+async def test_parallel_discovery_waits_inside_jitter_range_per_store() -> None:
+    config = Config(stores=_stores(4), settings=Settings(store_start_jitter_seconds=50.0))
+    waits: list[float] = []
+
+    async def fake_sleep(seconds: float) -> None:
+        waits.append(seconds)
+
+    orch = DiscoveryOrchestrator(config=config, pool=AsyncMock(), sleep=fake_sleep)
+    orch._discover_fresh = AsyncMock(return_value=[])
+    with patch("get_store_url_and_tags.orchestrator.pipeline_process", new_callable=AsyncMock) as p:
+        p.return_value = []
+        await orch.run()
+    assert len(waits) == 4
+    assert all(0.0 <= w <= 50.0 for w in waits)
+    assert len(set(waits)) > 1  # the stores do not all wait the same time
+
+
+@pytest.mark.asyncio
+async def test_sequential_discovery_does_not_wait() -> None:
+    config = Config(stores=_stores(3), settings=Settings(store_start_jitter_seconds=50.0))
+    sleep = AsyncMock()
+    orch = DiscoveryOrchestrator(config=config, pool=AsyncMock(), sleep=sleep)
+    orch._discover_fresh = AsyncMock(return_value=[])
+    with patch("get_store_url_and_tags.orchestrator.pipeline_process", new_callable=AsyncMock) as p:
+        p.return_value = []
+        await orch.run(sequential=True)
+    sleep.assert_not_called()
+    assert orch._discover_fresh.call_count == 3
+
+
+@pytest.mark.asyncio
+async def test_parallel_discovery_runs_at_most_max_concurrent_stores() -> None:
+    import asyncio
+
+    config = Config(
+        stores=_stores(6),
+        settings=Settings(store_start_jitter_seconds=0.0, max_concurrent_stores=2),
+    )
+    running = peak = 0
+
+    async def fake_discover(store):
+        nonlocal running, peak
+        running += 1
+        peak = max(peak, running)
+        await asyncio.sleep(0)
+        await asyncio.sleep(0)
+        running -= 1
+        return []
+
+    orch = DiscoveryOrchestrator(config=config, pool=AsyncMock())
+    orch._discover_fresh = fake_discover
+    with patch("get_store_url_and_tags.orchestrator.pipeline_process", new_callable=AsyncMock) as p:
+        p.return_value = []
+        await orch.run()
+    assert peak == 2

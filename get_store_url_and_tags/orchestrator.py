@@ -1,6 +1,8 @@
 """Discovery orchestrator: runs strategies and returns tagged StoreLinks via pipeline."""
 
 import asyncio
+import random
+from collections.abc import Awaitable, Callable
 
 from .config import Config, load_config
 from .discovery.cache import DiscoveryCache
@@ -33,7 +35,11 @@ class DiscoveryOrchestrator:
         pool: BrowserPool | None = None,
         guard: CrawlGuard | None = None,
         cache: DiscoveryCache | None = None,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     ):
+        self._sleep = sleep  # replaced in tests
+        # Set by run() for parallel runs: limits stores at once and spreads their start times.
+        self._gate: asyncio.Semaphore | None = None
         self.cache = cache  # saved URL lists; None = discover on every run
         self.guard = guard  # paces and counts navigation and link crawler page loads
         self.config = config or load_config()
@@ -85,7 +91,7 @@ class DiscoveryOrchestrator:
     async def _discover_store(self, store: StoreDefinition) -> list[DiscoveredURL]:
         """Use the saved URL list of the store when it is fresh, else run discovery and save it."""
         if store.disabled_reason or self.cache is None:
-            return await self._discover_fresh(store)
+            return await self._discover_gated(store)
 
         saved = self.cache.get(store.name, store.homepage, store.discovery_strategy)
         if saved is not None:
@@ -101,7 +107,7 @@ class DiscoveryOrchestrator:
             )
             return saved
 
-        discovered = await self._discover_fresh(store)
+        discovered = await self._discover_gated(store)
         # Seed URLs come from the config, not from a discovery; they are not worth saving.
         found = [u for u in discovered if u.discovery_method != "seed"]
         if found:
@@ -112,6 +118,17 @@ class DiscoveryOrchestrator:
                 store.name,
             )
         return discovered
+
+    async def _discover_gated(self, store: StoreDefinition) -> list[DiscoveredURL]:
+        """Run discovery; in a parallel run first wait a random time, then take a store slot."""
+        if self._gate is None or store.disabled_reason:
+            return await self._discover_fresh(store)
+        wait = random.uniform(0.0, self.config.settings.store_start_jitter_seconds)
+        if wait > 0:
+            logger.info("[%s] Waiting %.0f s before discovery starts", store.name, wait)
+            await self._sleep(wait)
+        async with self._gate:
+            return await self._discover_fresh(store)
 
     async def _discover_fresh(self, store: StoreDefinition) -> list[DiscoveredURL]:
         """
@@ -247,6 +264,7 @@ class DiscoveryOrchestrator:
                 except Exception as e:
                     logger.exception("[%s] Discovery failed: %s", store.name, e)
         else:
+            self._gate = asyncio.Semaphore(self.config.settings.max_concurrent_stores)
             results = await asyncio.gather(
                 *[self._discover_store(store) for store in stores_to_process],
                 return_exceptions=True,

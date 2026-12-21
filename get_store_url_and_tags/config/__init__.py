@@ -34,6 +34,8 @@ class Settings:
     daily_page_budget: int = 500  # page loads per store per day; a store may set its own
     pdp_refresh_days: float = 30.0  # --enrich-pdp reads a product page again after this many days
     discovery_cache_days: float = 7.0  # reuse a store's saved URL list this long; 0 = always discover
+    store_start_jitter_seconds: float = 120.0  # each store waits a random 0 to this many seconds before it starts (parallel runs)
+    max_concurrent_stores: int = 3  # stores discovered or scraped at the same time (parallel runs)
     recent_page_days: float = 7.0  # a product page fetched within this many days is not fetched again
     image_delay_min_seconds: float = 0.5  # image servers (e.g. Scene7) have their own, lighter limit
     image_delay_max_seconds: float = 1.5
@@ -126,6 +128,8 @@ def load_config(config_path: str | None = None) -> Config:
         daily_page_budget=settings_data.get("daily_page_budget", 500),
         pdp_refresh_days=settings_data.get("pdp_refresh_days", 30.0),
         discovery_cache_days=settings_data.get("discovery_cache_days", 7.0),
+        store_start_jitter_seconds=settings_data.get("store_start_jitter_seconds", 120.0),
+        max_concurrent_stores=settings_data.get("max_concurrent_stores", 3),
         recent_page_days=settings_data.get("recent_page_days", 7.0),
         image_delay_min_seconds=settings_data.get("image_delay_min_seconds", 0.5),
         image_delay_max_seconds=settings_data.get("image_delay_max_seconds", 1.5),
@@ -146,6 +150,10 @@ def load_config(config_path: str | None = None) -> Config:
     )
 
     _check_store_pacing(stores, settings)
+    if settings.max_concurrent_stores < 1:
+        raise ValueError("max_concurrent_stores must be at least 1")
+    if settings.store_start_jitter_seconds < 0:
+        raise ValueError("store_start_jitter_seconds must not be negative")
     return Config(stores=stores, settings=settings)
 
 
@@ -221,6 +229,8 @@ def save_config(config: Config, config_path: str) -> None:
             "daily_page_budget": config.settings.daily_page_budget,
             "pdp_refresh_days": config.settings.pdp_refresh_days,
             "discovery_cache_days": config.settings.discovery_cache_days,
+            "store_start_jitter_seconds": config.settings.store_start_jitter_seconds,
+            "max_concurrent_stores": config.settings.max_concurrent_stores,
             "recent_page_days": config.settings.recent_page_days,
             "image_delay_min_seconds": config.settings.image_delay_min_seconds,
             "image_delay_max_seconds": config.settings.image_delay_max_seconds,

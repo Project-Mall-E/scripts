@@ -138,6 +138,8 @@
     "block_delay_factor": 4,
     "max_block_delay_seconds": 300,
     "block_rest_hours": 24,
-    "max_block_rest_days": 7
+    "max_block_rest_days": 7,
+    "store_start_jitter_seconds": 120,
+    "max_concurrent_stores": 3
   }
 }

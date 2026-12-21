@@ -1,4 +1,5 @@
 import asyncio
+import random
 from collections import defaultdict
 from collections.abc import Callable, Iterable
 from dataclasses import replace
@@ -25,7 +26,7 @@ if TYPE_CHECKING:
 logger = get_logger(__name__)
 
 # Max concurrent store tasks (browser contexts) to limit memory/CPU
-MAX_CONCURRENT_STORES = 5
+MAX_CONCURRENT_STORES = 3  # used when no settings are given
 
 
 def _link_key(link: str | None) -> str | None:
@@ -86,7 +87,7 @@ class ScrapingOrchestrator:
         headless: bool = False,
         dump_item_html: bool = False,
         settings: Optional["Settings"] = None,
-        max_concurrent_stores: int = MAX_CONCURRENT_STORES,
+        max_concurrent_stores: int | None = None,
         pool: BrowserPool | None = None,
         structured_stores: Iterable[str] = (),
         debug_dir: Path | None = None,
@@ -113,7 +114,13 @@ class ScrapingOrchestrator:
         self.debug_dir = debug_dir  # where --dump-item-html writes (same folder as the URL dumps)
         self.html_sink = html_sink  # called with (url, html) for every page scraped
         self.max_pages = max_pages or {}  # store name -> pages per category (default 1)
-        self.max_concurrent_stores = max_concurrent_stores
+        self.max_concurrent_stores = (
+            max_concurrent_stores
+            if max_concurrent_stores is not None
+            else getattr(settings, "max_concurrent_stores", MAX_CONCURRENT_STORES)
+        )
+        self.start_jitter_seconds = getattr(settings, "store_start_jitter_seconds", 0.0)
+        self._sleep = asyncio.sleep  # replaced in tests
         self.enrich_pdp = enrich_pdp  # --enrich-pdp: read each product page after the listings
         self.pdp_select = pdp_select  # picks the products whose page is due; None = all
         self.galleries = galleries or {}  # --gallery: store name -> image-server gallery config
@@ -155,8 +162,13 @@ class ScrapingOrchestrator:
         store_name: str,
         store_entries: list[StoreLink],
         semaphore: asyncio.Semaphore,
+        wait_first: bool = False,
     ) -> list[Product]:
         """Scrape all entries for a single store (one context, sequential requests)."""
+        if wait_first and self.start_jitter_seconds > 0:
+            wait = random.uniform(0.0, self.start_jitter_seconds)
+            logger.info("[%s] Waiting %.0f s before scraping starts", store_name, wait)
+            await self._sleep(wait)
         async with semaphore:
             rest = self.guard.apply_rest(store_name)
             if rest:  # before any page is opened
@@ -381,7 +393,9 @@ class ScrapingOrchestrator:
             else:
                 results = await asyncio.gather(
                     *[
-                        self._scrape_one_store(store_name, store_entries, semaphore)
+                        self._scrape_one_store(
+                            store_name, store_entries, semaphore, wait_first=True
+                        )
                         for store_name, store_entries in per_store
                     ],
                     return_exceptions=True,
