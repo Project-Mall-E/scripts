@@ -17,7 +17,14 @@ from ..fixtures import (
     write_text_safely,
 )
 from ..models import Product
-from ..utils.crawl_guard import BlockedPage, CrawlGuard, StoreStopped, block_reason, domain_of
+from ..utils.crawl_guard import (
+    DEFAULT_SUSPECT_BLOCK_BYTES,
+    BlockedPage,
+    CrawlGuard,
+    StoreStopped,
+    domain_of,
+    loaded_page_block_reason,
+)
 from ..utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -34,8 +41,6 @@ def is_complete(product: Product) -> str | None:
         return "no link"
     return None
 
-
-DEFAULT_SUSPECT_BLOCK_BYTES = 20_000
 
 SCRAPER_REGISTRY: dict[str, type["BaseScraper"]] = {}
 
@@ -144,6 +149,7 @@ class BaseScraper:
                     soup = await self._guarded_open(
                         guard, page, page_url, dump_html, page_wait_seconds,
                         scroll_delay_seconds, scroll_count, timeout_ms, debug_dir, html_sink,
+                        suspect_block_bytes,
                     )
                 else:
                     await asyncio.sleep(between_pages_seconds)
@@ -153,6 +159,7 @@ class BaseScraper:
                         soup = await self._guarded_open(
                             guard, page, page_url, dump_html, page_wait_seconds,
                             scroll_delay_seconds, scroll_count, timeout_ms, debug_dir, html_sink,
+                            suspect_block_bytes,
                         )
                     elif await self._guarded_load_more(guard, page, page_url, scroll_delay_seconds):
                         await asyncio.sleep(page_wait_seconds)
@@ -197,7 +204,7 @@ class BaseScraper:
 
     async def _guarded_open(
         self, guard, page, url, dump_html, page_wait_seconds, scroll_delay_seconds, scroll_count,
-        timeout_ms, debug_dir, html_sink,
+        timeout_ms, debug_dir, html_sink, suspect_block_bytes,
     ) -> BeautifulSoup:
         """_open_page behind the guard: wait for a slot, back off and retry on a block."""
         attempt = 0
@@ -207,7 +214,7 @@ class BaseScraper:
             try:
                 return await self._open_page(
                     page, url, dump_html, page_wait_seconds, scroll_delay_seconds,
-                    scroll_count, timeout_ms, debug_dir, html_sink,
+                    scroll_count, timeout_ms, debug_dir, html_sink, suspect_block_bytes,
                 )
             except BlockedPage as blocked:
                 if guard is None or not await guard.backoff(
@@ -229,7 +236,7 @@ class BaseScraper:
 
     async def _open_page(
         self, page, url, dump_html, page_wait_seconds, scroll_delay_seconds, scroll_count,
-        timeout_ms, debug_dir, html_sink,
+        timeout_ms, debug_dir, html_sink, suspect_block_bytes,
     ) -> BeautifulSoup:
         """Load one page, wait for content, scroll a little, hand out the HTML, return the soup."""
         logger.info("[%s] Navigating to %s ...", self.store_name, url)
@@ -260,7 +267,7 @@ class BaseScraper:
         soup = BeautifulSoup(html, "html.parser")
         title = soup.title.get_text() if soup.title else None
         self._last_page = (status, title, len(html.encode("utf-8")))
-        reason = block_reason(status, title)
+        reason = loaded_page_block_reason(status, title, html, suspect_block_bytes)
         if reason:
             raise BlockedPage(reason)
         return soup

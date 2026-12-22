@@ -15,7 +15,7 @@ from ..filters.robots_checker import RobotsChecker
 from ..models import Product, StoreLink
 from ..summary import ScrapeStats
 from ..utils.browser import BrowserPool, DisplayError
-from ..utils.crawl_guard import CrawlGuard
+from ..utils.crawl_guard import DEFAULT_SUSPECT_BLOCK_BYTES, CrawlGuard
 from ..utils.logger import get_logger
 from .pdp import PdpEnricher
 from .scene7 import GalleryConfig, Scene7Gallery
@@ -332,9 +332,7 @@ class ScrapingOrchestrator:
             probe_limit = (
                 getattr(self.settings, "fallback_probe_pages", 2) if self.settings else 2
             )
-            suspect_limit = (
-                getattr(self.settings, "suspect_block_bytes", 20_000) if self.settings else 20_000
-            )
+            suspect_limit = getattr(self.settings, "suspect_block_bytes", DEFAULT_SUSPECT_BLOCK_BYTES)
             save_every = getattr(self.settings, "save_every_category_urls", 10)
             for entry in store_entries:
                 if probe_reason:
@@ -408,7 +406,7 @@ class ScrapingOrchestrator:
             stats.cards_dropped = dropped if isinstance(dropped, int) else 0
             suspected = getattr(scraper, "suspected_blocks", 0)
             stats.suspected_blocks = suspected if isinstance(suspected, int) else 0
-        if is_fallback and not products:
+        if is_fallback and not products and not stats.blocked:
             logger.warning(
                 "No scraper available for store: %s, no parser and no structured data (%d URLs)",
                 store_name,
@@ -459,6 +457,7 @@ class ScrapingOrchestrator:
             timeout_ms=timeout_s * 1000,
             html_sink=self.html_sink,
             gallery=gallery,
+            suspect_block_bytes=getattr(self.settings, "suspect_block_bytes", DEFAULT_SUSPECT_BLOCK_BYTES),
         )
         try:
             await enricher.enrich(page, due)

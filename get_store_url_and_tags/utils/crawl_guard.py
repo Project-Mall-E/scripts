@@ -27,6 +27,8 @@ logger = get_logger(__name__)
 T = TypeVar("T")
 
 BLOCK_STATUSES = frozenset({403, 429})
+# A page under this many bytes is small enough to be a block page.
+DEFAULT_SUSPECT_BLOCK_BYTES = 20_000
 # Lower-case text in the page title that means a bot check, not a store page.
 CHALLENGE_TITLE_MARKERS = (
     "client challenge",
@@ -36,6 +38,7 @@ CHALLENGE_TITLE_MARKERS = (
     "are you a robot",
     "verify you are human",
     "pardon our interruption",
+    "access to this page has been denied",
 )
 
 
@@ -72,6 +75,15 @@ def block_reason(status: int | None, title: str | None, body: str | None = None)
         if marker in lowered:
             return f"bot check page ({title.strip()!r})"
     return None
+
+
+def loaded_page_block_reason(
+    status: int | None, title: str | None, html: str, suspect_block_bytes: int
+) -> str | None:
+    """block_reason for a loaded listing or product page. The body markers count only on a page
+    under suspect_block_bytes: a full store page can load a bot-check service's script."""
+    small = len(html.encode("utf-8")) < suspect_block_bytes
+    return block_reason(status, title, html if small else None)
 
 
 class BlockedPage(Exception):

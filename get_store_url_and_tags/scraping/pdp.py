@@ -16,7 +16,13 @@ from bs4 import BeautifulSoup
 from playwright.async_api import Error as PlaywrightError
 
 from ..models import Product
-from ..utils.crawl_guard import CrawlGuard, StoreStopped, block_reason, domain_of
+from ..utils.crawl_guard import (
+    DEFAULT_SUSPECT_BLOCK_BYTES,
+    CrawlGuard,
+    StoreStopped,
+    domain_of,
+    loaded_page_block_reason,
+)
 from ..utils.logger import get_logger
 from ..utils.urls import abs_url
 from .parsing import parse_price
@@ -194,11 +200,13 @@ class PdpEnricher:
         timeout_ms: float = 30000,
         html_sink: Callable[[str, str], None] | None = None,
         gallery: Callable[[BeautifulSoup], list[dict]] | None = None,
+        suspect_block_bytes: int = DEFAULT_SUSPECT_BLOCK_BYTES,
     ):
         self.store_name = store_name
         self.guard = guard
         self.page_wait_seconds = page_wait_seconds
         self.timeout_ms = timeout_ms
+        self.suspect_block_bytes = suspect_block_bytes
         self.html_sink = html_sink
         self.gallery = gallery  # the store's gallery_images(soup); None keeps the JSON-LD images
         self.stats = PdpStats()
@@ -249,8 +257,11 @@ class PdpEnricher:
                 self.html_sink(link, html)
             soup = BeautifulSoup(html, "html.parser")
             title = soup.title
-            reason = block_reason(
-                getattr(response, "status", None), title.get_text() if title else None
+            reason = loaded_page_block_reason(
+                getattr(response, "status", None),
+                title.get_text() if title else None,
+                html,
+                self.suspect_block_bytes,
             )
             if reason:
                 if not await self.guard.backoff(self.store_name, attempt, reason):
