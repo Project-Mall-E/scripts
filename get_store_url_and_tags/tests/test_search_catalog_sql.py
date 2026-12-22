@@ -91,3 +91,14 @@ def test_search_faster_migration_and_rollback_round_trip():
         timeout=300,
     )
     assert "SEARCH FASTER MIGRATION ROUND TRIP PASSED" in out.stdout, out.stdout + out.stderr
+
+
+@pytest.mark.skipif(shutil.which("docker") is None, reason="needs docker")
+def test_carhartt_badge_images_migration_and_rollback():
+    out = subprocess.run(
+        ["bash", str(SUPABASE / "tests" / "carhartt_badge_images.sh")],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert "CARHARTT BADGE IMAGES MIGRATION PASSED" in out.stdout, out.stdout + out.stderr

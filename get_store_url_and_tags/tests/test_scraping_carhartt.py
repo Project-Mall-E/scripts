@@ -3,6 +3,7 @@
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
 from bs4 import BeautifulSoup
 
 from get_store_url_and_tags.scraping.scrapers import get_scraper_for_store
@@ -10,11 +11,15 @@ from get_store_url_and_tags.scraping.scrapers import get_scraper_for_store
 FIXTURE = Path(__file__).parent / "fixtures" / "carhartt" / "c-outerwear.html"
 
 
-def _card(sku: str, name: str, price: str, extra: str = "") -> str:
+def _photo(sku: str) -> str:
+    return f"https://imgcdn.test/is/image/Carhartt/{sku}_BRN?$pdp-primary-image-static$"
+
+
+def _card(sku: str, name: str, price: str, badges: str = "") -> str:
     return (
         '<car-product-grid-item class="car-product-grid-item"><div class="product-grid-item">'
         f'<a class="cx-product-image-container" href="/product/{sku}/slug">'
-        f'<img src="https://imgcdn.test/{sku}.jpg"></a>{extra}'
+        f'{badges}<img src="{_photo(sku)}"></a>'
         f'<div class="info-container"><a class="product-name product-name-link" '
         f'href="/product/{sku}/slug"><h2 class="product-name-label">{name}</h2></a>'
         f'<div class="product-price"><span class="price-range">{price}</span></div>'
@@ -34,14 +39,35 @@ def test_fixture_page_has_24_products_and_a_known_one():
     assert jac.store == "Carhartt"
     assert jac.price_amount == Decimal("129.99")  # "$129.99 — $139.99": the lower amount
     assert jac.item_link.startswith("https://www.carhartt.com/product/")
-    assert jac.item_image_links
-    assert all("Warmth_Rating" not in u and ".svg" not in u for u in jac.item_image_links)
+    assert len(jac.item_image_links) == 1
 
 
 def test_every_fixture_product_has_name_price_link_and_image():
     for p in _parse(FIXTURE.read_text()):
         assert p.item_name and p.item_link and p.price_amount is not None
-        assert p.item_image_links
+        # One photo each, and the one that belongs to this product.
+        (url,) = p.item_image_links
+        assert "$pdp-primary-image-static$" in url
+        assert f"/{p.item_link.split('/product/')[1].split('/')[0]}_" in url
+
+
+@pytest.mark.parametrize(
+    "badge",
+    [
+        "https://imgcdn.test/is/image/Carhartt/UPF50",
+        "https://imgcdn.test/is/image/Carhartt/ProductBadge_LightRain",
+        "https://s7d9.test/is/image/Carhartt/Rain_Defender_Badge?fmt=png-alpha&wid=125",
+        "https://imgcdn.test/is/image/Carhartt/Badge%20Nobody%20Has%20Seen",
+    ],
+)
+def test_only_the_photo_is_saved_from_a_card_with_a_badge_before_it(badge: str) -> None:
+    (product,) = _parse(_card("444", "Badged", "$50.00", badges=f'<img src="{badge}">'))
+    assert product.item_image_links == [_photo("444")]
+
+
+def test_card_without_a_badge_keeps_its_photo() -> None:
+    (product,) = _parse(_card("555", "Plain", "$50.00"))
+    assert product.item_image_links == [_photo("555")]
 
 
 def test_card_without_price_is_dropped_by_scrape_rule():

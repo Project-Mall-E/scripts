@@ -14,10 +14,12 @@ from ..card_scraper import CardScraper
 STORE_NAME = "Carhartt"
 CARD = ".car-product-grid-item"
 MORE_BUTTON = ".show-more-btn button"
+# The image preset in every product photo URL. Badge graphics and icons do not use it.
+PHOTO_PRESET = "$pdp-primary-image-static$"
 
 
 def _is_product_photo(url: str) -> bool:
-    return "Warmth_Rating" not in url and ".svg" not in url
+    return PHOTO_PRESET in url
 
 
 class CarharttScraper(CardScraper):
@@ -29,7 +31,7 @@ class CarharttScraper(CardScraper):
     price_selectors = [".product-price", ".price-range"]
     link_selectors = ["a.product-name-link", "a.cx-product-image-container"]
     ready_selector = CARD
-    # Skip the warmth-rating badge and the icon SVGs; keep the product photos.
+    # Keep only product photos: a card shows badges before the photo, with ever new file names.
     image_keep = staticmethod(_is_product_photo)  # type: ignore[assignment]
 
     def extract_price(self, card):
