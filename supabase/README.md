@@ -67,6 +67,8 @@ where store = any (:favorite_store_names);
 
 SQL checks: `bash supabase/tests/run.sh` (needs Docker; also run by pytest when Docker exists).
 
+An empty search reads only `idx_products_listing`, so it stays fast when the table rows are not in memory. A query that filters an empty search on a new column must add the column to that index. `migrations/20261222160000_search_catalog_faster.sql` adds it (do not deploy during a scrape, then run `vacuum (analyze) public.products;`). Rollback: `rollbacks/`. Check: `bash supabase/tests/search_faster_migration.sh`.
+
 ## One-time price text cleanup
 
 `migrations/20261221190000_clean_price_text.sql` removes "Was" and "now" from `products.price_text`. It keeps the old and new text in `products_price_text_backup` (no API access; drop it once the cleanup is settled). Rollback: `rollbacks/20261221190000_clean_price_text.down.sql`. Check: `bash supabase/tests/clean_price_text.sh` (needs Docker).
