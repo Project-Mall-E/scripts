@@ -14,6 +14,7 @@ from .vocab import (
 )
 
 _MAX_TERMS = 12
+_MAX_DROPPED_CHARS = 60
 
 
 def content_hash(facts: SiteFacts) -> str:
@@ -40,10 +41,23 @@ def build_prompt(facts: SiteFacts) -> str:
     )
 
 
-def validate(raw: object, facts: SiteFacts) -> dict:
+def _note_dropped(dropped: list[tuple[str, str]] | None, name: str, value: object) -> None:
+    """Record one value the model gave that is not kept. An empty answer is not a value."""
+    if dropped is None or value is None or value == [] or value == {}:
+        return
+    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+    text = text.strip().lower()
+    if text:
+        dropped.append((name, text[:_MAX_DROPPED_CHARS]))
+
+
+def validate(
+    raw: object, facts: SiteFacts, dropped: list[tuple[str, str]] | None = None
+) -> dict:
     """Return the clean tag dict. Out-of-list values are dropped; site facts replace the model's.
 
-    Raises ValueError when raw is not an object (the caller retries or skips)."""
+    When `dropped` is given, each value of the model that is not in its list is added to it as
+    (field, value). Raises ValueError when raw is not an object (the caller retries or skips)."""
     if not isinstance(raw, dict):
         raise ValueError("model output is not a JSON object")
     out: dict = {}
@@ -52,6 +66,8 @@ def validate(raw: object, facts: SiteFacts) -> dict:
         out[name] = value.strip().lower() if isinstance(value, str) else None
         if out[name] not in allowed:
             out[name] = None
+            if name != "category":  # judged below: it may hold the subcategory
+                _note_dropped(dropped, name, raw.get(name))
     # A model often puts the subcategory in "category" or leaves "category" empty: derive it.
     raw_cat = raw.get("category")
     if (
@@ -60,13 +76,25 @@ def validate(raw: object, facts: SiteFacts) -> dict:
         and raw_cat.strip().lower() in SUBCATEGORIES
     ):
         out["subcategory"] = raw_cat.strip().lower()
+    if out["category"] is None and not (
+        isinstance(raw_cat, str) and raw_cat.strip().lower() == out["subcategory"]
+    ):
+        _note_dropped(dropped, "category", raw_cat)
     if out["category"] is None and out["subcategory"] is not None:
         out["category"] = next(c for c, subs in CATEGORIES.items() if out["subcategory"] in subs)
     for name, allowed in LIST_FIELDS.items():
         values = raw.get(name)
-        values = values if isinstance(values, list) else []
-        clean = [v.strip().lower() for v in values if isinstance(v, str)]
-        out[name] = sorted({v for v in clean if v in allowed})
+        if not isinstance(values, list):
+            _note_dropped(dropped, name, values)  # not a list: the whole value is lost
+            values = []
+        kept = set()
+        for value in values:
+            word = value.strip().lower() if isinstance(value, str) else None
+            if word in allowed:
+                kept.add(word)
+            else:
+                _note_dropped(dropped, name, value)
+        out[name] = sorted(kept)
     # Site facts win. A site value that maps to no word leaves the field empty, not the model's.
     if facts.colour_name:
         out["colour_family"] = colour_family(facts.colour_name)

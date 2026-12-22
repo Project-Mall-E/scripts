@@ -2,6 +2,7 @@
 
 import logging
 import time
+from collections import Counter
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
@@ -10,11 +11,12 @@ from itertools import islice
 
 from .ollama_client import ModelAnswerError, OllamaClient, fetch_image_b64
 from .prompt import build_prompt, content_hash, missing_fields, validate
-from .vocab import ENRICHMENT_VERSION, SINGLE_FIELDS, SiteFacts
+from .vocab import ENRICHMENT_VERSION, LIST_FIELDS, SINGLE_FIELDS, SiteFacts
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_MAX_SECONDS = 60  # model time for one product, first attempt and retry together
+TOP_DROPPED = 20
 
 _GENDER_TAGS = {"womens": "womens", "mens": "mens", "kids": "kids", "unisex": "unisex"}
 
@@ -33,6 +35,7 @@ class EnrichResult:
     photo_seconds: float = 0.0
     model_seconds: float = 0.0
     elapsed_seconds: float = 0.0
+    dropped: Counter[tuple[str, str]] = field(default_factory=Counter)  # (field, value)
 
     @property
     def tagged(self) -> int:
@@ -70,6 +73,18 @@ class EnrichResult:
             f"{self.products_per_minute:.1f} products/min"
         )
 
+    def dropped_summaries(self) -> list[str]:
+        """The totals of the values not in the word lists, then the most frequent ones."""
+        by_field = dict.fromkeys([*SINGLE_FIELDS, *LIST_FIELDS], 0)
+        for (name, _), count in self.dropped.items():
+            by_field[name] += count
+        totals = ", ".join(f"{name} {count}" for name, count in by_field.items())
+        ranked = sorted(self.dropped.items(), key=lambda item: (-item[1], item[0]))
+        return [f"enrich dropped values: total {self.dropped.total()} ({totals})"] + [
+            f"enrich dropped value: {name} {value!r} x{count}"
+            for (name, value), count in ranked[:TOP_DROPPED]
+        ]
+
     def store_summaries(self) -> list[str]:
         return [
             f"enrich store {name}: tagged {c.tagged}, skipped {c.skipped}, failed {c.failed}"
@@ -85,6 +100,7 @@ class TagTiming:
     model_seconds: float = 0.0
     retried: bool = False
     attempts: list[str] = field(default_factory=list)  # one text per model call, for the log
+    dropped: list[tuple[str, str]] = field(default_factory=list)  # from the answer that is used
 
 
 def site_facts(row: dict) -> SiteFacts:
@@ -134,8 +150,10 @@ def tag_one(
             timing.attempts.append(f"{name} attempt {seconds:.1f}s{values}")
 
     try:
-        tags = validate(ask(False), facts)
+        dropped: list[tuple[str, str]] = []
+        tags = validate(ask(False), facts, dropped)
         if len(missing_fields(tags)) < len(SINGLE_FIELDS):
+            timing.dropped = dropped
             return tags
         problem: ValueError = ModelAnswerError("the model filled no filter field")
     except ValueError as exc:
@@ -143,20 +161,22 @@ def tag_one(
     if timing.model_seconds >= max_seconds:
         raise ModelAnswerError(f"{problem}; no time left for a retry") from problem
     timing.retried = True
-    return validate(ask(True), facts)
+    return validate(ask(True), facts, timing.dropped)
 
 
 def _record(result: EnrichResult, product_id: object, timing: TagTiming, outcome: str) -> None:
     result.photo_seconds += timing.photo_seconds
     result.model_seconds += timing.model_seconds
     result.retries += timing.retried
+    result.dropped.update(timing.dropped)
     logger.debug(
-        "enrich product %s %s: photo %.2fs, model %.2fs, retry %s",
+        "enrich product %s %s: photo %.2fs, model %.2fs, retry %s, dropped %s",
         product_id,
         outcome,
         timing.photo_seconds,
         timing.model_seconds,
         "yes" if timing.retried else "no",
+        ", ".join(f"{name}={value!r}" for name, value in timing.dropped) or "none",
     )
 
 
@@ -259,4 +279,6 @@ def enrich(
     for line in result.store_summaries():
         logger.info(line)
     logger.info(result.summary())
+    for line in result.dropped_summaries():
+        logger.info(line)
     return result

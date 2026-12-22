@@ -1,3 +1,4 @@
+import asyncio
 import json
 
 import pytest
@@ -6,7 +7,7 @@ from get_store_url_and_tags.enrichment.ollama_client import OllamaClient
 from get_store_url_and_tags.enrichment.prompt import content_hash, validate
 from get_store_url_and_tags.enrichment.runner import TagTiming, enrich, site_facts, tag_one
 from get_store_url_and_tags.enrichment.vocab import SiteFacts, colour_family, material_family
-from get_store_url_and_tags.main import parse_enrich_args
+from get_store_url_and_tags.main import enrich_main, parse_enrich_args
 from get_store_url_and_tags.storage.base import StorageProvider
 from get_store_url_and_tags.storage.supabase_provider import SupabaseStorageProvider
 
@@ -637,3 +638,126 @@ def test_max_seconds_flag():
     assert parse_enrich_args(["--max-seconds", "90"]).max_seconds == 90
     with pytest.raises(SystemExit):
         parse_enrich_args(["--max-seconds", "0"])
+
+
+def dropped_of(raw, **kw):
+    dropped = []
+    validate(raw, facts(**kw), dropped)
+    return dropped
+
+
+def test_dropped_values_of_single_and_list_fields_are_collected():
+    raw = {
+        "pattern": " Paisley ",
+        "fit": "slim",
+        "sleeve": 3,
+        "occasion": ["casual", "Gala", 7],
+        "season": "summer",
+    }
+    assert dropped_of(raw) == [
+        ("pattern", "paisley"),
+        ("sleeve", "3"),
+        ("occasion", "gala"),
+        ("occasion", "7"),
+        ("season", "summer"),
+    ]
+
+
+def test_null_and_empty_values_are_not_dropped_values():
+    raw = {
+        "category": "",
+        "pattern": None,
+        "fit": "  ",
+        "sleeve": [],
+        "neckline": {},
+        "occasion": [None, "", " "],
+        "season": None,
+    }
+    assert dropped_of(raw) == []
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ({"category": "Shirt"}, []),  # moved to subcategory
+        ({"category": "jeans", "subcategory": "jeans"}, []),  # repeats it
+        ({"category": "shirt", "subcategory": "blouse"}, [("category", "shirt")]),  # lost
+        ({"category": "clothing", "subcategory": "polo"}, [("category", "clothing")]),
+        ({"category": "footwear"}, [("category", "footwear")]),
+    ],
+)
+def test_category_counts_as_dropped_only_when_it_is_lost(raw, expected):
+    assert dropped_of(raw) == expected
+
+
+def test_value_replaced_by_a_store_fact_counts_only_when_it_is_not_in_the_list():
+    assert dropped_of({"colour_family": "red"}, colour_name="Navy") == []
+    assert dropped_of({"colour_family": "teal"}, colour_name="Navy") == [("colour_family", "teal")]
+
+
+def test_dropped_value_is_cut_to_60_characters():
+    assert dropped_of({"fit": "a" * 60 + "tail"}) == [("fit", "a" * 60)]
+
+
+def test_collector_does_not_change_the_tags():
+    raw = {"category": "shirt", "fit": "boxy", "occasion": ["casual", "gala"], "season": "summer"}
+    assert validate(raw, facts(), []) == validate(raw, facts())
+
+
+# No store colour or gender, so an answer with no allowed value fills no field and is retried.
+BARE_ROW = dict(ROW, color_name=None, tags=[])
+
+
+def test_only_the_answer_that_is_used_counts_after_a_retry():
+    client, _ = make_client([reply(fit="first answer"), reply(category="tops", fit="second")])
+    result = enrich(FakeStorage([dict(BARE_ROW)]), client, fetch_image=lambda u: None)
+    assert result.retries == 1
+    assert dict(result.dropped) == {("fit", "second"): 1}
+
+
+def test_failed_product_adds_no_dropped_values():
+    client, _ = make_client([reply(fit="boxy"), {"message": {"content": "bad"}}])
+    result = enrich(FakeStorage([dict(BARE_ROW)]), client, fetch_image=lambda u: None)
+    assert result.failed == 1 and not result.dropped
+
+
+def test_run_totals_top_twenty_and_verbose_line(caplog):
+    replies = [
+        reply(category="tops", fit="boxy", occasion=[f"word{i:02d}" for i in range(25)]),
+        reply(category="tops", fit="boxy", pattern="paisley"),
+        reply(category="tops", fit="slim"),
+    ]
+    client, _ = make_client(replies)
+    rows = [dict(ROW), dict(ROW, id=8), dict(ROW, id=9)]
+    with caplog.at_level("DEBUG"):
+        result = enrich(FakeStorage(rows), client, fetch_image=lambda u: None)
+    lines = result.dropped_summaries()
+    assert lines[0].startswith("enrich dropped values: total 28 (category 0, ")
+    assert "pattern 1," in lines[0] and "fit 2," in lines[0] and "occasion 25," in lines[0]
+    assert len(lines) == 21
+    assert lines[1] == "enrich dropped value: fit 'boxy' x2"
+    assert lines[2] == "enrich dropped value: occasion 'word00' x1"
+    assert lines[0] in caplog.messages
+    product = {m.split()[2]: m for m in caplog.messages if m.startswith("enrich product ")}
+    assert product["8"].endswith("dropped pattern='paisley', fit='boxy'") or product["8"].endswith(
+        "dropped fit='boxy', pattern='paisley'"
+    )
+    assert product["9"].endswith("dropped none")
+
+
+def test_enrich_command_prints_the_dropped_values(monkeypatch, capsys, tmp_path):
+    client, _ = make_client([reply(category="tops", fit="boxy")])
+    client.is_up = lambda: True
+    monkeypatch.setattr(
+        "get_store_url_and_tags.enrichment.ollama_client.OllamaClient", lambda **kw: client
+    )
+    row = dict(ROW, item_image_links=[])
+    monkeypatch.setattr(
+        "get_store_url_and_tags.app._get_storage_provider", lambda: FakeStorage([row])
+    )
+    monkeypatch.setattr("get_store_url_and_tags.main.setup_logging", lambda **kw: None)
+    code = asyncio.run(enrich_main(["--photo-cache-dir", str(tmp_path)]))
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "enrich dropped values: total 1 (" in out
+    assert "enrich dropped value: fit 'boxy' x1" in out

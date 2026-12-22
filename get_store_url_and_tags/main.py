@@ -400,6 +400,8 @@ async def enrich_main(argv: list[str]) -> int:
     for line in result.store_summaries():
         print(line)
     print(result.summary())
+    for line in result.dropped_summaries():
+        print(line)
     print(
         f"enrich photos: {photos.downloads} downloaded, {photos.cache_hits} from cache, "
         f"hosts stopped: {', '.join(sorted(photos.stopped_hosts())) or 'none'}"

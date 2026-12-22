@@ -114,6 +114,12 @@ failed counts for each store (skipped counts only the products read). `--limit N
 tag at most N products: products skipped as already tagged do not count, and a product that fails
 does. With `--force` no product is skipped. Reading stops once N products are found.
 
+**Dropped values.** The run ends with the number of model values that were not in the word lists,
+in total and for each field, then the 20 most frequent ones with their field and count. With
+`--verbose`, the line of each product also shows its dropped values (cut to 60 characters). `null`
+and empty text do not count, nor does a subcategory written in `category` that is moved to
+`subcategory`. Only the answer that is used counts; a failed product adds nothing.
+
 **Timing.** With `--verbose`, each product logs a DEBUG line with the photo download time, the model
 time (both calls when it retried) and whether the thinking retry ran. The run ends with a totals
 line (also printed on stdout): products, failed, retries, average photo time, average model time and
