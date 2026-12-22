@@ -2,6 +2,7 @@
 
 import base64
 import json
+import re
 import urllib.request
 from collections.abc import Callable
 
@@ -9,7 +10,19 @@ DEFAULT_URL = "http://localhost:11434"
 DEFAULT_MODEL = "qwen3.5:9b"
 KEEP_ALIVE = "30m"  # first load takes 20-70 s; keep the model loaded for the batch
 
+# With thinking off, qwen3.5 ignores format "json" and can put the answer in a Markdown code block.
+_CODE_BLOCK = re.compile(r"\s*```(?:json)?\s*(.*?)\s*```\s*", re.DOTALL)
+STAT_KEYS = ("done_reason", "eval_count", "prompt_eval_count")
+
 Transport = Callable[[str, dict, float], dict]
+
+
+class ModelAnswerError(ValueError):
+    """The model sent no answer that can be read as JSON."""
+
+
+class ModelTimeoutError(TimeoutError):
+    """The model did not answer in the time allowed."""
 
 
 def _http_post(url: str, payload: dict, timeout: float) -> dict:
@@ -42,11 +55,19 @@ class OllamaClient:
         self._post = transport
         self.timeout = timeout
 
-    def tag(self, prompt: str, image_b64: str | None = None, think: bool = False) -> dict:
+    def tag(
+        self,
+        prompt: str,
+        image_b64: str | None = None,
+        think: bool = False,
+        timeout: float | None = None,
+        stats: dict | None = None,
+    ) -> dict:
         """Ask for JSON. Thinking is off unless asked: ~3 s a product against ~22 s.
 
         Do not pass a schema in `format` for qwen3.5:9b with thinking off: it ignores it.
-        The schema is in the prompt and format is plain "json"."""
+        The schema is in the prompt and format is plain "json".
+        `stats` receives Ollama's done_reason and token counts, also when the answer is bad."""
         message: dict = {"role": "user", "content": prompt}
         if image_b64:
             message["images"] = [image_b64]
@@ -59,9 +80,24 @@ class OllamaClient:
             "keep_alive": KEEP_ALIVE,
             "options": {"temperature": 0},
         }
-        resp = self._post(f"{self.base_url}/api/chat", payload, self.timeout)
-        content = resp.get("message", {}).get("content", "")
-        return json.loads(content)  # ValueError (JSONDecodeError) on bad JSON
+        limit = self.timeout if timeout is None else timeout
+        try:
+            resp = self._post(f"{self.base_url}/api/chat", payload, limit)
+        except TimeoutError as exc:
+            raise ModelTimeoutError(f"the model did not answer within {limit:.0f} s") from exc
+        if stats is not None:
+            stats.update({k: resp[k] for k in STAT_KEYS if k in resp})
+        content = (resp.get("message", {}).get("content") or "").strip()
+        if not content:
+            raise ModelAnswerError("the model gave an empty answer")
+        block = _CODE_BLOCK.fullmatch(content)
+        try:
+            return json.loads(block.group(1) if block else content)
+        except json.JSONDecodeError as exc:
+            cut = resp.get("done_reason") == "length"
+            raise ModelAnswerError(
+                "the model's answer was cut off" if cut else "the model's answer is not JSON"
+            ) from exc
 
     def is_up(self) -> bool:
         try:

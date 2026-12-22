@@ -324,6 +324,15 @@ def parse_enrich_args(argv: list[str]) -> argparse.Namespace:
         help="Products tagged at the same time (default 1; set OLLAMA_NUM_PARALLEL to match)",
     )
     parser.add_argument(
+        "--max-seconds",
+        type=_positive_int,
+        default=60,
+        help=(
+            "Most model time for one product, first attempt and retry together (default 60). "
+            "With --workers it includes the wait for Ollama"
+        ),
+    )
+    parser.add_argument(
         "--photo-cache-dir",
         default=None,
         help="Where downloaded photos are kept by URL (default: ~/.cache/mall-e-photos)",
@@ -382,6 +391,7 @@ async def enrich_main(argv: list[str]) -> int:
             args.force,
             photos,
             workers=args.workers,
+            max_seconds=args.max_seconds,
         )
     except (ValueError, NotImplementedError) as e:
         print(f"enrich: {e}", file=sys.stderr)

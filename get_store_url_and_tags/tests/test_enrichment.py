@@ -273,7 +273,9 @@ def test_tag_one_fills_timing_even_when_it_raises():
         return None
 
     timing = TagTiming()
-    client = timed_client(clock, [{"message": {"content": "x"}}, {"message": {"content": "y"}}], 4.0)
+    client = timed_client(
+        clock, [{"message": {"content": "x"}}, {"message": {"content": "y"}}], 4.0
+    )
     with pytest.raises(ValueError):
         tag_one(client, site_facts(ROW), photo, timing, clock)
     assert (timing.photo_seconds, timing.model_seconds, timing.retried) == (1.5, 8.0, True)
@@ -540,3 +542,98 @@ def test_store_summaries_count_tagged_skipped_and_failed():
         "enrich store Bb: tagged 1, skipped 0, failed 1",
     ]
     assert (result.tagged, result.skipped, result.failed) == (3, 1, 1)
+
+
+def answer(content, **stats):
+    return {"message": {"content": content}, **stats}
+
+
+@pytest.mark.parametrize("fence", ["```json\n{}\n```", "```\n{}\n```", "{}"])
+def test_answer_in_a_code_block_is_read_without_a_retry(fence):
+    client, calls = make_client([answer(fence.format('{"fit": "slim"}'))])
+    assert tag_one(client, site_facts(ROW), lambda u: None)["fit"] == "slim"
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize(
+    ("response", "message"),
+    [
+        (answer("", done_reason="stop"), "the model gave an empty answer"),
+        (answer('{"fit": "sl', done_reason="length"), "the model's answer was cut off"),
+        (answer("Sure!", done_reason="stop"), "the model's answer is not JSON"),
+    ],
+)
+def test_bad_answer_has_a_clear_error_text(response, message):
+    client, _ = make_client([response])
+    with pytest.raises(ValueError, match=message):
+        client.tag("p")
+
+
+def test_failed_product_log_line_shows_each_attempt_with_ollama_values(caplog):
+    clock = FakeClock()
+    replies = [
+        answer("x", done_reason="stop", eval_count=201, prompt_eval_count=881),
+        answer("", done_reason="length", eval_count=5288, prompt_eval_count=879),
+    ]
+    enrich(
+        FakeStorage([dict(ROW)]),
+        timed_client(clock, replies, 3.0),
+        fetch_image=lambda u: None,
+        clock=clock,
+    )
+    assert (
+        "enrich failed for product 7: the model gave an empty answer "
+        "(first attempt 3.0s, done_reason=stop, eval_count=201, prompt_eval_count=881; "
+        "retry attempt 3.0s, done_reason=length, eval_count=5288, prompt_eval_count=879)"
+    ) in caplog.text
+
+
+def limited_client(clock, durations):
+    """Each call takes the next duration; one longer than its timeout times out."""
+    timeouts = []
+
+    def transport(url, payload, timeout):
+        timeouts.append(timeout)
+        seconds = durations.pop(0)
+        clock.now += min(seconds, timeout)
+        if seconds > timeout:
+            raise TimeoutError("timed out")
+        return answer("x")
+
+    return OllamaClient(model="m", transport=transport), timeouts
+
+
+def test_retry_gets_only_the_time_the_first_attempt_left(caplog):
+    clock = FakeClock()
+    client, timeouts = limited_client(clock, [7.0, 500.0])
+    result = enrich(
+        FakeStorage([dict(ROW)]), client, fetch_image=lambda u: None, clock=clock, max_seconds=20
+    )
+    assert timeouts == [20, 13.0]
+    assert (result.failed, result.model_seconds) == (1, 20.0)
+    assert "the model did not answer within 13 s" in caplog.text
+    assert "retry attempt 13.0s)" in caplog.text
+
+
+def test_first_attempt_that_times_out_is_not_retried():
+    clock = FakeClock()
+    client, timeouts = limited_client(clock, [500.0])
+    with pytest.raises(TimeoutError, match="within 60 s"):
+        tag_one(client, site_facts(ROW), lambda u: None, clock=clock)
+    assert timeouts == [60]
+
+
+def test_no_retry_when_the_first_attempt_used_all_the_time():
+    clock = FakeClock()
+    timing = TagTiming()
+    client = timed_client(clock, [answer("x")], 9.0)
+    with pytest.raises(ValueError, match="not JSON; no time left for a retry"):
+        tag_one(client, site_facts(ROW), lambda u: None, timing, clock, max_seconds=9)
+    assert timing.retried is False
+
+
+def test_max_seconds_flag():
+    assert parse_enrich_args([]).max_seconds == 60
+    assert parse_enrich_args(["--max-seconds", "90"]).max_seconds == 90
+    with pytest.raises(SystemExit):
+        parse_enrich_args(["--max-seconds", "0"])

@@ -99,7 +99,11 @@ description or image URLs changed (content hash), and writes `product_enrichment
 `supabase/migrations/20261220100000_product_enrichment.sql` first). The model sees the text and the
 first photo and answers JSON; values outside the word lists in `enrichment/vocab.py` are dropped.
 Store colour, material and gender win over the model. Thinking is off (about 3 s a product); a
-product whose output fails validation is tried once more with thinking on. `search_terms` are for
+product whose output fails validation is tried once more with thinking on. The two calls together get
+at most 60 s of model time (`--max-seconds` changes it; with `--workers` it includes the wait for
+Ollama). A failed product's log line shows each attempt, its time and Ollama's `done_reason`,
+`eval_count` and `prompt_eval_count`. A thinking retry often ends with an empty answer, most likely
+because the thinking fills the model's context. `search_terms` are for
 search only, never filters. Each row stores `enrichment_model`, `enrichment_version`, `enriched_at`.
 Exit code 2 means some products failed.
 
@@ -124,6 +128,10 @@ enrich totals: products 50, failed 3, retries 21, avg photo 0.13s, avg model 16.
 A product that passed the first call took about 3.2 s of model time. The 21 retries (42%) took 40 s or
 more each, and the 3 failures took 65 to 95 s before giving up. Photo download is not the
 bottleneck. The "about 3 s a product" above holds only for products that need no retry.
+
+That run is older than the handling of answers in a code block: `qwen3.5:9b` with thinking off can
+put its JSON between ``` marks, which then counted as a bad answer and started the retry. Ten
+products that had failed this way were all tagged by the first call on 2026-12-21, at about 3 s each.
 
 **Parallel workers.** `--workers N` (default 1) tags N products at the same time with a thread
 pool; only the main thread saves, so each product is saved once and a failed product (model error

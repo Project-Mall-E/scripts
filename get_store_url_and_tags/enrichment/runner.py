@@ -8,11 +8,13 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from itertools import islice
 
-from .ollama_client import OllamaClient, fetch_image_b64
+from .ollama_client import ModelAnswerError, OllamaClient, fetch_image_b64
 from .prompt import build_prompt, content_hash, missing_fields, validate
 from .vocab import ENRICHMENT_VERSION, SINGLE_FIELDS, SiteFacts
 
 logger = logging.getLogger(__name__)
+
+DEFAULT_MAX_SECONDS = 60  # model time for one product, first attempt and retry together
 
 _GENDER_TAGS = {"womens": "womens", "mens": "mens", "kids": "kids", "unisex": "unisex"}
 
@@ -82,6 +84,7 @@ class TagTiming:
     photo_seconds: float = 0.0
     model_seconds: float = 0.0
     retried: bool = False
+    attempts: list[str] = field(default_factory=list)  # one text per model call, for the log
 
 
 def site_facts(row: dict) -> SiteFacts:
@@ -106,8 +109,11 @@ def tag_one(
     fetch_image: Callable[[str], str | None] = fetch_image_b64,
     timing: TagTiming | None = None,
     clock: Callable[[], float] = time.monotonic,
+    max_seconds: float = DEFAULT_MAX_SECONDS,
 ) -> dict:
-    """Tag one product. Retry once with thinking on when the output fails validation."""
+    """Tag one product. Retry once with thinking on when the output fails validation.
+
+    The two model calls share `max_seconds`: each gets what is left as its timeout."""
     timing = timing if timing is not None else TagTiming()
     prompt = build_prompt(facts)
     start = clock()
@@ -115,18 +121,27 @@ def tag_one(
     timing.photo_seconds = clock() - start
 
     def ask(think: bool) -> dict:
+        stats: dict = {}
+        left = max_seconds - timing.model_seconds
         began = clock()
         try:
-            return client.tag(prompt, image, think=think)
+            return client.tag(prompt, image, think=think, timeout=left, stats=stats)
         finally:
-            timing.model_seconds += clock() - began
+            seconds = clock() - began
+            timing.model_seconds += seconds
+            values = "".join(f", {k}={v}" for k, v in stats.items())
+            name = "retry" if think else "first"
+            timing.attempts.append(f"{name} attempt {seconds:.1f}s{values}")
 
     try:
         tags = validate(ask(False), facts)
         if len(missing_fields(tags)) < len(SINGLE_FIELDS):
             return tags
-    except ValueError:
-        pass
+        problem: ValueError = ModelAnswerError("the model filled no filter field")
+    except ValueError as exc:
+        problem = exc
+    if timing.model_seconds >= max_seconds:
+        raise ModelAnswerError(f"{problem}; no time left for a retry") from problem
     timing.retried = True
     return validate(ask(True), facts)
 
@@ -145,11 +160,12 @@ def _record(result: EnrichResult, product_id: object, timing: TagTiming, outcome
     )
 
 
-def _tag_row(client, row, facts, fetch_image, clock):
+def _tag_row(client, row, facts, fetch_image, clock, max_seconds):
     """Worker body: tag one product. Returns (tags or None, error or None, timing)."""
     timing = TagTiming()
     try:
-        return tag_one(client, facts, fetch_image, timing, clock), None, timing
+        tags = tag_one(client, facts, fetch_image, timing, clock, max_seconds)
+        return tags, None, timing
     except Exception as exc:  # noqa: BLE001 - one bad product must not stop the other workers
         return None, exc, timing
 
@@ -185,6 +201,7 @@ def enrich(
     fetch_image: Callable[[str], str | None] = fetch_image_b64,
     clock: Callable[[], float] = time.monotonic,
     workers: int = 1,
+    max_seconds: float = DEFAULT_MAX_SECONDS,
 ) -> EnrichResult:
     """Tag products with `workers` threads. Only the calling thread saves and counts, so each
     product is saved once and the storage client is never used from two threads.
@@ -199,14 +216,23 @@ def enrich(
     todo = list(islice(_take_turns(queues), limit))
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         futures = {
-            pool.submit(_tag_row, client, row, facts, fetch_image, clock): (row, digest, counts)
+            pool.submit(_tag_row, client, row, facts, fetch_image, clock, max_seconds): (
+                row,
+                digest,
+                counts,
+            )
             for row, facts, digest, counts in todo
         }
         for future in as_completed(futures):
             row, digest, counts = futures[future]
             tags, exc, timing = future.result()
             if exc is not None:
-                logger.warning("enrich failed for product %s: %s", row["id"], exc)
+                logger.warning(
+                    "enrich failed for product %s: %s (%s)",
+                    row["id"],
+                    exc,
+                    "; ".join(timing.attempts) or "no model call",
+                )
                 counts.failed += 1
                 _record(result, row["id"], timing, "failed")
                 continue
