@@ -5,7 +5,7 @@ here="$(cd "$(dirname "$0")" && pwd)"; sup="$here/.."
 mig="$sup/migrations/20261222180000_remove_carhartt_badge_images.sql"
 down="$sup/rollbacks/20261222180000_remove_carhartt_badge_images.down.sql"
 name="carharttimg-sql-$$"
-trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+trap 'docker rm -fv "$name" >/dev/null 2>&1 || true' EXIT
 docker run -d --name "$name" -e POSTGRES_PASSWORD=x postgres:16-alpine >/dev/null
 for _ in $(seq 60); do docker exec "$name" pg_isready -U postgres >/dev/null 2>&1 && break; sleep 1; done
 sleep 2
