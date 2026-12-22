@@ -1,7 +1,8 @@
 """Supabase implementation of StorageProvider using RPC and products_with_tags view."""
 
 import os
-from collections.abc import Iterator
+import time
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from typing import Any
 
@@ -14,6 +15,8 @@ logger = get_logger(__name__)
 PDP_LOOKUP_CHUNK = 100  # URLs per query: keeps the request URL short
 ENRICH_PAGE_SIZE = 1000  # rows asked for in each enrich read
 DEFAULT_UPSERT_BATCH_SIZE = 200  # products per call; override with SUPABASE_UPSERT_BATCH_SIZE
+STATEMENT_TIMEOUT_CODE = "57014"  # Postgres cancelled the statement after its time limit
+TIMEOUT_RETRY_WAIT_SECONDS = 5.0  # lets a save that holds the same rows finish
 
 
 class SupabaseStorageProvider(StorageProvider):
@@ -24,11 +27,13 @@ class SupabaseStorageProvider(StorageProvider):
         url: str | None = None,
         key: str | None = None,
         batch_size: int | None = None,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self._url = url or os.environ.get("SUPABASE_URL", "")
         self._key = key or os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
         self._client: Any = None
         self._batch_size = batch_size or _env_batch_size()
+        self._sleep = sleep
 
     def _ensure_client(self) -> None:
         if self._client is not None:
@@ -54,12 +59,13 @@ class SupabaseStorageProvider(StorageProvider):
         self._client.rpc("upsert_product_from_json", {"p": data}).execute()
 
     def upsert_many(self, items: list[Any], failed_items: list[Any] | None = None) -> int:
-        """Save products in batches of ``batch_size`` (one RPC per batch). A failed batch is logged
-        and retried one product at a time. Returns how many products failed and adds those to
-        ``failed_items``."""
+        """Save products in batches of ``batch_size`` (one RPC per batch). A batch that hits the
+        statement timeout is sent once more after a short wait. A batch that still fails is split
+        in halves until a part is saved or holds one product. Returns how many products failed and
+        adds those to ``failed_items``."""
         self._ensure_client()
-        failed = 0
         failed_items = [] if failed_items is None else failed_items
+        already_failed = len(failed_items)
         rows: list[dict] = []
         sources: dict[int, Any] = {}  # id(row) -> the item it came from
         for item in items:
@@ -68,25 +74,52 @@ class SupabaseStorageProvider(StorageProvider):
                 rows.append(data)
                 sources[id(data)] = item
             else:
-                failed += 1
                 failed_items.append(item)
                 logger.error("Failed to persist product: item has no 'item_link'")
         for start in range(0, len(rows), self._batch_size):
             batch = rows[start : start + self._batch_size]
-            try:
-                self._client.rpc("upsert_products_from_json", {"p": batch}).execute()
-            except Exception as e:
-                logger.error(
-                    "Batch of %d products failed (%s); saving them one by one", len(batch), e
-                )
-                for data in batch:
-                    try:
-                        self._client.rpc("upsert_product_from_json", {"p": data}).execute()
-                    except Exception as e2:
-                        failed += 1
-                        failed_items.append(sources[id(data)])
-                        logger.error("Failed to persist product %s: %s", data["item_link"], e2)
+            error = self._send_batch(batch)
+            if error is not None and getattr(error, "code", None) == STATEMENT_TIMEOUT_CODE:
+                self._sleep(TIMEOUT_RETRY_WAIT_SECONDS)
+                error = self._send_batch(batch)
+            if error is not None:
+                failed_items.extend(sources[id(data)] for data in self._save_in_parts(batch))
+        return len(failed_items) - already_failed
+
+    def _save_in_parts(self, rows: list[dict]) -> list[dict]:
+        """Save rows of a failed batch in halves; a single row uses the one-product RPC, which
+        also works when the batch RPC does not. Returns the rows that could not be saved."""
+        if len(rows) == 1:
+            return [] if self._send_one(rows[0]) is None else rows
+        failed: list[dict] = []
+        middle = len(rows) // 2
+        for part in (rows[:middle], rows[middle:]):
+            if len(part) == 1 or self._send_batch(part) is not None:
+                failed.extend(self._save_in_parts(part))
         return failed
+
+    def _send_batch(self, rows: list[dict]) -> Exception | None:
+        return self._send("upsert_products_from_json", rows, len(rows), f"Batch of {len(rows)}")
+
+    def _send_one(self, row: dict) -> Exception | None:
+        return self._send("upsert_product_from_json", row, 1, f"Product {row['item_link']}")
+
+    def _send(self, rpc: str, payload: Any, size: int, what: str) -> Exception | None:
+        """One save call. A failure is logged and returned, so that the other products go on."""
+        started = time.monotonic()
+        try:
+            self._client.rpc(rpc, {"p": payload}).execute()
+        except Exception as e:
+            logger.error(
+                "%s: save call failed (size %d, code %s, %.1f s): %s",
+                what,
+                size,
+                getattr(e, "code", None) or type(e).__name__,
+                time.monotonic() - started,
+                e,
+            )
+            return e
+        return None
 
     def get_by_url(self, url: str) -> dict | None:
         self._ensure_client()

@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from unittest.mock import MagicMock, patch
 
 import pytest
+from postgrest.exceptions import APIError
 
 from get_store_url_and_tags.models import Product
 from get_store_url_and_tags.storage.supabase_provider import SupabaseStorageProvider
@@ -240,8 +241,13 @@ def test_supabase_hidden_product_counts_empty() -> None:
         assert provider.hidden_product_counts() == {}
 
 
-def _batch_provider(client: MagicMock, batch_size: int = 200) -> SupabaseStorageProvider:
-    provider = SupabaseStorageProvider(url="https://fake.supabase.co", key="k", batch_size=batch_size)
+def _batch_provider(
+    client: MagicMock, batch_size: int = 200, sleeps: list | None = None
+) -> SupabaseStorageProvider:
+    sleep = (sleeps if sleeps is not None else []).append
+    provider = SupabaseStorageProvider(
+        url="https://fake.supabase.co", key="k", batch_size=batch_size, sleep=sleep
+    )
     provider._client = client
     return provider
 
@@ -261,24 +267,96 @@ def test_supabase_upsert_many_sends_450_products_in_three_calls() -> None:
     assert calls[2][0][1]["p"][0]["item_link"] == "https://x/400"
 
 
-def test_supabase_upsert_many_failed_batch_falls_back_to_single_calls() -> None:
+def _timeout() -> APIError:
+    return APIError({"message": "slow", "code": "57014", "hint": None, "details": None})
+
+
+def _failing_client(error_for) -> tuple[MagicMock, list]:
+    """A client whose call raises ``error_for(call number, links)`` when that returns an error.
+    The list holds (rpc name, links) for each call."""
     client = MagicMock()
+    calls: list = []
 
     def rpc(name, payload):
+        p = payload["p"]
+        links = [row["item_link"] for row in (p if isinstance(p, list) else [p])]
+        calls.append((name, links))
         res = MagicMock()
-        if name == "upsert_products_from_json":
-            res.execute.side_effect = RuntimeError("batch boom")
-        elif payload["p"]["item_link"] == "https://x/1":
-            res.execute.side_effect = RuntimeError("bad product")
+        res.execute.side_effect = error_for(len(calls), links)
         return res
 
     client.rpc.side_effect = rpc
-    failed = _batch_provider(client, batch_size=3).upsert_many(_items(5))
-    names = [c[0][0] for c in client.rpc.call_args_list]
-    # batch of 3 fails -> 3 single calls; batch of 2 fails -> 2 single calls
-    assert names.count("upsert_products_from_json") == 2
-    assert names.count("upsert_product_from_json") == 5
-    assert failed == 1
+    return client, calls
+
+
+def test_supabase_upsert_many_retries_a_timed_out_batch_once() -> None:
+    client, calls = _failing_client(lambda n, links: _timeout() if n == 1 else None)
+    sleeps: list = []
+    assert _batch_provider(client, sleeps=sleeps).upsert_many(_items(200)) == 0
+    assert [(name, len(links)) for name, links in calls] == [("upsert_products_from_json", 200)] * 2
+    assert sleeps == [5.0]
+
+
+def test_supabase_upsert_many_splits_a_batch_after_a_second_timeout() -> None:
+    client, calls = _failing_client(lambda n, links: _timeout() if len(links) > 50 else None)
+    sleeps: list = []
+    assert _batch_provider(client, sleeps=sleeps).upsert_many(_items(200)) == 0
+    assert [len(links) for _, links in calls] == [200, 200, 100, 50, 50, 100, 50, 50]
+    assert sleeps == [5.0]  # only the whole batch is sent again, not its parts
+
+
+def test_supabase_upsert_many_splits_at_once_on_another_error() -> None:
+    client, calls = _failing_client(lambda n, links: RuntimeError("boom") if n == 1 else None)
+    sleeps: list = []
+    assert _batch_provider(client, sleeps=sleeps).upsert_many(_items(200)) == 0
+    assert [len(links) for _, links in calls] == [200, 100, 100]
+    assert sleeps == []
+
+
+@pytest.mark.parametrize("error", [_timeout(), RuntimeError("bad product")])
+@pytest.mark.parametrize("bad", [0, 77, 199])
+def test_supabase_upsert_many_one_bad_product_costs_at_most_20_calls(error, bad) -> None:
+    link = f"https://x/{bad}"
+    client, calls = _failing_client(lambda n, links: error if link in links else None)
+    items = _items(200)
+    failed_items: list = []
+    assert _batch_provider(client).upsert_many(items, failed_items) == 1
+    assert failed_items == [items[bad]]
+    assert len(calls) <= 20
+    saved = [x for n, (_, links) in enumerate(calls) if link not in links for x in links]
+    assert sorted(saved) == sorted(i["item_link"] for i in items if i["item_link"] != link)
+    assert calls[-1][0] in ("upsert_product_from_json", "upsert_products_from_json")
+
+
+def test_supabase_upsert_many_counts_every_failure_when_all_calls_fail() -> None:
+    client, calls = _failing_client(lambda n, links: RuntimeError("down"))
+    items = [{"name": "no link"}, *_items(5)]
+    failed_items: list = ["from an earlier save"]
+    assert _batch_provider(client, batch_size=3).upsert_many(items, failed_items) == 6
+    assert failed_items == ["from an earlier save", *items]
+
+
+def test_supabase_upsert_many_saves_singly_without_the_batch_rpc() -> None:
+    client, calls = _failing_client(
+        lambda n, links: RuntimeError("no function") if len(links) > 1 else None
+    )
+    assert _batch_provider(client, batch_size=4).upsert_many(_items(4)) == 0
+    singles = [links[0] for name, links in calls if name == "upsert_product_from_json"]
+    assert singles == [f"https://x/{i}" for i in range(4)]
+
+
+def test_supabase_upsert_many_logs_size_code_and_duration(monkeypatch) -> None:
+    from get_store_url_and_tags.storage import supabase_provider
+
+    logged = MagicMock()
+    monkeypatch.setattr(supabase_provider, "logger", logged)
+    monkeypatch.setattr(supabase_provider.time, "monotonic", MagicMock(side_effect=[10.0, 18.5] * 3))
+    client, _ = _failing_client(lambda n, links: _timeout())
+    _batch_provider(client).upsert_many(_items(1))
+    lines = [c.args[0] % c.args[1:] for c in logged.error.call_args_list]
+    assert lines[0] == "Batch of 1: save call failed (size 1, code 57014, 8.5 s): " + str(_timeout())
+    assert lines[2].startswith("Product https://x/0: save call failed (size 1, code 57014, 8.5 s)")
+    assert len(lines) == 3  # batch, batch again, the one product
 
 
 def test_supabase_upsert_many_skips_item_without_link() -> None:

@@ -210,7 +210,7 @@ To use **Firestore** instead, set:
 For **Supabase** (default), set:
 - `SUPABASE_URL` — e.g. `https://<project>.supabase.co`
 - `SUPABASE_SERVICE_ROLE_KEY` — your project’s service role key
-- `SUPABASE_UPSERT_BATCH_SIZE` — optional; products saved per call to `upsert_products_from_json` (default 200). A failed batch is logged and saved one product at a time. Needs migration `20261220140000_upsert_products_from_json.sql` on the database; without it every batch fails and the fallback saves one by one (slow but correct).
+- `SUPABASE_UPSERT_BATCH_SIZE` — optional; products saved per call to `upsert_products_from_json` (default 200). A batch that hits the database statement timeout (code 57014) is sent once more after 5 seconds. A batch that still fails is split in halves until a part is saved or holds one product, so one bad product in 200 costs at most 18 calls. Each failed call is logged with its size, error code and duration. Needs migration `20261220140000_upsert_products_from_json.sql` on the database; without it every batch fails and is split down to single saves (slow but correct).
 
 Optional default for stale cleanup (used when `--delete-stale-items` is **not** passed on the CLI; CLI wins if both are set):
 
