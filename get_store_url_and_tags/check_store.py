@@ -133,6 +133,8 @@ async def check_store(
         html_sink=lambda url, html: pages.append((url, html)),
     )
     result = result_from_pipeline(store, await run_pipeline(config, options))
+    if pages:  # the run orders the URLs by last read, so it need not be the first one found
+        result.scraped_url = pages[0][0]
     if save_fixture:
         if not pages:
             result.fixture_error = "no page was scraped"

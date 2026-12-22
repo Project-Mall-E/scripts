@@ -95,6 +95,11 @@ class CrawlCounts:
     slowed_delay: tuple[float, float] | None = None  # raised delay range after a block
 
 
+# How long the last try of a category page is kept. It only orders the next run, so it is kept
+# longer than the recent-page window that decides which pages are skipped.
+CATEGORY_ORDER_DAYS = 60.0
+
+
 class CrawlGuard:
     """One guard per run. All page loads of a store go through before_page()."""
 
@@ -147,7 +152,11 @@ class CrawlGuard:
         self._new_pages: dict[str, int] = {}
         self._new_pages_day = ""
         self._new_blocks: dict[str, dict] = {}
-        self._new_marks: dict[str, dict[str, float]] = {"fetched_at": {}, "category_fetched_at": {}}
+        self._new_marks: dict[str, dict[str, float]] = {
+            "fetched_at": {},
+            "category_fetched_at": {},
+            "category_tried_at": {},
+        }
         self._new_http: dict[str, dict | None] = {}  # None: forget the URL's validators
         self._first_load: dict[str, float] = {}  # store -> time of this run's first page load
         self._state = self._load_state()
@@ -160,6 +169,7 @@ class CrawlGuard:
             "pages_today": {},
             "fetched_at": {},
             "category_fetched_at": {},
+            "category_tried_at": {},
             "http": {},
             "blocks": {},
         }
@@ -175,7 +185,7 @@ class CrawlGuard:
             logger.warning("Ignoring unreadable crawl state %s: %s", self.state_path, e)
             return state
         state["fetched_at"] = saved.get("fetched_at", {})
-        for key in ("category_fetched_at", "http"):
+        for key in ("category_fetched_at", "category_tried_at", "http"):
             value = saved.get(key, {})  # a file from before these were kept has no key
             if isinstance(value, dict):
                 state[key] = value
@@ -223,6 +233,10 @@ class CrawlGuard:
         cutoff = time.time() - self.recent_days * 86400
         for key in ("fetched_at", "category_fetched_at"):
             state[key] = {u: t for u, t in state[key].items() if t >= cutoff}
+        order_cutoff = time.time() - max(self.recent_days, CATEGORY_ORDER_DAYS) * 86400
+        state["category_tried_at"] = {
+            u: t for u, t in state["category_tried_at"].items() if t >= order_cutoff
+        }
         state["http"] = {
             u: v
             for u, v in state["http"].items()
@@ -540,7 +554,23 @@ class CrawlGuard:
     def mark_category_fetched(self, url: str, at: float | None = None) -> None:
         """Call after a category page gave products (a good fetch). ``at`` is when the page was
         read, for a caller that marks it later; default: now."""
+        at = time.time() if at is None else at
         self._mark("category_fetched_at", url, at)
+        self._mark("category_tried_at", url, at)
+
+    def mark_category_tried(self, url: str) -> None:
+        """Call for a category page that was tried and gave no products. It moves the page back
+        in the order of the next run and does not let the page be skipped as unchanged."""
+        self._mark("category_tried_at", url)
+
+    def category_last_read(self, url: str) -> float:
+        """When the category page was last tried or gave products; 0 when it never was.
+        A state file from before tries were kept has only the fetch time."""
+        key = self._key(url)
+        return max(
+            self._state["category_tried_at"].get(key, 0.0),
+            self._state["category_fetched_at"].get(key, 0.0),
+        )
 
     # --- plain HTTP (sitemaps, robots.txt): ETag / Last-Modified, saved text for a 304 ---
     def _body_path(self, url: str) -> Path | None:

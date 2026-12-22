@@ -371,6 +371,9 @@ class ScrapingOrchestrator:
                     self.guard.mark_category_fetched(entry.url)
                 elif batch:
                     saver.category_scraped(entry.url)
+                elif not self.guard.is_stopped(store_name):
+                    # Read and empty. A page a block or the budget stopped is not marked.
+                    self.guard.mark_category_tried(entry.url)
                 products.extend(batch)
                 stats.urls_scraped += 1
                 if saver is not None and stats.urls_scraped % save_every == 0:
@@ -493,7 +496,15 @@ class ScrapingOrchestrator:
         Scrape products for the given store entries. Entries are grouped by store.
         By default each store is scraped in parallel (one context per store, sequential within store).
         If sequential=True, stores are scraped one at a time.
+        Within a store, pages never read come first in the order given, then the others with the
+        oldest read first, so a run that stops early does not always leave out the same pages.
         """
+        # Stable sort: it keeps the order of the stores and of the pages never read.
+        store_order = {name: n for n, name in enumerate(dict.fromkeys(e.name for e in entries))}
+        entries = sorted(
+            entries,
+            key=lambda e: (store_order[e.name], self.guard.category_last_read(e.url)),
+        )
         if max_urls_per_shop is not None:
             shop_counts: dict[str, int] = defaultdict(int)
             filtered_entries = []

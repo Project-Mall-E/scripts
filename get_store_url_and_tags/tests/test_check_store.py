@@ -122,6 +122,7 @@ async def test_check_store_scrapes_one_page_and_saves_a_cleaned_fixture(
     result = await cs.check_store(_config(), "fake store", save_fixture=True, fixtures_dir=tmp_path)
     assert seen == {"stores": ["Fake Store"], "max": 1}
     assert result.ok
+    assert result.scraped_url == "https://fake.test/c/women/tops/cat1"
     saved = tmp_path / "fakestore" / "tops-cat1.html"
     assert result.fixture_path == saved
     assert "<p>Shirt</p>" in saved.read_text()

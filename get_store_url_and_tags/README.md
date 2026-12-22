@@ -181,7 +181,7 @@ mall-e-scrape --dump-item-html --max-urls-per-shop 1 --stores AmericanEagle
 | `--json` | false | Emit products as JSON to stdout |
 | `--summary-json PATH` | - | Write the per-store run summary as JSON to PATH. The table always prints to stderr at the end of a run |
 | `--dump-item-html` | false | Save product listing page HTML to `debug/<host-path-words>-<hash>-dump.html` (same `debug/` folder as the URL dumps, name capped well under 255 bytes) |
-| `--max-urls-per-shop` | (none) | Cap number of category URLs scraped per store (for debugging) |
+| `--max-urls-per-shop` | (none) | Cap number of category URLs scraped per store (for debugging). Takes the first ones after the read-order sort, so each run takes the ones read longest ago |
 | `--verbose` / `-v` | false | DEBUG logging |
 | `--store-in-database` | false | Persist scraped products to the configured storage backend (see below) |
 | `--delete-stale-items DAYS` | (none) | After the run, delete catalog rows not updated within the last `DAYS` days (see **Stale product cleanup** below) |
@@ -276,6 +276,8 @@ Cleanup skips a store that gave 0 products, so a store that stays blocked keeps 
 | `daily_page_budget` | 500 | Page loads per store per day (a store can set its own `daily_page_budget`); navigation and link crawler page loads count too (own "Disc. pages" column in the summary); the store stops when used. Kept in `debug/crawl_state.json`, which runs at the same time share (file lock on `crawl_state.json.lock`) |
 
 The link crawler loads at most `link_crawler_max_pages` pages per store (default 15; set it in a store entry). Navigation and link crawler loads use the same crawl guard as scraping: same pacing, same block backoff and stop.
+
+**Order of category pages.** Within a store, a run reads the category pages it never read first, in the order discovery found them, then the others with the oldest read first. A store whose budget ends before its list does therefore starts the next run with the pages it did not reach. A page that was tried and gave 0 products (empty, or failed to load) counts as read for the order; a page that a block or the budget stopped before it gave products does not. The times are kept 60 days in `debug/crawl_state.json` and are written when the run ends, so a killed run does not change the order.
 | `recent_page_days` | 7 | A product page fetched within this many days is not fetched again (`CrawlGuard.should_skip`) |
 | `image_delay_min_seconds` / `image_delay_max_seconds` | 0.5 / 1.5 | Separate limit for image servers (`CrawlGuard.before_image`) |
 | `block_backoff_seconds` | [30, 120] | On HTTP 403/429 or a bot-check title: wait these times and retry, then stop that store for the run |

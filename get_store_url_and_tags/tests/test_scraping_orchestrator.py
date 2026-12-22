@@ -1,5 +1,7 @@
 """Tests for scraping.orchestrator."""
 
+import json
+import time
 from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -11,6 +13,7 @@ from get_store_url_and_tags.scraping.orchestrator import (
     ScrapingOrchestrator,
     merge_duplicate_products,
 )
+from get_store_url_and_tags.utils.crawl_guard import CrawlGuard, StoreStopped
 
 
 @pytest.mark.asyncio
@@ -403,3 +406,118 @@ async def test_probe_pages_zero_turns_the_stop_off() -> None:
     ):
         await orch._scrape_store_page(MagicMock(), "NoParser", _entries(5))
     assert scraper.scrape.call_count == 5
+
+
+# --- order of category pages: never read first, then the oldest read ---
+def _ten_categories(store="StoreA"):
+    return [StoreLink(name=store, url=f"https://a.com/c/{i}", tags=[]) for i in range(10)]
+
+
+async def _ordered_run(state_path, entries, budget=None, empty=(), **run_kwargs):
+    """One run with its own guard on the shared state file; returns the category numbers read.
+
+    Each page takes one page of the budget, as CardScraper does, and a stopped store gives []."""
+    guard = CrawlGuard(state_path=state_path, delay_min=0, delay_max=0, default_budget=budget)
+    read: list[int] = []
+
+    async def fake_scrape(page, url, *args, **kwargs):
+        try:
+            await guard.before_page("StoreA", "a.com")
+        except StoreStopped:
+            return []
+        number = int(url.rsplit("/", 1)[-1])
+        read.append(number)
+        return [] if number in empty else [_product(f"https://a.com/p/{number}", [])]
+
+    scraper = MagicMock()
+    scraper.scrape = AsyncMock(side_effect=fake_scrape)
+    with (
+        patch(
+            "get_store_url_and_tags.utils.browser.async_playwright",
+            return_value=_fake_playwright(),
+        ),
+        patch(
+            "get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store",
+            return_value=scraper,
+        ),
+    ):
+        orch = ScrapingOrchestrator(headless=True, guard=guard)
+        orch.robots_checker.crawl_delay = AsyncMock(return_value=None)
+        await orch.run(entries, sequential=True, **run_kwargs)
+    return read
+
+
+def _next_day(state_path) -> None:
+    """Give the store its daily budget back."""
+    state = json.loads(state_path.read_text())
+    state["day"] = "2000-01-01"
+    state_path.write_text(json.dumps(state))
+
+
+@pytest.mark.asyncio
+async def test_second_run_starts_with_the_categories_the_budget_did_not_reach(tmp_path) -> None:
+    path = tmp_path / "state.json"
+    assert await _ordered_run(path, _ten_categories(), budget=6) == [0, 1, 2, 3, 4, 5]
+    _next_day(path)
+    # 6 to 9 were stopped by the budget, so they are still "never read"; then the oldest reads.
+    assert await _ordered_run(path, _ten_categories(), budget=6) == [6, 7, 8, 9, 0, 1]
+    _next_day(path)
+    assert await _ordered_run(path, _ten_categories(), budget=6) == [2, 3, 4, 5, 6, 7]
+
+
+@pytest.mark.asyncio
+async def test_max_urls_per_shop_takes_the_first_urls_after_the_ordering(tmp_path) -> None:
+    path = tmp_path / "state.json"
+    entries = _ten_categories()
+    assert await _ordered_run(path, entries, max_urls_per_shop=3) == [0, 1, 2]
+    assert await _ordered_run(path, entries, max_urls_per_shop=3) == [3, 4, 5]
+
+
+@pytest.mark.asyncio
+async def test_empty_category_counts_as_read_but_is_not_marked_fetched(tmp_path) -> None:
+    path = tmp_path / "state.json"
+    entries = _ten_categories()[:3]
+    await _ordered_run(path, entries, empty={0})
+    assert await _ordered_run(path, entries) == [0, 1, 2]  # oldest first, not "never read" first
+    guard = CrawlGuard(state_path=path)
+    guard.mark_category_tried("https://a.com/new-empty")
+    assert not guard.should_skip_unchanged("StoreA", "https://a.com/new-empty", "2000-01-01")
+    path.unlink()
+    await _ordered_run(path, entries[:1], empty={0})
+    assert await _ordered_run(path, entries) == [1, 2, 0]
+
+
+@pytest.mark.asyncio
+async def test_run_keeps_the_order_of_stores(tmp_path) -> None:
+    guard = CrawlGuard(state_path=tmp_path / "state.json")
+    guard.mark_category_tried("https://a.com/c/0")
+    entries = [*_ten_categories()[:2], StoreLink(name="StoreB", url="https://b.com/c/0", tags=[])]
+    orch = ScrapingOrchestrator(headless=True, guard=guard, pool=MagicMock())
+    orch.pool.close = AsyncMock()
+    orch._scrape_one_store = AsyncMock(return_value=[])
+    await orch.run(entries, sequential=True)
+    calls = [(c.args[0], [e.url for e in c.args[1]]) for c in orch._scrape_one_store.call_args_list]
+    assert calls == [
+        ("StoreA", ["https://a.com/c/1", "https://a.com/c/0"]),
+        ("StoreB", ["https://b.com/c/0"]),
+    ]
+
+
+def test_category_order_times_outlive_the_recent_page_window(tmp_path) -> None:
+    path = tmp_path / "state.json"
+    guard = CrawlGuard(state_path=path, recent_days=7)
+    day = 86400
+    guard.mark_category_fetched("https://a.com/c/month", time.time() - 30 * day)
+    guard.mark_category_fetched("https://a.com/c/quarter", time.time() - 90 * day)
+    guard.save_state()
+    again = CrawlGuard(state_path=path, recent_days=7)
+    assert again.category_last_read("https://a.com/c/month/#x") > 0
+    assert again.category_last_read("https://a.com/c/quarter") == 0
+    assert not again.should_skip_unchanged("A", "https://a.com/c/month", "2000-01-01")
+
+
+def test_state_from_before_tries_were_kept_orders_by_fetch_time(tmp_path) -> None:
+    path = tmp_path / "state.json"
+    fetched = time.time() - 3600
+    path.write_text(json.dumps({"category_fetched_at": {"https://a.com/c/1": fetched}}))
+    assert CrawlGuard(state_path=path).category_last_read("https://a.com/c/1") == fetched
