@@ -1,6 +1,7 @@
 """Per-store run summary: one row per store, a stderr table, JSON output and the exit code."""
 
 import json
+import subprocess
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -42,6 +43,10 @@ class ScrapeStats:
     gallery_checked: int = 0  # products whose gallery views were looked up (--gallery)
     gallery_images: int = 0  # gallery views saved
     gallery_failed: int = 0  # products whose gallery lookup failed; tried again on a later run
+    saved: int = 0  # products storage accepted
+    save_failed: int = 0  # products storage did not accept, also after the last retry
+    distinct_links: int = 0  # product links, without fragment and trailing slash
+    distinct_links_no_query: int = 0  # the same links without their query part
 
 
 @dataclass
@@ -61,6 +66,10 @@ class StoreSummary:
     stopped_reason: str | None = None
     slowed_delay: tuple[float, float] | None = None
     from_cache: bool = False  # the URLs came from the saved list, not from a discovery
+    saved: int | None = None  # None when the run does not store products
+    save_failed: int | None = None
+    distinct_links: int | None = None
+    distinct_links_no_query: int | None = None
 
 
 def build_summaries(
@@ -75,6 +84,7 @@ def build_summaries(
     stopped_reasons: dict[str, str] | None = None,
     cached_stores: Iterable[str] = (),
     blocked_stores: Iterable[str] = (),
+    storing: bool = False,
 ) -> list[StoreSummary]:
     """
     One summary per store. scrape_stats is None when scraping did not run
@@ -126,6 +136,10 @@ def build_summaries(
                 stopped_reason=(s.stopped_reason if s else None) or (stopped_reasons or {}).get(name),
                 slowed_delay=s.slowed_delay if s else None,
                 from_cache=name in cached,
+                saved=(s.saved if s else 0) if ran and storing else None,
+                save_failed=(s.save_failed if s else 0) if ran and storing else None,
+                distinct_links=(s.distinct_links if s else 0) if ran else None,
+                distinct_links_no_query=(s.distinct_links_no_query if s else 0) if ran else None,
             )
         )
     return rows
@@ -144,7 +158,7 @@ def _cell(value: int | None) -> str:
 
 def format_summary(summaries: list[StoreSummary]) -> str:
     """Plain-text table, one line per store."""
-    header = ["Store", "Discovery", "Cached", "URLs found", "URLs scraped", "Products", "Dropped", "Disc. pages", "Pages", "Skipped", "Blocks", "Suspect", "Status"]
+    header = ["Store", "Discovery", "Cached", "URLs found", "URLs scraped", "Products", "Saved", "Save failed", "Dropped", "Disc. pages", "Pages", "Skipped", "Blocks", "Suspect", "Status"]
     rows = [
         [
             s.store,
@@ -153,6 +167,8 @@ def format_summary(summaries: list[StoreSummary]) -> str:
             _cell(s.urls_found),
             _cell(s.urls_scraped),
             _cell(s.products),
+            _cell(s.saved),
+            _cell(s.save_failed),
             _cell(s.cards_dropped),
             _cell(s.discovery_pages),
             _cell(s.pages_fetched),
@@ -176,7 +192,36 @@ def format_summary(summaries: list[StoreSummary]) -> str:
     return "\n".join(lines)
 
 
-def write_summary_json(summaries: list[StoreSummary], path: Path) -> None:
-    """Write the same summary as JSON, with the exit code the run will return."""
+def git_commit(code_dir: Path | None = None) -> str | None:
+    """The commit of the code in code_dir; None when git cannot tell.
+
+    A copy installed inside some other checkout is not tracked there, so it gives None and
+    not that checkout's commit."""
+
+    code_dir = code_dir or Path(__file__).resolve().parent
+
+    def git(*args: str) -> str:
+        done = subprocess.run(
+            ["git", "-C", str(code_dir), *args],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10,
+        )
+        return done.stdout.strip()
+
+    try:
+        git("ls-files", "--error-unmatch", "summary.py")
+        return git("rev-parse", "HEAD") or None
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def write_summary_json(summaries: list[StoreSummary], path: Path, run: dict | None = None) -> None:
+    """Write the same summary as JSON, with the exit code the run will return.
+
+    ``run`` says what made the numbers: commit, start and end time, command options."""
     payload = {"exit_code": exit_code_for(summaries), "stores": [asdict(s) for s in summaries]}
+    if run is not None:
+        payload["run"] = run
     Path(path).write_text(json.dumps(payload, indent=2), encoding="utf-8")

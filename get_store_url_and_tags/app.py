@@ -264,6 +264,7 @@ async def _run_pipeline(
         stopped_reasons={n: c.stopped_reason for n, c in guard.counts.items() if c.stopped_reason},
         cached_stores=getattr(orchestrator, "cached_stores", set()),
         blocked_stores=[n for n, c in guard.counts.items() if c.blocked],
+        storing=options.store_in_database,
     )
     return PipelineResult(entries=entries, products=products, summaries=summaries)
 
@@ -375,7 +376,8 @@ def _delete_stale_for_refreshed_stores(
     store the crawl guard stopped part way (block or budget), or one that scraped fewer
     URLs than discovery found: the categories it did not reach would look stale.
     """
-    refreshed = {p.store for p in products}
+    produced = {p.store for p in products}
+    refreshed = set(produced)
     found: dict[str, int] = {}
     for e in entries:
         found[e.name] = found.get(e.name, 0) + 1
@@ -398,14 +400,20 @@ def _delete_stale_for_refreshed_stores(
             )
             refreshed.discard(name)
     in_scope = set(stores_filter) if stores_filter else {e.name for e in entries} | refreshed
-    for name in sorted(in_scope - refreshed):
-        logger.warning(
-            "Stale product delete skipped for store %r: it produced 0 products in this run.",
-            name,
-        )
+    # A store that gave products and was removed above already has its reason in the log.
+    for name in sorted(in_scope - produced):
+        stats = (scrape_stats or {}).get(name)
+        reason = (stopped_reasons or {}).get(name) or (stats.stopped_reason if stats else None)
+        if stats is not None and stats.error:
+            why = f"its scrape failed ({stats.error})"
+        elif reason:
+            why = f"it produced 0 products in this run and was stopped ({reason})"
+        else:
+            why = "it produced 0 products in this run"
+        logger.warning("Stale product delete skipped for store %r: %s.", name, why)
     store_scope = sorted(refreshed & in_scope)
     if not store_scope:
-        logger.info("Stale product delete skipped: no store produced products in this run.")
+        logger.info("Stale product delete skipped: no store was fully refreshed in this run.")
         return
 
     cutoff = datetime.now(UTC) - timedelta(days=days)

@@ -22,6 +22,7 @@ import asyncio
 import logging
 import os
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 # Load .env into os.environ so STORAGE_BACKEND, SUPABASE_*, etc. work from a .env file
@@ -36,7 +37,12 @@ from get_store_url_and_tags.app import PipelineOptions, run_pipeline
 from get_store_url_and_tags.check_store import check_store, format_check
 from get_store_url_and_tags.config import load_config
 from get_store_url_and_tags.output import emit_products
-from get_store_url_and_tags.summary import EXIT_STORE_FAILED, format_summary, write_summary_json
+from get_store_url_and_tags.summary import (
+    EXIT_STORE_FAILED,
+    format_summary,
+    git_commit,
+    write_summary_json,
+)
 from get_store_url_and_tags.utils.logger import get_logger, setup_logging
 
 logger = get_logger(__name__)
@@ -397,6 +403,13 @@ async def main() -> int:
     if len(sys.argv) > 1 and sys.argv[1] == "enrich":
         return await enrich_main(sys.argv[2:])
     args = parse_args()
+    # Read now: the checkout can change during a long run, and the environment may fill in
+    # args below, which must not reach the summary.
+    run_info = {
+        "commit": git_commit(),
+        "started_at": datetime.now(UTC).isoformat(),
+        "options": {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
+    }
 
     log_level = logging.DEBUG if args.verbose else logging.INFO
     setup_logging(level=log_level, log_dir=args.log_dir)
@@ -465,7 +478,8 @@ async def main() -> int:
         print(format_summary(result.summaries), file=sys.stderr)
     if options.summary_json is not None:
         try:
-            write_summary_json(result.summaries, options.summary_json)
+            run_info["ended_at"] = datetime.now(UTC).isoformat()
+            write_summary_json(result.summaries, options.summary_json, run=run_info)
         except OSError as e:
             logger.error("Could not write summary to %s: %s", options.summary_json, e)
             return 1

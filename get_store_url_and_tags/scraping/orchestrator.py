@@ -7,7 +7,7 @@ from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Optional
-from urllib.parse import urldefrag
+from urllib.parse import urldefrag, urlsplit, urlunsplit
 
 from bs4 import BeautifulSoup
 
@@ -27,6 +27,10 @@ if TYPE_CHECKING:
 
 logger = get_logger(__name__)
 
+# Above this many links for each link without its query part, the run warns: the store
+# probably gives the same product under several links.
+MAX_LINKS_PER_PAGE_LINK = 3
+
 # Max concurrent store tasks (browser contexts) to limit memory/CPU
 MAX_CONCURRENT_STORES = 3  # used when no settings are given
 
@@ -36,6 +40,24 @@ def _link_key(link: str | None) -> str | None:
     if not link:
         return None
     return urldefrag(link.strip())[0].rstrip("/")
+
+
+def _without_query(link: str) -> str:
+    return urlunsplit(urlsplit(link)._replace(query="")).rstrip("/")
+
+
+def _count_links(store_name: str, products: list[Product], stats: ScrapeStats) -> None:
+    links = {key for p in products if (key := _link_key(p.item_link))}
+    stats.distinct_links = len(links)
+    stats.distinct_links_no_query = len({_without_query(link) for link in links})
+    if stats.distinct_links > MAX_LINKS_PER_PAGE_LINK * stats.distinct_links_no_query:
+        logger.warning(
+            "[%s] %d distinct links but only %d without the query part: the same products may "
+            "be stored more than once",
+            store_name,
+            stats.distinct_links,
+            stats.distinct_links_no_query,
+        )
 
 
 def _extend_unique(target: list, extra: list) -> None:
@@ -106,6 +128,12 @@ class _StoreSaver:
         self._saved: dict[str, Product] = {}  # link key -> the product as last saved
         self._urls: list[tuple[str, float]] = []  # (page, when read) with products not saved yet
         self.unsaved: list[Product] = []  # what the last save could not store
+        self._unlinked_failed = 0
+
+    def counts(self) -> tuple[int, int]:
+        """(saved, failed) products. A link whose latest save failed counts as failed only."""
+        unsaved = {_link_key(p.item_link) for p in self.unsaved}
+        return len(self._saved.keys() - unsaved), len(unsaved) + self._unlinked_failed
 
     def category_scraped(self, url: str) -> None:
         self._urls.append((url, time.time()))
@@ -142,6 +170,8 @@ class _StoreSaver:
                         len(batch),
                     )
         failed_keys = {_link_key(p.item_link) for p in failed}
+        # Products without a link are sent once, with the last save.
+        self._unlinked_failed += sum(1 for p in failed if _link_key(p.item_link) is None)
         for product in batch:
             key = _link_key(product.item_link)
             if key is not None and key not in failed_keys:
@@ -388,6 +418,7 @@ class ScrapingOrchestrator:
             stats.error = str(e) or type(e).__name__
             raise
         finally:
+            _count_links(store_name, products, stats)
             if stopped_skips:
                 logger.warning(
                     "[%s] Skipped %d URLs: %s", store_name, stopped_skips, self.guard.is_stopped(store_name)
@@ -556,6 +587,8 @@ class ScrapingOrchestrator:
                     logger.error(
                         "[%s] %d products are not saved", saver.store_name, len(saver.unsaved)
                     )
+                stats = self.store_stats[saver.store_name]
+                stats.saved, stats.save_failed = saver.counts()
         finally:
             self.guard.save_state()
             if self._owns_pool:

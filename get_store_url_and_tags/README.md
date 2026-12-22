@@ -333,6 +333,8 @@ Two settings in the `settings` block of `config/stores.json` control how stores 
 ### Exit codes and run summary
 Logs and the summary go to stderr; stdout holds only the product output. Exit code: `0` when every store with a parser returned products, `2` when one has no URLs, no products or crashed, `1` when the whole run fails. Statuses: `ok`, `no-parser`, `no-urls`, `no-products`, `error`, `blocked` (the crawl guard stopped the store for a block; exit code 2; pages, skipped and blocks still show, also for a store on the fallback parser), `disabled` (store turned off in config; never a failure).
 
+The table and the JSON give, for each store, the products saved and the products that failed to save (`saved`, `save_failed`; `-` or `null` without `--store-in-database`). The JSON also gives `distinct_links` and `distinct_links_no_query` (the same links without the query part). The log warns when a store has more than 3 distinct links for each link without the query part. The `run` object in the JSON holds the git commit of the code (`null` when git cannot tell; uncommitted changes do not show), `started_at`, `ended_at` and the command line `options`. Values taken from the environment, such as `DELETE_STALE_ITEMS_DAYS`, are not in it.
+
 ## 3. Scrapers (product parsers)
 
 Product listing pages are parsed by **per-store scrapers** in `scraping/scrapers/`. Each store that supports product scraping has a module with a `CardScraper` subclass (selectors only). Stores that need fully custom parsing subclass `BaseScraper` and implement `parse_html(soup, tags)`.
