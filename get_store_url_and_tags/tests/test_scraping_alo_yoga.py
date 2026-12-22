@@ -1,12 +1,16 @@
 """Alo Yoga: JSON-LD parsing of a category page and paging by the rel="next" link."""
 
 import json
+import logging
 from decimal import Decimal
 from pathlib import Path
+from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
 from bs4 import BeautifulSoup
 
 from get_store_url_and_tags.scraping.scrapers import get_scraper_for_store
+from get_store_url_and_tags.utils.crawl_guard import CrawlGuard
 
 FIXTURE = Path(__file__).parent / "fixtures" / "aloyoga" / "womens-leggings.html"
 
@@ -90,7 +94,7 @@ def test_page_one_asks_for_feed_page_two() -> None:
 def test_feed_page_asks_for_the_next_feed_page() -> None:
     scraper = get_scraper_for_store("AloYoga")
     url = "https://www.aloyoga.com/collections/leggings/products.json?limit=15&page=4"
-    assert scraper.next_page_url(_feed_page([_feed_item(1, ["10"])]), url) == (
+    assert scraper.next_page_url(_feed_page(_fixture_items(15)), url) == (
         "https://www.aloyoga.com/collections/leggings/products.json?limit=15&page=5"
     )
 
@@ -119,3 +123,82 @@ def test_saved_feed_fixture_parses() -> None:
     products = scraper.parse_html(_soup(html), [])
     assert [p.item_name for p in products][0] == "Accolade Straight Leg Sweatpant - Black"
     assert len(products) == 3
+
+
+def _fixture_items(count: int, start: int = 0) -> list[dict]:
+    """`count` feed products modelled on the saved feed, each with its own handle and title."""
+    html = (FIXTURE.parent / "bottoms-products-json.html").read_text(encoding="utf-8")
+    saved = json.loads(_soup(html).find("pre").get_text())["products"]
+    return [
+        {**saved[i % len(saved)], "handle": f"item-{i}", "title": f"Item {i}"}
+        for i in range(start, start + count)
+    ]
+
+
+CATEGORY = "https://www.aloyoga.com/collections/bottoms"
+
+
+async def _scrape_category(tmp_path, feed_pages: list[str]):
+    """Scrape one category: the HTML page (15 products), then `feed_pages` in order."""
+    first = _page([_product(i) for i in range(15)])
+    page = MagicMock()
+    page.goto = AsyncMock(return_value=MagicMock(status=200))
+    page.content = AsyncMock(side_effect=[first, *feed_pages])
+    page.mouse.wheel = AsyncMock()
+    scraper = get_scraper_for_store("AloYoga")
+    guard = CrawlGuard(delay_min=0, delay_max=0)
+    with patch("asyncio.sleep", new_callable=AsyncMock):
+        products = await scraper.scrape(
+            page, CATEGORY, [], max_pages=10, guard=guard, debug_dir=tmp_path
+        )
+    loaded = [call.args[0] for call in page.goto.await_args_list]
+    return scraper, products, loaded, guard.counts["AloYoga"].fetched
+
+
+def _feed_html(items: list[dict]) -> str:
+    return str(_feed_page(items))
+
+
+@pytest.mark.parametrize(
+    ("feed_sizes", "total"),
+    [((7,), 22), ((15, 7), 37), ((15, 0), 30), ((0,), 15)],
+)
+async def test_category_ends_at_the_last_page(tmp_path, caplog, feed_sizes, total) -> None:
+    pages, start = [], 100
+    for size in feed_sizes:
+        pages.append(_feed_html(_fixture_items(size, start)))
+        start += size
+    with caplog.at_level(logging.WARNING):
+        scraper, products, loaded, charged = await _scrape_category(tmp_path, pages)
+    assert len(products) == total
+    assert loaded == [CATEGORY] + [
+        f"{CATEGORY}/products.json?limit=15&page={n}" for n in range(2, 2 + len(feed_sizes))
+    ]
+    assert charged == len(loaded)  # no budget page without a page load
+    assert scraper.suspected_blocks == 0
+    assert list(tmp_path.iterdir()) == []
+    assert caplog.records == []
+
+
+async def test_full_page_with_a_dropped_product_is_not_the_last(tmp_path) -> None:
+    full = _fixture_items(15, 100)
+    del full[0]["handle"]  # the parser drops it; the feed still has 15
+    pages = [_feed_html(full), _feed_html(_fixture_items(7, 200))]
+    _, products, loaded, _ = await _scrape_category(tmp_path, pages)
+    assert len(loaded) == 3
+    assert len(products) == 15 + 14 + 7
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "<html><body>x</body></html>",
+        "<html><body><pre>not json</pre></body></html>",
+        '<html><body><pre>{"errors": "x"}</pre></body></html>',
+    ],
+)
+async def test_small_page_that_is_not_a_feed_is_a_suspected_block(tmp_path, answer) -> None:
+    scraper, products, _, _ = await _scrape_category(tmp_path, [answer])
+    assert len(products) == 15
+    assert scraper.suspected_blocks == 1
+    assert [p.name for p in tmp_path.iterdir()] == ["aloyoga-suspected-block.html"]

@@ -3,7 +3,8 @@
 Page 1 of a category is read from the JSON-LD the page publishes (15 products). The JSON-LD is
 the same on every ?page=N, so later pages are read from the collection's public
 `products.json?limit=15&page=N` feed (robots.txt allows it). A browser shows that JSON in a
-<pre> block, so the same browser flow reads both. An empty feed page ends the category.
+<pre> block, so the same browser flow reads both. A feed page with fewer than 15 products is the
+last one; after a full last page, the empty feed page that follows ends the category.
 """
 
 import json
@@ -80,8 +81,15 @@ class AloYogaScraper(BaseScraper):
         )
 
     def next_page_url(self, soup: BeautifulSoup, current_url: str) -> str | None:
-        """From the HTML page: feed page 2. From a feed page: the next feed page."""
-        if _feed_json(soup) is None:
+        """From the HTML page: feed page 2. From a full feed page: the next feed page."""
+        feed = _feed_json(soup)
+        if feed is None:
             return _feed_url(current_url, 2)
+        if len(feed["products"]) < PAGE_SIZE:  # raw count: the parser may drop some
+            return None
         page = parse_qs(urlsplit(current_url).query).get("page", ["1"])[0]
         return _feed_url(current_url, int(page) + 1) if page.isdigit() else None
+
+    def is_normal_end(self, soup: BeautifulSoup) -> bool:
+        feed = _feed_json(soup)
+        return feed is not None and not feed["products"]

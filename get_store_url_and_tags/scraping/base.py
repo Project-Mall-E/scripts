@@ -98,6 +98,11 @@ class BaseScraper:
         Override in a store scraper whose category pages take a URL parameter."""
         return None
 
+    def is_normal_end(self, soup: BeautifulSoup) -> bool:
+        """Optional: True when a page with 0 products is the normal end of the list, so it is not
+        a suspected block. Override in a store scraper that can tell the two apart."""
+        return False
+
     async def load_more(self, page: Page, scroll_delay_seconds: float = 0.6) -> bool:
         """Optional: load more products into the current page (scroll or "load more" button).
         Return True if an attempt was made. The loop stops when no new product appears."""
@@ -214,7 +219,10 @@ class BaseScraper:
                 attempt += 1
 
     async def _guarded_load_more(self, guard, page, url, scroll_delay_seconds) -> bool:
-        """load_more() counts as a page load: it asks the guard first."""
+        """load_more() counts as a page load: it asks the guard first. A store that does not
+        override it loads nothing, so no page of its budget is taken."""
+        if type(self).load_more is BaseScraper.load_more:
+            return False
         if guard is not None:
             await guard.before_page(self.store_name, domain_of(url))
         return await self.load_more(page, scroll_delay_seconds)
@@ -261,7 +269,11 @@ class BaseScraper:
         self, url: str, limit: int, debug_dir: Path | None, soup: BeautifulSoup
     ) -> None:
         """Log why a page gave 0 products. A page under `limit` bytes is a suspected block:
-        count it and save the first one per run (cleaned) to debug/. Never stops the store."""
+        count it and save the first one per run (cleaned) to debug/. Never stops the store.
+        A normal end of the list is not warned about or counted."""
+        if self.is_normal_end(soup):
+            logger.info("[%s] End of the list at %s", self.store_name, url)
+            return
         status, title, size = self._last_page
         clean_title = " ".join((title or "").split()) or None
         suspected = size < limit
