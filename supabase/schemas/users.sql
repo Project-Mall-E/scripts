@@ -22,23 +22,35 @@ comment on table public.profiles is 'User profile data; id is auth.users.id';
 -- alter table public.profiles add constraint profiles_username_key unique using index profiles_username_key;
 
 -- 2) Create profile from auth.users insert; reads from raw_user_meta_data
+-- The same definition is in mall-e-app (supabase/migrations), which also limits the columns of profiles.
+-- Sign-up metadata is whatever the client sends. Fix bad values here, so they never stop a sign-up:
+-- names are cut to length, and a username that breaks a rule or is in use is left empty.
 create or replace function public.handle_new_user()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $body$
-begin
-  insert into public.profiles (id, username, first_name, last_name, updated_at)
-  values (
-    new.id,
-    coalesce(new.raw_user_meta_data ->> 'username', ''),
-    coalesce(new.raw_user_meta_data ->> 'first_name', ''),
-    coalesce(new.raw_user_meta_data ->> 'last_name', ''),
-    now()
-  );
-  return new;
-end;
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $body$
+DECLARE
+  new_username text := btrim(coalesce(new.raw_user_meta_data ->> 'username', ''));
+  new_first_name text := left(coalesce(new.raw_user_meta_data ->> 'first_name', ''), 100);
+  new_last_name text := left(coalesce(new.raw_user_meta_data ->> 'last_name', ''), 100);
+BEGIN
+  IF char_length(new_username) > 50
+     OR new_username ~ '[\u0001-\u001F\u007F-\u00A0\u00AD\u034F\u061C\u115F\u1160\u1680\u17B4\u17B5\u180B-\u180F\u2000-\u200F\u2028-\u202F\u205F-\u206F\u2800\u3000\u3164\uFE00-\uFE0F\uFEFF\uFFA0\uFFF0-\uFFFB\U0001D173-\U0001D17A\U000E0000-\U000E0FFF]' THEN
+    new_username := '';
+  END IF;
+
+  BEGIN
+    INSERT INTO public.profiles (id, username, first_name, last_name, updated_at)
+    VALUES (new.id, new_username, new_first_name, new_last_name, now());
+  EXCEPTION WHEN unique_violation THEN
+    -- The username is taken. A second profile for the same id fails here again, as it should.
+    INSERT INTO public.profiles (id, username, first_name, last_name, updated_at)
+    VALUES (new.id, '', new_first_name, new_last_name, now());
+  END;
+  RETURN new;
+END;
 $body$;
 
 revoke execute on function public.handle_new_user() from public, anon, authenticated;
@@ -74,4 +86,17 @@ create policy "Users can update own profile"
 -- 4) Privileges
 revoke all on public.profiles from anon;
 revoke all on public.profiles from authenticated;
-grant select, update on public.profiles to authenticated;
+grant select on public.profiles to authenticated;
+-- Update only the columns the app writes, never id or created_at. Some of them are added by
+-- mall-e-app migrations, so grant those that exist.
+do $grant$
+begin
+  execute (
+    select format('grant update (%s) on public.profiles to authenticated', string_agg(quote_ident(attname), ', '))
+    from pg_attribute
+    where attrelid = 'public.profiles'::regclass and not attisdropped
+      and attname in ('username', 'first_name', 'last_name', 'avatar_url', 'updated_at', 'onboarded_at',
+        'gender_preference', 'category_preferences', 'price_min', 'price_max')
+  );
+end;
+$grant$;
