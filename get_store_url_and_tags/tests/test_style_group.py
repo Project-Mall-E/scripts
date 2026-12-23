@@ -54,7 +54,7 @@ def test_style_group_id_reaches_the_storage_payload() -> None:
     assert item_to_dict(product)["style_group_id"] == "A:tee"
 
 
-def test_migration_and_schema_add_the_column_and_return_it_from_view_and_search() -> None:
+def test_migration_and_schema_add_the_column_and_return_it_from_the_view() -> None:
     migration = MIGRATION.read_text()
     schema = (SUPABASE / "schemas" / "products.sql").read_text()
     assert "add column if not exists style_group_id text" in migration
@@ -62,7 +62,3 @@ def test_migration_and_schema_add_the_column_and_return_it_from_view_and_search(
         assert "p ->> 'style_group_id'" in sql
         assert "  p.style_group_id," in sql
         assert "e.tags ->> 'colour_family'" in sql
-    search = migration[migration.index("create function public.search_products") :]
-    assert "style_group_id text," in search and "color_name text," in search
-    assert "r.style_group_id," in search and "r.color_name," in search
-    assert "grant execute on function public.search_products(text, int) to authenticated" in migration

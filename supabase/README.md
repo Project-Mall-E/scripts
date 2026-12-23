@@ -63,11 +63,13 @@ where store = any (:favorite_store_names);
 
 `search_catalog_facets(...)` takes the same query and filters and returns `(facet, value, n)` rows for filter chips (store, gender, category, colour, on_sale). Each group is counted without its own filter.
 
-`search_doc` and `facets` are kept by triggers on `products` and `product_enrichment`. Synonyms live in `search_synonyms` (add rows for gaps). The old `search_products` stays until the app has moved over.
+`search_doc` and `facets` are kept by triggers on `products` and `product_enrichment`. Synonyms live in `search_synonyms` (add rows for gaps). Only the first 50 entries of `stores` and of `colours` are used.
 
 SQL checks: `bash supabase/tests/run.sh` (needs Docker; also run by pytest when Docker exists).
 
 An empty search reads only `idx_products_listing`, so it stays fast when the table rows are not in memory. A query that filters an empty search on a new column must add the column to that index. `migrations/20261222160000_search_catalog_faster.sql` adds it (do not deploy during a scrape, then run `vacuum (analyze) public.products;`). Rollback: `rollbacks/`. Check: `bash supabase/tests/search_faster_migration.sh`.
+
+`migrations/20261223120000_remove_old_search_functions.sql` drops `search_products` and `insert_product_from_json` and adds the 50-entry limit. Before the deploy, make sure that no installed app version still calls `search_products`. Rollback: `rollbacks/`. Check: `bash supabase/tests/remove_old_search_functions.sh`.
 
 ## One-time price text cleanup
 

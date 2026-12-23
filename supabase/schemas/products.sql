@@ -773,8 +773,12 @@ declare
   fts_count int;
   facet_gender text[] := case when gender is null then null else array['gender:' || gender] end;
   facet_category text[] := case when category is null then null else array['category:' || category] end;
-  facet_colours text[] := (select array_agg('colour:' || c) from unnest(colours) c);
+  facet_colours text[];
 begin
+  -- Bound the filter lists: they are checked against every row. unnest also flattens a nested array.
+  stores := case when stores is not null then array(select s from unnest(stores) s limit 50) end;
+  colours := case when colours is not null then array(select c from unnest(colours) c limit 50) end;
+  facet_colours := (select array_agg('colour:' || c) from unnest(colours) c);
   if tsq is not null and cleaned <> '' then
     -- Plain count (no LIMIT): with a LIMIT the planner prefers a table scan when matches are rare.
     select count(*) into fts_count from (
@@ -890,6 +894,9 @@ declare
                   where numnode(websearch_to_tsquery('english', t)) > 0);
   fts_count int;
 begin
+  -- Bound the filter lists: they are checked against every row. unnest also flattens a nested array.
+  stores := case when stores is not null then array(select s from unnest(stores) s limit 50) end;
+  colours := case when colours is not null then array(select c from unnest(colours) c limit 50) end;
   if tsq is not null and cleaned <> '' then
     select count(*) into fts_count from (
       select 1 from public.products p where p.last_seen_at >= cutoff and p.search_doc @@ tsq

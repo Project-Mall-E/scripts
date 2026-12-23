@@ -43,10 +43,6 @@ def test_functions_are_invoker_and_granted_to_authenticated_only():
     assert "to anon" not in sql
 
 
-def test_old_search_products_is_not_touched():
-    assert "function public.search_products" not in MIGRATION.read_text()
-
-
 def test_schema_file_has_the_same_functions():
     schema = PRODUCTS.read_text()
     for name in ("search_catalog(", "search_catalog_facets(", "search_catalog_tsquery(", "product_search_doc(", "search_synonyms"):
@@ -102,3 +98,14 @@ def test_carhartt_badge_images_migration_and_rollback():
         timeout=300,
     )
     assert "CARHARTT BADGE IMAGES MIGRATION PASSED" in out.stdout, out.stdout + out.stderr
+
+
+@pytest.mark.skipif(shutil.which("docker") is None, reason="needs docker")
+def test_remove_old_search_functions_migration_and_rollback():
+    out = subprocess.run(
+        ["bash", str(SUPABASE / "tests" / "remove_old_search_functions.sh")],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert "REMOVE OLD SEARCH FUNCTIONS MIGRATION PASSED" in out.stdout, out.stdout + out.stderr

@@ -23,7 +23,7 @@ mall-e-scrape --store-in-database --summary-json <path>/summary.json --delete-st
 
 ## Search quality eval
 
-`get_store_url_and_tags/eval/` measures the `search_products` RPC with a fixed set of 30 queries (`search_queries.json`). Each query lists the product links (`expected_links`) a good result must include. The script prints recall@20 (the share of expected links in the first 20 results) per query and in total. It is read-only: it signs in as a test user and only calls the RPC.
+`get_store_url_and_tags/eval/` measures the `search_catalog` RPC with a fixed set of 30 queries (`search_queries.json`). Each query lists the product links (`expected_links`) a good result must include. The script prints recall@20 (the share of expected links in the first 20 results) per query and in total. It is read-only: it signs in as a test user and only calls the RPC.
 
 ```
 export SUPABASE_URL=... SUPABASE_ANON_KEY=... SEARCH_EVAL_EMAIL=... SEARCH_EVAL_PASSWORD=...

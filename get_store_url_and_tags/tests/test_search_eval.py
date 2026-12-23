@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from get_store_url_and_tags.eval import search_eval
 from get_store_url_and_tags.eval.search_eval import (
     DEFAULT_QUERIES,
     evaluate,
@@ -65,3 +66,26 @@ def test_query_file_has_30_distinct_queries_covering_each_kind():
     assert len({q["query"] for q in data}) == 30
     assert {q["category"] for q in data} >= {"single word", "colour + item", "gender", "material", "typo", "synonym"}
     assert {"hoodie", "green hoodie", "mens jeans", "linen", "cardign", "sweatshirt"} <= {q["query"] for q in data}
+
+
+def test_main_calls_search_catalog_and_reports_recall(monkeypatch, tmp_path, capsys):
+    calls = []
+
+    def fake_request(url, headers, body):
+        calls.append((url, body))
+        return {"access_token": "t"} if "/auth/" in url else [{"item_link": A}]
+
+    monkeypatch.setattr(search_eval, "_request", fake_request)
+    for name in ("SUPABASE_URL", "SUPABASE_ANON_KEY", "SEARCH_EVAL_EMAIL", "SEARCH_EVAL_PASSWORD"):
+        monkeypatch.setenv(name, "https://db.example")
+    queries = tmp_path / "q.json"
+    queries.write_text(json.dumps({"queries": [{"query": "shirt", "expected_links": [A, B]}]}))
+
+    assert search_eval.main(["--queries", str(queries), "-k", "7"]) == 0
+    assert calls[1] == ("https://db.example/rest/v1/rpc/search_catalog", {"q": "shirt", "page_size": 7})
+    assert "TOTAL recall@7: 0.500" in capsys.readouterr().out
+
+
+def test_the_old_rpc_choice_is_gone():
+    with pytest.raises(SystemExit):
+        search_eval.main(["--rpc", "search_products"])

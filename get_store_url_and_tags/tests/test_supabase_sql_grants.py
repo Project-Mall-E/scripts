@@ -51,13 +51,27 @@ def test_every_security_definer_function_has_fixed_search_path():
         assert count_def == count_sp, path
 
 
-def test_search_products_caps_length_and_tokens_and_escapes_wildcards():
-    sql = MIGRATION.read_text()
-    assert "left(coalesce(q, ''), 200)" in sql
-    assert "[1:8]" in sql
-    assert "'%', '\\%'" in sql
-    assert "'_', '\\_'" in sql
-    assert "'\\', '\\\\'" in sql
+REMOVAL = "20261223120000_remove_old_search_functions"
+
+
+def test_removal_migration_drops_both_old_functions_and_rollback_restores_them_without_anon():
+    migration = (SUPABASE / "migrations" / f"{REMOVAL}.sql").read_text()
+    rollback = (SUPABASE / "rollbacks" / f"{REMOVAL}.down.sql").read_text()
+    for signature in ("search_products(text, int)", "insert_product_from_json(jsonb)"):
+        assert f"drop function if exists public.{signature};" in migration
+        assert f"revoke execute on function public.{signature} from public, anon" in rollback
+    for name in ("search_products", "insert_product_from_json"):
+        assert f"create or replace function public.{name}(" in rollback
+        assert f"create or replace function public.{name}(" not in PRODUCTS.read_text()
+
+
+def test_catalog_functions_cap_the_filter_lists_and_keep_the_search_path():
+    for path in (SUPABASE / "migrations" / f"{REMOVAL}.sql", PRODUCTS):
+        sql = path.read_text()
+        for name in ("stores", "colours"):
+            assert sql.count(f"unnest({name}) ") >= 2, path
+            assert sql.count(f"from unnest({name}) {name[0]} limit 50)") == 2, path
+        assert sql.count("set search_path = public, extensions, pg_catalog") == 2, path
 
 
 NUMERIC_MIGRATION = SUPABASE / "migrations" / "20261219130000_store_numeric_prices.sql"
