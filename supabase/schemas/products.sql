@@ -493,13 +493,6 @@ $body$;
 -- Privileges: catalog readable by signed-in clients; writes via service role (bypasses RLS) or Edge Functions
 grant usage on schema public to anon, authenticated, service_role;
 
-grant select on public.products to authenticated;
-grant select on public.tags to authenticated;
-grant select on public.product_tags to authenticated;
-grant select on public.product_categories to authenticated;
-grant select on public.product_images to authenticated;
-grant select on public.products_with_tags to authenticated;
-
 revoke execute on function public.upsert_product_from_json(jsonb) from public, anon, authenticated;
 grant execute on function public.upsert_product_from_json(jsonb) to service_role;
 
@@ -955,3 +948,44 @@ revoke execute on function public.search_catalog(text, text[], text, text, text[
 revoke execute on function public.search_catalog_facets(text, text[], text, text, text[], numeric, numeric, boolean) from public, anon;
 grant execute on function public.search_catalog(text, text[], text, text, text[], numeric, numeric, boolean, int, real, bigint) to authenticated;
 grant execute on function public.search_catalog_facets(text, text[], text, text, text[], numeric, numeric, boolean) to authenticated;
+
+-- Read-only rights for the app roles (same as migrations/20261223130000_read_only_catalog_grants.sql).
+-- Last in the file, so every object above exists.
+-- Catalog: signed-in users read, nobody else. Row level security does not control TRUNCATE, so revoke the table
+-- rights themselves. Writes go through the service role.
+revoke all on public.products, public.product_tags, public.product_categories, public.product_images, public.product_enrichment, public.tags, public.search_synonyms, public.products_with_tags
+  from public, anon, authenticated;
+grant select on public.products, public.product_tags, public.product_categories, public.product_images, public.product_enrichment, public.tags, public.search_synonyms, public.products_with_tags
+  to authenticated;
+revoke all on sequence public.products_id_seq, public.tags_id_seq from public, anon, authenticated;
+
+-- Functions of triggers and generated columns. Only writers run them.
+revoke execute on function public.products_search_vector_from_row(text, text[]) from public, anon, authenticated;
+grant execute on function public.products_search_vector_from_row(text, text[]) to service_role;
+revoke execute on function public.product_search_doc(public.products) from public, anon, authenticated;
+grant execute on function public.product_search_doc(public.products) to service_role;
+revoke execute on function public.product_search_facets(public.products) from public, anon, authenticated;
+grant execute on function public.product_search_facets(public.products) to service_role;
+revoke execute on function public.products_refresh_search() from public, anon, authenticated;
+grant execute on function public.products_refresh_search() to service_role;
+revoke execute on function public.product_enrichment_refresh_search() from public, anon, authenticated;
+grant execute on function public.product_enrichment_refresh_search() to service_role;
+revoke execute on function public.set_updated_at() from public, anon, authenticated;
+grant execute on function public.set_updated_at() to service_role;
+
+-- search_catalog runs with the rights of the caller, so signed-in users need its helpers.
+revoke execute on function public.search_catalog_tsquery(text) from public, anon;
+grant execute on function public.search_catalog_tsquery(text) to authenticated, service_role;
+revoke execute on function public.catalog_cutoff() from public, anon;
+grant execute on function public.catalog_cutoff() to authenticated, service_role;
+revoke execute on function public.catalog_stale_days() from public, anon;
+grant execute on function public.catalog_stale_days() to authenticated, service_role;
+
+-- rls_auto_enable is an event trigger function made outside this repo; it is not on every database.
+do $$
+begin
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
+  end if;
+end
+$$;

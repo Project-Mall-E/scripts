@@ -71,6 +71,8 @@ An empty search reads only `idx_products_listing`, so it stays fast when the tab
 
 `migrations/20261223120000_remove_old_search_functions.sql` drops `search_products` and `insert_product_from_json` and adds the 50-entry limit. Before the deploy, make sure that no installed app version still calls `search_products`. Rollback: `rollbacks/`. Check: `bash supabase/tests/remove_old_search_functions.sh`.
 
+`migrations/20261223130000_read_only_catalog_grants.sql` leaves `authenticated` with `SELECT` only on the catalog, removes all `anon` rights on it, closes the internal functions and turns off `pg_graphql`. New tables and sequences now give `anon` and `authenticated` nothing, so **each migration that adds a table (in this repo or `mall-e-app`) must grant what the app needs**. Rollback: `rollbacks/`. Check: `bash supabase/tests/read_only_catalog_grants.sh`.
+
 ## One-time price text cleanup
 
 `migrations/20261221190000_clean_price_text.sql` removes "Was" and "now" from `products.price_text`. It keeps the old and new text in `products_price_text_backup` (no API access; drop it once the cleanup is settled). Rollback: `rollbacks/20261221190000_clean_price_text.down.sql`. Check: `bash supabase/tests/clean_price_text.sh` (needs Docker).

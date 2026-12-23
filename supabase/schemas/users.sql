@@ -1,5 +1,9 @@
 -- Declarative schema: user profiles linked to auth.users (id = auth.users.id).
 
+-- New tables and sequences give the app roles nothing. Each migration grants what the app needs.
+alter default privileges for role postgres in schema public revoke all on tables from anon, authenticated;
+alter default privileges for role postgres in schema public revoke all on sequences from anon, authenticated;
+
 -- 1) profiles: id matches auth.users, cascade on delete
 create table if not exists public.profiles (
   id uuid not null references auth.users on delete cascade,

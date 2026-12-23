@@ -128,3 +128,43 @@ def test_batch_function_is_service_role_only_in_schema_and_migration():
         sql = path.read_text()
         assert revoke in sql, path
         assert grant in sql, path
+
+
+GRANTS = "20261223130000_read_only_catalog_grants"
+CATALOG = (
+    "products", "product_tags", "product_categories", "product_images", "product_enrichment", "tags",
+    "search_synonyms", "products_with_tags",
+)
+
+
+def _statements(path):
+    sql = re.sub(r"--[^\n]*", "", path.read_text())
+    return [" ".join(statement.split()) for statement in sql.split(";")]
+
+
+def test_catalog_is_read_only_for_signed_in_users_in_migration_and_schema():
+    tables = ", ".join(f"public.{name}" for name in CATALOG)
+    for path in (SUPABASE / "migrations" / f"{GRANTS}.sql", PRODUCTS):
+        statements = _statements(path)
+        assert f"revoke all on {tables} from public, anon, authenticated" in statements, path
+        assert f"grant select on {tables} to authenticated" in statements, path
+
+
+def test_new_tables_give_the_app_roles_nothing_by_default():
+    for path in (SUPABASE / "migrations" / f"{GRANTS}.sql", USERS):
+        statements = _statements(path)
+        for kind in ("tables", "sequences"):
+            assert (
+                "alter default privileges for role postgres in schema public "
+                f"revoke all on {kind} from anon, authenticated" in statements
+            ), path
+
+
+def test_no_schema_file_gives_the_app_roles_write_access_to_the_catalog():
+    for statement in _statements(PRODUCTS):
+        if statement.startswith("grant ") and re.search(r"\b(anon|authenticated)\b", statement):
+            assert statement.startswith(("grant select on ", "grant execute on ", "grant usage on schema "))
+
+
+def test_grants_migration_turns_off_graphql():
+    assert "drop extension if exists pg_graphql" in _statements(SUPABASE / "migrations" / f"{GRANTS}.sql")
