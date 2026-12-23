@@ -73,6 +73,14 @@ An empty search reads only `idx_products_listing`, so it stays fast when the tab
 
 `migrations/20261223130000_read_only_catalog_grants.sql` leaves `authenticated` with `SELECT` only on the catalog, removes all `anon` rights on it, closes the internal functions and turns off `pg_graphql`. New tables and sequences now give `anon` and `authenticated` nothing, so **each migration that adds a table (in this repo or `mall-e-app`) must grant what the app needs**. Rollback: `rollbacks/`. Check: `bash supabase/tests/read_only_catalog_grants.sh`.
 
+`newest_products_by_store(stores, gender, category, colours, price_min, price_max, only_on_sale, page_size, cursors)` returns the newest products of each store in one call, for Home and Explore. For each store, the rows and their order are those of `search_catalog` with an empty query, and the columns are the same (`rank` is 0). Rows come grouped by store.
+
+- `stores`: null means every store in `stores`. At most 50 stores and 50 colours.
+- `page_size`: rows **per store**, default 20, at most 100. The Supabase API also limits the rows of one response (1000 by default), so keep stores × `page_size` below that.
+- `cursors`: JSON, store name to the `id` of the last row you got, for example `{"AloYoga": 1234}`. A store with no entry starts at its newest product. When a store returns no rows, leave it out of `stores` for the next page.
+
+Migration: `migrations/20261223140000_newest_products_by_store.sql`. Rollback: `rollbacks/`. Check: `bash supabase/tests/newest_products_by_store.sh`.
+
 ## One-time price text cleanup
 
 `migrations/20261221190000_clean_price_text.sql` removes "Was" and "now" from `products.price_text`. It keeps the old and new text in `products_price_text_backup` (no API access; drop it once the cleanup is settled). Rollback: `rollbacks/20261221190000_clean_price_text.down.sql`. Check: `bash supabase/tests/clean_price_text.sh` (needs Docker).

@@ -109,3 +109,20 @@ def test_remove_old_search_functions_migration_and_rollback():
         timeout=300,
     )
     assert "REMOVE OLD SEARCH FUNCTIONS MIGRATION PASSED" in out.stdout, out.stdout + out.stderr
+
+
+def test_schema_file_has_the_newest_products_function_of_the_migration():
+    migration = (SUPABASE / "migrations" / "20261223140000_newest_products_by_store.sql").read_text()
+    function = migration[migration.index("create or replace function"):]
+    assert function in PRODUCTS.read_text()
+
+
+@pytest.mark.skipif(shutil.which("docker") is None, reason="needs docker")
+def test_newest_products_by_store_migration_and_rollback():
+    out = subprocess.run(
+        ["bash", str(SUPABASE / "tests" / "newest_products_by_store.sh")],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert "NEWEST PRODUCTS BY STORE MIGRATION PASSED" in out.stdout, out.stdout + out.stderr

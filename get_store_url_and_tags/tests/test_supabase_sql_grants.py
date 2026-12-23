@@ -66,12 +66,13 @@ def test_removal_migration_drops_both_old_functions_and_rollback_restores_them_w
 
 
 def test_catalog_functions_cap_the_filter_lists_and_keep_the_search_path():
-    for path in (SUPABASE / "migrations" / f"{REMOVAL}.sql", PRODUCTS):
+    # the schema file also holds newest_products_by_store
+    for path, functions in ((SUPABASE / "migrations" / f"{REMOVAL}.sql", 2), (PRODUCTS, 3)):
         sql = path.read_text()
         for name in ("stores", "colours"):
             assert sql.count(f"unnest({name}) ") >= 2, path
-            assert sql.count(f"from unnest({name}) {name[0]} limit 50)") == 2, path
-        assert sql.count("set search_path = public, extensions, pg_catalog") == 2, path
+            assert sql.count(f"from unnest({name}) {name[0]} limit 50)") == functions, path
+        assert sql.count("set search_path = public, extensions, pg_catalog") == functions, path
 
 
 NUMERIC_MIGRATION = SUPABASE / "migrations" / "20261219130000_store_numeric_prices.sql"
