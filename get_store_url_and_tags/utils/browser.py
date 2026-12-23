@@ -203,7 +203,11 @@ class BrowserPool:
 
     async def _ensure_display(self) -> dict[str, str] | None:
         """Launch env for a headed browser: None when a display exists, else start Xvfb."""
-        if sys.platform != "linux" or os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"):
+        if (
+            sys.platform != "linux"
+            or os.environ.get("DISPLAY")
+            or os.environ.get("WAYLAND_DISPLAY")
+        ):
             return None
         if self._xvfb is not None and self._xvfb.returncode is not None:
             self._xvfb = None  # Xvfb died; start a new one

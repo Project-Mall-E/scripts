@@ -147,8 +147,11 @@ def test_a_cache_entry_whose_write_failed_is_saved_with_the_next(tmp_path, monke
 
     def put(store):
         url = DiscoveredURL(
-            url=f"https://{store}.com/new", store_name=store, nav_text=store,
-            discovery_method="sitemap", depth=1,
+            url=f"https://{store}.com/new",
+            store_name=store,
+            nav_text=store,
+            discovery_method="sitemap",
+            depth=1,
         )
         cache.put(store, f"https://{store}.com", "sitemap", [url])
 
@@ -174,8 +177,11 @@ def test_two_caches_keep_both_stores(tmp_path):
     first, second = DiscoveryCache(path, 7.0), DiscoveryCache(path, 7.0)
     for cache, store in ((first, "A"), (second, "B")):
         url = DiscoveredURL(
-            url=f"https://{store}.com/new", store_name=store, nav_text=store,
-            discovery_method="sitemap", depth=1,
+            url=f"https://{store}.com/new",
+            store_name=store,
+            nav_text=store,
+            discovery_method="sitemap",
+            depth=1,
         )
         cache.put(store, f"https://{store}.com", "sitemap", [url])
     again = DiscoveryCache(path, 7.0)

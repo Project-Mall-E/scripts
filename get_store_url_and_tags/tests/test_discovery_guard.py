@@ -83,8 +83,13 @@ async def test_link_crawler_asks_guard_once_per_page_load():
 async def test_navigation_asks_guard_once():
     guard = fast_guard()
     page = make_page()
-    nav = NavigationDiscovery(pool=FakePool(page), guard=guard, wait_for_nav=0,
-                              hover_delay_seconds=0, post_hover_seconds=0)
+    nav = NavigationDiscovery(
+        pool=FakePool(page),
+        guard=guard,
+        wait_for_nav=0,
+        hover_delay_seconds=0,
+        post_hover_seconds=0,
+    )
     await nav.discover(STORE)
     assert guard.counts["S"].discovery_fetched == 1
 
@@ -125,8 +130,13 @@ async def test_block_then_good_page_retries_same_url():
 async def test_navigation_block_stops_store_and_returns_nothing():
     guard = fast_guard(max_blocks_per_run=1)
     page = make_page(statuses=(403,))
-    nav = NavigationDiscovery(pool=FakePool(page), guard=guard, wait_for_nav=0,
-                              hover_delay_seconds=0, post_hover_seconds=0)
+    nav = NavigationDiscovery(
+        pool=FakePool(page),
+        guard=guard,
+        wait_for_nav=0,
+        hover_delay_seconds=0,
+        post_hover_seconds=0,
+    )
     assert await nav.discover(STORE) == []
     assert guard.is_stopped("S")
 
@@ -135,8 +145,9 @@ async def test_navigation_block_stops_store_and_returns_nothing():
 async def test_link_crawler_stops_at_store_page_limit():
     guard = fast_guard()
     page = make_page(links=[f"/c{i}" for i in range(20)])
-    store = StoreDefinition(name="S", homepage="https://www.s.test", domain="s.test",
-                            link_crawler_max_pages=4)
+    store = StoreDefinition(
+        name="S", homepage="https://www.s.test", domain="s.test", link_crawler_max_pages=4
+    )
     await link_crawler(page, guard, max_depth=1).discover(store)
     assert len(page.urls) == 4
 
@@ -146,6 +157,14 @@ def test_default_link_crawler_limit_is_15():
 
 
 def test_summary_has_discovery_pages_column():
-    rows = build_summaries(["S"], {}, [], None, [], discovery_pages={"S": 7},
-                           stopped_reasons={"S": "blocked"}, scraped=False)
+    rows = build_summaries(
+        ["S"],
+        {},
+        [],
+        None,
+        [],
+        discovery_pages={"S": 7},
+        stopped_reasons={"S": "blocked"},
+        scraped=False,
+    )
     assert rows[0].discovery_pages == 7 and rows[0].stopped_reason == "blocked"

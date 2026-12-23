@@ -200,9 +200,11 @@ def test_supabase_get_pdp_fetched_at_chunks_and_maps_rows() -> None:
     urls = [f"https://s.com/p{i}" for i in range(250)]
     found = provider.get_pdp_fetched_at(urls)
     assert [len(c) for c in calls] == [100, 100, 50]
-    assert found == {"https://s.com/p0": "2026-12-01T00:00:00+00:00",
-                     "https://s.com/p100": "2026-12-01T00:00:00+00:00",
-                     "https://s.com/p200": "2026-12-01T00:00:00+00:00"}
+    assert found == {
+        "https://s.com/p0": "2026-12-01T00:00:00+00:00",
+        "https://s.com/p100": "2026-12-01T00:00:00+00:00",
+        "https://s.com/p200": "2026-12-01T00:00:00+00:00",
+    }
     client.from_.assert_called_with("products")
 
 
@@ -350,11 +352,15 @@ def test_supabase_upsert_many_logs_size_code_and_duration(monkeypatch) -> None:
 
     logged = MagicMock()
     monkeypatch.setattr(supabase_provider, "logger", logged)
-    monkeypatch.setattr(supabase_provider.time, "monotonic", MagicMock(side_effect=[10.0, 18.5] * 3))
+    monkeypatch.setattr(
+        supabase_provider.time, "monotonic", MagicMock(side_effect=[10.0, 18.5] * 3)
+    )
     client, _ = _failing_client(lambda n, links: _timeout())
     _batch_provider(client).upsert_many(_items(1))
     lines = [c.args[0] % c.args[1:] for c in logged.error.call_args_list]
-    assert lines[0] == "Batch of 1: save call failed (size 1, code 57014, 8.5 s): " + str(_timeout())
+    assert lines[0] == "Batch of 1: save call failed (size 1, code 57014, 8.5 s): " + str(
+        _timeout()
+    )
     assert lines[2].startswith("Product https://x/0: save call failed (size 1, code 57014, 8.5 s)")
     assert len(lines) == 3  # batch, batch again, the one product
 

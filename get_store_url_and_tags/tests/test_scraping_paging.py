@@ -12,8 +12,12 @@ from get_store_url_and_tags.scraping.scrapers.abercrombie import AbercrombieScra
 
 def _product(n: int) -> Product:
     return Product(
-        store="S", item_name=f"Item {n}", item_image_links=[],
-        item_link=f"https://s.test/p/{n}", price="$1", tags=[],
+        store="S",
+        item_name=f"Item {n}",
+        item_image_links=[],
+        item_link=f"https://s.test/p/{n}",
+        price="$1",
+        tags=[],
     )
 
 
@@ -79,9 +83,7 @@ async def test_product_on_two_pages_is_kept_once() -> None:
 @pytest.mark.asyncio
 async def test_default_reads_one_page() -> None:
     with patch("asyncio.sleep", new_callable=AsyncMock):
-        result = await PagedScraper().scrape(
-            _page_for([[1], [2]]), "https://s.test/c?page=1", []
-        )
+        result = await PagedScraper().scrape(_page_for([[1], [2]]), "https://s.test/c?page=1", [])
     assert len(result) == 1
 
 
@@ -92,7 +94,9 @@ async def test_no_paging_hook_means_one_page() -> None:
             return None
 
     with patch("asyncio.sleep", new_callable=AsyncMock):
-        result = await Plain().scrape(_page_for([[1], [2]]), "https://s.test/c?page=1", [], max_pages=5)
+        result = await Plain().scrape(
+            _page_for([[1], [2]]), "https://s.test/c?page=1", [], max_pages=5
+        )
     assert len(result) == 1
 
 

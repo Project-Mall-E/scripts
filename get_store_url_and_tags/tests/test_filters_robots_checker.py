@@ -174,4 +174,3 @@ async def test_filter_allowed() -> None:
         urls = ["https://a.com/1", "https://a.com/2", "https://a.com/3"]
         result = await c.filter_allowed(urls)
         assert result == ["https://a.com/1", "https://a.com/3"]
-

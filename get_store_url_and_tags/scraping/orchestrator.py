@@ -231,7 +231,9 @@ class ScrapingOrchestrator:
         )
         self.proxies = proxies or {}  # store name -> env var NAME holding its proxy URL
         self.headless = headless
-        self.session_stores = set(session_stores or ())  # stores that keep cookies between pages and runs
+        self.session_stores = set(
+            session_stores or ()
+        )  # stores that keep cookies between pages and runs
         self.headed_stores = set(headed_stores or ())  # stores that always get a headed browser
         self.dump_item_html = dump_item_html
         self.settings = settings
@@ -257,7 +259,8 @@ class ScrapingOrchestrator:
         self.store_stats: dict[str, ScrapeStats] = {}  # filled by run(), read by the run summary
 
     @staticmethod
-    def _build_guard(settings, budgets, state_path, delays=None, backoffs=None, ignore_block_rest=False
+    def _build_guard(
+        settings, budgets, state_path, delays=None, backoffs=None, ignore_block_rest=False
     ) -> CrawlGuard:
         def get(name, default):
             return getattr(settings, name, default) if settings else default
@@ -369,10 +372,10 @@ class ScrapingOrchestrator:
             timeout_s = (
                 getattr(self.settings, "request_timeout_seconds", 30.0) if self.settings else 30.0
             )
-            probe_limit = (
-                getattr(self.settings, "fallback_probe_pages", 2) if self.settings else 2
+            probe_limit = getattr(self.settings, "fallback_probe_pages", 2) if self.settings else 2
+            suspect_limit = getattr(
+                self.settings, "suspect_block_bytes", DEFAULT_SUSPECT_BLOCK_BYTES
             )
-            suspect_limit = getattr(self.settings, "suspect_block_bytes", DEFAULT_SUSPECT_BLOCK_BYTES)
             save_every = getattr(self.settings, "save_every_category_urls", 10)
             for entry in store_entries:
                 if probe_reason:
@@ -383,10 +386,21 @@ class ScrapingOrchestrator:
                 if entry.lastmod and self.guard.should_skip_unchanged(
                     store_name, entry.url, entry.lastmod
                 ):
-                    logger.info("[%s] Skipping %s: sitemap lastmod %s is not newer than the last good fetch", store_name, entry.url, entry.lastmod)
+                    logger.info(
+                        "[%s] Skipping %s: sitemap lastmod %s is not newer than the last good fetch",
+                        store_name,
+                        entry.url,
+                        entry.lastmod,
+                    )
                     continue
-                if store_name in self.proxies and not await self.robots_checker.is_allowed(entry.url):
-                    logger.info("[%s] Skipping %s: robots.txt disallows it (proxy in use)", store_name, entry.url)
+                if store_name in self.proxies and not await self.robots_checker.is_allowed(
+                    entry.url
+                ):
+                    logger.info(
+                        "[%s] Skipping %s: robots.txt disallows it (proxy in use)",
+                        store_name,
+                        entry.url,
+                    )
                     continue
                 logger.info("Scraping products for %s at %s", store_name, entry.url)
                 batch = await scraper.scrape(
@@ -431,7 +445,10 @@ class ScrapingOrchestrator:
             _count_links(store_name, products, stats)
             if stopped_skips:
                 logger.warning(
-                    "[%s] Skipped %d URLs: %s", store_name, stopped_skips, self.guard.is_stopped(store_name)
+                    "[%s] Skipped %d URLs: %s",
+                    store_name,
+                    stopped_skips,
+                    self.guard.is_stopped(store_name),
                 )
             counts = self.guard.counts.get(store_name)
             if counts is not None:
@@ -459,7 +476,12 @@ class ScrapingOrchestrator:
             await saver.save(products)  # the product page stages can take hours
         if self.enrich_pdp and products:
             await self._enrich_store(
-                page, store_name, products, stats, timeout_s, getattr(scraper, "gallery_images", None)
+                page,
+                store_name,
+                products,
+                stats,
+                timeout_s,
+                getattr(scraper, "gallery_images", None),
             )
         if store_name in self.galleries and products:
             await self._gallery_store(store_name, products, stats)
@@ -509,7 +531,9 @@ class ScrapingOrchestrator:
             timeout_ms=timeout_s * 1000,
             html_sink=self.html_sink,
             gallery=gallery,
-            suspect_block_bytes=getattr(self.settings, "suspect_block_bytes", DEFAULT_SUSPECT_BLOCK_BYTES),
+            suspect_block_bytes=getattr(
+                self.settings, "suspect_block_bytes", DEFAULT_SUSPECT_BLOCK_BYTES
+            ),
         )
         try:
             await enricher.enrich(page, due)

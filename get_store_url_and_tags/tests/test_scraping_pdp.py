@@ -42,7 +42,11 @@ FULL = {
         "priceCurrency": "USD",
         "availability": "https://schema.org/InStock",
         "priceSpecification": [
-            {"@type": "UnitPriceSpecification", "priceType": "https://schema.org/ListPrice", "price": 59.5}
+            {
+                "@type": "UnitPriceSpecification",
+                "priceType": "https://schema.org/ListPrice",
+                "price": 59.5,
+            }
         ],
     },
 }
@@ -81,8 +85,17 @@ def test_type_may_be_a_list_and_bad_blocks_are_skipped():
 def test_missing_fields_are_none_and_not_invented():
     facts = parse_jsonld_product(page({"@type": "Product", "name": "Plain"}))
     assert facts["name"] == "Plain"
-    for key in ("description", "sku", "brand", "color_name", "material", "sale_price",
-                "list_price", "currency", "in_stock"):
+    for key in (
+        "description",
+        "sku",
+        "brand",
+        "color_name",
+        "material",
+        "sale_price",
+        "list_price",
+        "currency",
+        "in_stock",
+    ):
         assert facts[key] is None, key
     assert facts["images"] == []
 
@@ -95,19 +108,37 @@ def test_no_product_gives_empty_dict():
 
 def test_each_value_is_distinct_per_field():
     product = {
-        "@type": "Product", "name": "N", "description": "D", "sku": "S", "brand": "B",
-        "color": "C", "material": "M", "offers": {"price": "7", "priceCurrency": "EUR"},
+        "@type": "Product",
+        "name": "N",
+        "description": "D",
+        "sku": "S",
+        "brand": "B",
+        "color": "C",
+        "material": "M",
+        "offers": {"price": "7", "priceCurrency": "EUR"},
     }
     facts = parse_jsonld_product(page(product))
-    assert (facts["description"], facts["sku"], facts["brand"], facts["color_name"],
-            facts["material"], facts["sale_price"], facts["currency"]) == (
-        "D", "S", "B", "C", "M", Decimal("7"), "EUR")
+    assert (
+        facts["description"],
+        facts["sku"],
+        facts["brand"],
+        facts["color_name"],
+        facts["material"],
+        facts["sale_price"],
+        facts["currency"],
+    ) == ("D", "S", "B", "C", "M", Decimal("7"), "EUR")
 
 
 def test_brand_and_color_lists_and_string_forms():
     facts = parse_jsonld_product(
-        page({"@type": "Product", "brand": "Plain Brand", "color": ["Red", "Blue", "Red"],
-              "material": [{"name": "Cotton"}, "Wool"]})
+        page(
+            {
+                "@type": "Product",
+                "brand": "Plain Brand",
+                "color": ["Red", "Blue", "Red"],
+                "material": [{"name": "Cotton"}, "Wool"],
+            }
+        )
     )
     assert facts["brand"] == "Plain Brand"
     assert facts["color_name"] == "Red, Blue"
@@ -134,7 +165,12 @@ def test_availability(availability, expected):
 
 
 def test_offer_list_uses_lowest_price_and_high_price_as_list_price():
-    offers = {"@type": "AggregateOffer", "lowPrice": "20", "highPrice": "30", "priceCurrency": "GBP"}
+    offers = {
+        "@type": "AggregateOffer",
+        "lowPrice": "20",
+        "highPrice": "30",
+        "priceCurrency": "GBP",
+    }
     facts = parse_jsonld_product(page({"@type": "Product", "offers": offers}))
     assert facts["sale_price"] == Decimal("20")
     assert facts["list_price"] == Decimal("30")
@@ -151,8 +187,13 @@ def test_list_price_not_above_sale_price_is_dropped():
 
 def make_product(link="https://shop.example.com/p/1"):
     return Product(
-        store="S", item_name="Shirt", item_image_links=["https://cdn.example.com/listing.jpg"],
-        item_link=link, price="$40", tags=["Tops"], currency=None,
+        store="S",
+        item_name="Shirt",
+        item_image_links=["https://cdn.example.com/listing.jpg"],
+        item_link=link,
+        price="$40",
+        tags=["Tops"],
+        currency=None,
     )
 
 
@@ -309,7 +350,9 @@ def test_saved_american_eagle_product_page():
     from pathlib import Path
 
     html = (Path(__file__).parent / "fixtures/americaneagle/product-page-jsonld.html").read_text()
-    facts = parse_jsonld_product(html, "https://www.ae.com/us/en/p/men/tops/t-shirts/x/2171_5524_100")
+    facts = parse_jsonld_product(
+        html, "https://www.ae.com/us/en/p/men/tops/t-shirts/x/2171_5524_100"
+    )
     assert facts["sku"] == "2171_5524_100"
     assert facts["brand"] == "AE"
     assert facts["color_name"] == "White"

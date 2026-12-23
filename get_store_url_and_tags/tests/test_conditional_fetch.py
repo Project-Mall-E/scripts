@@ -75,7 +75,9 @@ def test_validators_and_text_survive_in_state_file(tmp_path):
     guard = CrawlGuard(state_path=path)
     url = "https://a.com/sitemap.xml"
     assert guard.conditional_headers(url) == {}
-    guard.remember_http(url, {"ETag": '"v1"', "Last-Modified": "Mon, 01 Dec 2026 00:00:00 GMT"}, SITEMAP)
+    guard.remember_http(
+        url, {"ETag": '"v1"', "Last-Modified": "Mon, 01 Dec 2026 00:00:00 GMT"}, SITEMAP
+    )
     guard.save_state()
     again = CrawlGuard(state_path=path)
     assert again.conditional_headers(url) == {

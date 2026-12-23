@@ -24,9 +24,15 @@ def _store(strategy: str = "sitemap", **kw) -> StoreDefinition:
 
 def _urls(*paths: str, method: str = "sitemap") -> list[DiscoveredURL]:
     return [
-        DiscoveredURL(url=f"{HOME}/{p}", store_name="TestStore", nav_text=p.title(),
-                      page_title=f"title {p}", breadcrumb_text=f"crumb {p}",
-                      discovery_method=method, depth=1)
+        DiscoveredURL(
+            url=f"{HOME}/{p}",
+            store_name="TestStore",
+            nav_text=p.title(),
+            page_title=f"title {p}",
+            breadcrumb_text=f"crumb {p}",
+            discovery_method=method,
+            depth=1,
+        )
         for p in paths
     ]
 
@@ -67,8 +73,9 @@ async def test_fresh_cache_skips_discovery(tmp_path):
 @pytest.mark.asyncio
 async def test_old_cache_runs_discovery_and_replaces_it(tmp_path):
     orch, store, cache = _orch(tmp_path, days=7)
-    cache.put("TestStore", HOME, "sitemap", _urls("saved-1"),
-              now=datetime.now(UTC) - timedelta(days=8))
+    cache.put(
+        "TestStore", HOME, "sitemap", _urls("saved-1"), now=datetime.now(UTC) - timedelta(days=8)
+    )
     result = await orch._discover_store(store)
     orch._sitemap_discovery.discover.assert_awaited_once()
     assert [u.url for u in result] == [f"{HOME}/new-a", f"{HOME}/new-b"]
@@ -96,8 +103,9 @@ async def test_zero_days_never_serves_cache(tmp_path):
 @pytest.mark.asyncio
 async def test_zero_urls_keep_old_list_and_warn(tmp_path, caplog):
     orch, store, cache = _orch(tmp_path, days=7)
-    cache.put("TestStore", HOME, "sitemap", _urls("saved-1"),
-              now=datetime.now(UTC) - timedelta(days=9))
+    cache.put(
+        "TestStore", HOME, "sitemap", _urls("saved-1"), now=datetime.now(UTC) - timedelta(days=9)
+    )
     orch._sitemap_discovery.discover = AsyncMock(return_value=[])
     with caplog.at_level(logging.WARNING):
         result = await orch._discover_store(store)
@@ -136,8 +144,9 @@ def test_corrupt_file_is_ignored(tmp_path):
 
 
 def test_summary_marks_cached_store():
-    rows = build_summaries(["A", "B"], {}, [], None, parser_stores=["A", "B"],
-                           scraped=False, cached_stores={"A"})
+    rows = build_summaries(
+        ["A", "B"], {}, [], None, parser_stores=["A", "B"], scraped=False, cached_stores={"A"}
+    )
     assert [r.from_cache for r in rows] == [True, False]
     lines = format_summary(rows).splitlines()
     assert "Cached" in lines[1]

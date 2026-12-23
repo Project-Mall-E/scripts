@@ -16,7 +16,12 @@ def test_weights_follow_the_ticket():
     for weight in ("'A'", "'B'", "'C'", "'D'"):
         assert "setweight(" in sql and weight in sql
     # name and category in A, description in C, store and brand in D
-    assert sql.index("p.item_name") < sql.index("'A')") < sql.index("p.description") < sql.index("'C')")
+    assert (
+        sql.index("p.item_name")
+        < sql.index("'A')")
+        < sql.index("p.description")
+        < sql.index("'C')")
+    )
     assert sql.index("coalesce(p.store, '')") > sql.index("'C')")
 
 
@@ -45,14 +50,22 @@ def test_functions_are_invoker_and_granted_to_authenticated_only():
 
 def test_schema_file_has_the_same_functions():
     schema = PRODUCTS.read_text()
-    for name in ("search_catalog(", "search_catalog_facets(", "search_catalog_tsquery(", "product_search_doc(", "search_synonyms"):
+    for name in (
+        "search_catalog(",
+        "search_catalog_facets(",
+        "search_catalog_tsquery(",
+        "product_search_doc(",
+        "search_synonyms",
+    ):
         assert name in schema
     assert "search_doc tsvector" in schema
 
 
 @pytest.mark.skipif(shutil.which("docker") is None, reason="needs docker")
 def test_sql_checks_pass_on_postgres():
-    out = subprocess.run(["bash", str(SUPABASE / "tests" / "run.sh")], capture_output=True, text=True, timeout=300)
+    out = subprocess.run(
+        ["bash", str(SUPABASE / "tests" / "run.sh")], capture_output=True, text=True, timeout=300
+    )
     assert "ALL SEARCH CHECKS PASSED" in out.stdout, out.stdout + out.stderr
 
 
@@ -112,8 +125,10 @@ def test_remove_old_search_functions_migration_and_rollback():
 
 
 def test_schema_file_has_the_newest_products_function_of_the_migration():
-    migration = (SUPABASE / "migrations" / "20261223140000_newest_products_by_store.sql").read_text()
-    function = migration[migration.index("create or replace function"):]
+    migration = (
+        SUPABASE / "migrations" / "20261223140000_newest_products_by_store.sql"
+    ).read_text()
+    function = migration[migration.index("create or replace function") :]
     assert function in PRODUCTS.read_text()
 
 

@@ -27,7 +27,9 @@ def soup(name):
 def test_gallery_takes_every_image_in_page_order_at_large_size():
     images = gallery_from_page(soup("product-page-gallery.html"))
     assert [i["view"] for i in images] == VIEWS
-    assert [i["url"] for i in images] == [f"{BASE}{GRID_ID}_{v}?policy=product-large" for v in VIEWS]
+    assert [i["url"] for i in images] == [
+        f"{BASE}{GRID_ID}_{v}?policy=product-large" for v in VIEWS
+    ]
     assert [i["position"] for i in images] == list(range(1, 8))
 
 
@@ -67,7 +69,10 @@ async def test_product_page_stage_saves_the_whole_gallery_to_product_images():
     html = (FIXTURES / "product-page-gallery.html").read_text()
     product = make_product(LINK)
     enricher = PdpEnricher(
-        "Abercrombie", fast_guard(), page_wait_seconds=0, gallery=AbercrombieScraper().gallery_images
+        "Abercrombie",
+        fast_guard(),
+        page_wait_seconds=0,
+        gallery=AbercrombieScraper().gallery_images,
     )
     stats = await enricher.enrich(FakePage({LINK: html}), [product])
     assert stats.fetched == 1
@@ -79,7 +84,9 @@ async def test_product_page_stage_saves_the_whole_gallery_to_product_images():
 async def test_without_a_gallery_hook_the_json_ld_image_is_kept():
     html = (FIXTURES / "product-page-gallery.html").read_text()
     product = make_product(LINK)
-    await PdpEnricher("Abercrombie", fast_guard(), page_wait_seconds=0).enrich(FakePage({LINK: html}), [product])
+    await PdpEnricher("Abercrombie", fast_guard(), page_wait_seconds=0).enrich(
+        FakePage({LINK: html}), [product]
+    )
     assert [i["view"] for i in product.product_images] == [None]  # JSON-LD lists one image
 
 

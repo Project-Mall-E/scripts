@@ -113,9 +113,15 @@ def test_scrape_saves_only_accepted_links_and_counts_the_rest(monkeypatch, domai
     saved: list[Product] = []
     orchestrator = module.ScrapingOrchestrator(
         pool=_Pool(),
-        guard=MagicMock(**{"is_stopped.return_value": None, "apply_rest.return_value": None,
-                           "should_skip_unchanged.return_value": False, "counts": {},
-                           "category_last_read.return_value": 0}),
+        guard=MagicMock(
+            **{
+                "is_stopped.return_value": None,
+                "apply_rest.return_value": None,
+                "should_skip_unchanged.return_value": False,
+                "counts": {},
+                "category_last_read.return_value": 0,
+            }
+        ),
         robots_checker=MagicMock(crawl_delay=_no_delay),
         save_products=lambda batch: saved.extend(batch) or [],
         store_domains=domains,

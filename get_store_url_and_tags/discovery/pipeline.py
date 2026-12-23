@@ -65,9 +65,11 @@ def tag_urls(
         normalized_tags = tag_normalizer.normalize(raw_tags)
 
         if normalized_tags:
-            entries.append(StoreLink(
+            entries.append(
+                StoreLink(
                     name=url.store_name, url=url.url, tags=normalized_tags, lastmod=url.lastmod
-                ))
+                )
+            )
         else:
             logger.warning("No tags extracted for %s, skipping", url.url)
 

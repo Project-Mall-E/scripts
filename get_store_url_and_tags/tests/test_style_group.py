@@ -12,7 +12,9 @@ MIGRATION = SUPABASE / "migrations" / "20261220110000_style_group_id.sql"
 
 
 def _product(store: str, name: str, link: str | None) -> Product:
-    return Product(store=store, item_name=name, item_image_links=[], item_link=link, price="$10", tags=[])
+    return Product(
+        store=store, item_name=name, item_image_links=[], item_link=link, price="$10", tags=[]
+    )
 
 
 def test_ae_colours_of_one_style_share_an_id_and_other_styles_differ() -> None:
@@ -27,7 +29,9 @@ def test_ae_colours_of_one_style_share_an_id_and_other_styles_differ() -> None:
 
 def test_ae_link_without_a_colour_part_falls_back_to_store_and_name() -> None:
     scraper = AmericanEagleScraper()
-    got = scraper.style_group_id(_product("AmericanEagle", "AE  Hoodie", "https://www.ae.com/p/shirt-1"))
+    got = scraper.style_group_id(
+        _product("AmericanEagle", "AE  Hoodie", "https://www.ae.com/p/shirt-1")
+    )
     assert got == "AmericanEagle:ae hoodie"
 
 
@@ -41,7 +45,9 @@ def test_default_rule_groups_same_store_and_name_ignoring_case_and_spacing() -> 
 
 def test_same_name_in_another_store_is_another_group() -> None:
     scraper = AbercrombieScraper()
-    assert scraper.style_group_id(_product("A", "Tee", None)) != scraper.style_group_id(_product("B", "Tee", None))
+    assert scraper.style_group_id(_product("A", "Tee", None)) != scraper.style_group_id(
+        _product("B", "Tee", None)
+    )
 
 
 def test_product_without_a_name_has_no_group() -> None:

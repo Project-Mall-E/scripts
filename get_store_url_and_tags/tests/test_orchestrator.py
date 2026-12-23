@@ -164,7 +164,10 @@ async def test_discover_store_disabled_is_skipped_with_one_log_line(caplog) -> N
 def _stores(n: int) -> list[StoreDefinition]:
     return [
         StoreDefinition(
-            name=f"S{i}", homepage=f"https://s{i}.com", domain=f"s{i}.com", discovery_strategy="auto"
+            name=f"S{i}",
+            homepage=f"https://s{i}.com",
+            domain=f"s{i}.com",
+            discovery_strategy="auto",
         )
         for i in range(n)
     ]

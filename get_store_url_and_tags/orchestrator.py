@@ -106,7 +106,9 @@ class DiscoveryOrchestrator:
         found = {normalize_url(u.url) for u in kept}
         for key, url in allowed.items():
             if key not in found:
-                logger.warning("[%s] Listed category is not in the discovered URLs: %s", store.name, url)
+                logger.warning(
+                    "[%s] Listed category is not in the discovered URLs: %s", store.name, url
+                )
         logger.info(
             "[%s] Category list: reading %d of %d discovered URLs",
             store.name,

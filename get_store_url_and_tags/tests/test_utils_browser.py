@@ -350,7 +350,9 @@ async def test_fresh_session_loads_nothing_but_still_saves(tmp_path) -> None:
     env = _saving_env(tmp_path)
     (tmp_path / "s").mkdir()
     (tmp_path / "s" / "Shop.json").write_text('{"cookies": [], "old": true}')
-    pool = BrowserPool(playwright_factory=env.factory, session_dir=tmp_path / "s", fresh_session=True)
+    pool = BrowserPool(
+        playwright_factory=env.factory, session_dir=tmp_path / "s", fresh_session=True
+    )
     async with pool.page(store="Shop", keep_session=True):
         pass
     assert "storage_state" not in env.contexts[0].kwargs

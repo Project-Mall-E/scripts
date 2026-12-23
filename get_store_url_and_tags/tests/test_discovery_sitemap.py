@@ -232,7 +232,10 @@ async def test_reformation_sample_gives_category_urls() -> None:
 @pytest.mark.asyncio
 async def test_other_domain_sitemap_logs_warning(caplog: pytest.LogCaptureFixture) -> None:
     store = StoreDefinition(
-        name="Shop", homepage="https://shop.example/", domain="shop.example", discovery_strategy="auto"
+        name="Shop",
+        homepage="https://shop.example/",
+        domain="shop.example",
+        discovery_strategy="auto",
     )
     xml = (
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
@@ -242,7 +245,9 @@ async def test_other_domain_sitemap_logs_warning(caplog: pytest.LogCaptureFixtur
     with patch.object(discovery, "_fetch_sitemap", return_value=xml):
         with caplog.at_level(logging.WARNING):
             await discovery.discover(store)
-    assert any("other domains" in r.message and r.levelno == logging.WARNING for r in caplog.records)
+    assert any(
+        "other domains" in r.message and r.levelno == logging.WARNING for r in caplog.records
+    )
 
 
 def test_empty_sitemap_logs_warning(caplog: pytest.LogCaptureFixture) -> None:
@@ -276,6 +281,8 @@ async def test_non_200_sitemap_logs_warning(caplog: pytest.LogCaptureFixture) ->
         with caplog.at_level(logging.WARNING):
             assert await discovery._fetch_sitemap("https://shop.example/sitemap.xml") is None
     assert any(
-        r.levelno == logging.WARNING and "403" in r.message and "shop.example/sitemap.xml" in r.message
+        r.levelno == logging.WARNING
+        and "403" in r.message
+        and "shop.example/sitemap.xml" in r.message
         for r in caplog.records
     )

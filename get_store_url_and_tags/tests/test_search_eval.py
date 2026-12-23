@@ -35,7 +35,9 @@ def test_recall_needs_expected():
 
 
 def test_links_match_ignoring_query_slash_and_host_case():
-    assert normalize_link("HTTPS://Shop.Example/p/a/?utm=1#x") == normalize_link("http://shop.example/p/a")
+    assert normalize_link("HTTPS://Shop.Example/p/a/?utm=1#x") == normalize_link(
+        "http://shop.example/p/a"
+    )
     assert normalize_link(A) != normalize_link(B)
 
 
@@ -64,8 +66,17 @@ def test_query_file_has_30_distinct_queries_covering_each_kind():
     data = json.loads(Path(DEFAULT_QUERIES).read_text())["queries"]
     assert len(data) == 30
     assert len({q["query"] for q in data}) == 30
-    assert {q["category"] for q in data} >= {"single word", "colour + item", "gender", "material", "typo", "synonym"}
-    assert {"hoodie", "green hoodie", "mens jeans", "linen", "cardign", "sweatshirt"} <= {q["query"] for q in data}
+    assert {q["category"] for q in data} >= {
+        "single word",
+        "colour + item",
+        "gender",
+        "material",
+        "typo",
+        "synonym",
+    }
+    assert {"hoodie", "green hoodie", "mens jeans", "linen", "cardign", "sweatshirt"} <= {
+        q["query"] for q in data
+    }
 
 
 def test_main_calls_search_catalog_and_reports_recall(monkeypatch, tmp_path, capsys):
@@ -82,7 +93,10 @@ def test_main_calls_search_catalog_and_reports_recall(monkeypatch, tmp_path, cap
     queries.write_text(json.dumps({"queries": [{"query": "shirt", "expected_links": [A, B]}]}))
 
     assert search_eval.main(["--queries", str(queries), "-k", "7"]) == 0
-    assert calls[1] == ("https://db.example/rest/v1/rpc/search_catalog", {"q": "shirt", "page_size": 7})
+    assert calls[1] == (
+        "https://db.example/rest/v1/rpc/search_catalog",
+        {"q": "shirt", "page_size": 7},
+    )
     assert "TOTAL recall@7: 0.500" in capsys.readouterr().out
 
 

@@ -147,8 +147,16 @@ class BaseScraper:
             for page_number in range(1, max(1, max_pages) + 1):
                 if page_number == 1:
                     soup = await self._guarded_open(
-                        guard, page, page_url, dump_html, page_wait_seconds,
-                        scroll_delay_seconds, scroll_count, timeout_ms, debug_dir, html_sink,
+                        guard,
+                        page,
+                        page_url,
+                        dump_html,
+                        page_wait_seconds,
+                        scroll_delay_seconds,
+                        scroll_count,
+                        timeout_ms,
+                        debug_dir,
+                        html_sink,
                         suspect_block_bytes,
                     )
                 else:
@@ -157,8 +165,16 @@ class BaseScraper:
                     if next_url and next_url != page_url:
                         page_url = next_url
                         soup = await self._guarded_open(
-                            guard, page, page_url, dump_html, page_wait_seconds,
-                            scroll_delay_seconds, scroll_count, timeout_ms, debug_dir, html_sink,
+                            guard,
+                            page,
+                            page_url,
+                            dump_html,
+                            page_wait_seconds,
+                            scroll_delay_seconds,
+                            scroll_count,
+                            timeout_ms,
+                            debug_dir,
+                            html_sink,
                             suspect_block_bytes,
                         )
                     elif await self._guarded_load_more(guard, page, page_url, scroll_delay_seconds):
@@ -177,7 +193,10 @@ class BaseScraper:
                 fresh = [p for p in products if self._first_seen(p, seen)]
                 logger.info(
                     "[%s] Page %d: %d products, %d new",
-                    self.store_name, page_number, len(products), len(fresh),
+                    self.store_name,
+                    page_number,
+                    len(products),
+                    len(fresh),
                 )
                 if not products:
                     self._note_empty_page(page_url, suspect_block_bytes, debug_dir, soup)
@@ -203,8 +222,18 @@ class BaseScraper:
         return True
 
     async def _guarded_open(
-        self, guard, page, url, dump_html, page_wait_seconds, scroll_delay_seconds, scroll_count,
-        timeout_ms, debug_dir, html_sink, suspect_block_bytes,
+        self,
+        guard,
+        page,
+        url,
+        dump_html,
+        page_wait_seconds,
+        scroll_delay_seconds,
+        scroll_count,
+        timeout_ms,
+        debug_dir,
+        html_sink,
+        suspect_block_bytes,
     ) -> BeautifulSoup:
         """_open_page behind the guard: wait for a slot, back off and retry on a block."""
         attempt = 0
@@ -213,8 +242,16 @@ class BaseScraper:
                 await guard.before_page(self.store_name, domain_of(url))
             try:
                 return await self._open_page(
-                    page, url, dump_html, page_wait_seconds, scroll_delay_seconds,
-                    scroll_count, timeout_ms, debug_dir, html_sink, suspect_block_bytes,
+                    page,
+                    url,
+                    dump_html,
+                    page_wait_seconds,
+                    scroll_delay_seconds,
+                    scroll_count,
+                    timeout_ms,
+                    debug_dir,
+                    html_sink,
+                    suspect_block_bytes,
                 )
             except BlockedPage as blocked:
                 if guard is None or not await guard.backoff(
@@ -237,8 +274,17 @@ class BaseScraper:
         return await self.load_more(page, scroll_delay_seconds)
 
     async def _open_page(
-        self, page, url, dump_html, page_wait_seconds, scroll_delay_seconds, scroll_count,
-        timeout_ms, debug_dir, html_sink, suspect_block_bytes,
+        self,
+        page,
+        url,
+        dump_html,
+        page_wait_seconds,
+        scroll_delay_seconds,
+        scroll_count,
+        timeout_ms,
+        debug_dir,
+        html_sink,
+        suspect_block_bytes,
     ) -> BeautifulSoup:
         """Load one page, wait for content, scroll a little, hand out the HTML, return the soup."""
         logger.info("[%s] Navigating to %s ...", self.store_name, url)
@@ -249,7 +295,9 @@ class BaseScraper:
         ready_selector = self.content_ready_selector()
         if ready_selector:
             try:
-                logger.info("[%s] Waiting for content selector: %r", self.store_name, ready_selector)
+                logger.info(
+                    "[%s] Waiting for content selector: %r", self.store_name, ready_selector
+                )
                 await page.wait_for_selector(ready_selector, timeout=timeout_ms / 2)
             except Exception as e:
                 logger.warning("[%s] Timeout or error waiting for selector: %s", self.store_name, e)
@@ -288,7 +336,11 @@ class BaseScraper:
         suspected = size < limit
         logger.warning(
             "[%s] 0 products on %s: HTTP status %s, title %r, %d bytes%s",
-            self.store_name, url, status, clean_title, size,
+            self.store_name,
+            url,
+            status,
+            clean_title,
+            size,
             " (suspected block page)" if suspected else "",
         )
         if not suspected:
@@ -300,9 +352,13 @@ class BaseScraper:
         path = Path(debug_dir or "debug") / f"{store_slug(self.store_name)}-suspected-block.html"
         saved = write_text_safely(path, clean_html_for_fixture(str(soup)))
         if saved is None:
-            logger.warning("[%s] Could not save the suspected block page to %s", self.store_name, path)
+            logger.warning(
+                "[%s] Could not save the suspected block page to %s", self.store_name, path
+            )
         else:
-            logger.warning("[%s] Saved the first suspected block page to %s", self.store_name, saved)
+            logger.warning(
+                "[%s] Saved the first suspected block page to %s", self.store_name, saved
+            )
 
     def _drop_incomplete(self, products: list[Product], url: str) -> list[Product]:
         """Keep only products with a name, a price and an absolute http(s) link; log what was dropped."""

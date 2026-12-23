@@ -51,7 +51,13 @@ def evaluate(
             unlabelled.append(item["query"])
             continue
         results = search(item["query"], k)
-        rows.append({"query": item["query"], "category": item.get("category", ""), "recall": recall_at_k(expected, results, k)})
+        rows.append(
+            {
+                "query": item["query"],
+                "category": item.get("category", ""),
+                "recall": recall_at_k(expected, results, k),
+            }
+        )
     total = sum(r["recall"] for r in rows) / len(rows) if rows else None
     return {"k": k, "rows": rows, "total": total, "unlabelled": unlabelled}
 
@@ -66,20 +72,29 @@ def format_report(report: dict) -> str:
     else:
         lines.append(f"TOTAL recall@{k}: {report['total']:.3f} over {len(report['rows'])} queries")
     if report["unlabelled"]:
-        lines.append(f"Skipped {len(report['unlabelled'])} unlabelled queries (no expected_links): " + ", ".join(report["unlabelled"]))
+        lines.append(
+            f"Skipped {len(report['unlabelled'])} unlabelled queries (no expected_links): "
+            + ", ".join(report["unlabelled"])
+        )
     return "\n".join(lines)
 
 
 def _request(url: str, headers: dict, body: dict) -> object:
     data = json.dumps(body).encode()
-    req = urllib.request.Request(url, data=data, headers={**headers, "Content-Type": "application/json"}, method="POST")
+    req = urllib.request.Request(
+        url, data=data, headers={**headers, "Content-Type": "application/json"}, method="POST"
+    )
     with urllib.request.urlopen(req, timeout=30) as resp:
         return json.load(resp)
 
 
 def make_searcher() -> Callable[[str, int], list[dict]]:
     """Sign in as the test user and return a function that calls the RPC. Only POSTs to auth and rpc."""
-    missing = [n for n in ("SUPABASE_URL", "SUPABASE_ANON_KEY", "SEARCH_EVAL_EMAIL", "SEARCH_EVAL_PASSWORD") if not os.environ.get(n)]
+    missing = [
+        n
+        for n in ("SUPABASE_URL", "SUPABASE_ANON_KEY", "SEARCH_EVAL_EMAIL", "SEARCH_EVAL_PASSWORD")
+        if not os.environ.get(n)
+    ]
     if missing:
         raise SystemExit(f"Missing environment variables: {', '.join(missing)}")
     base = os.environ["SUPABASE_URL"].rstrip("/")
@@ -98,10 +113,16 @@ def make_searcher() -> Callable[[str, int], list[dict]]:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--queries", type=Path, default=DEFAULT_QUERIES)
     parser.add_argument("-k", type=int, default=DEFAULT_K)
-    parser.add_argument("--suggest", metavar="QUERY", help="print the top results for one query, to pick expected links by hand")
+    parser.add_argument(
+        "--suggest",
+        metavar="QUERY",
+        help="print the top results for one query, to pick expected links by hand",
+    )
     args = parser.parse_args(argv)
 
     search_rows = make_searcher()

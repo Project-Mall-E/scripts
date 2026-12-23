@@ -11,7 +11,9 @@ logger = get_logger(__name__)
 
 
 def _link(item: Any) -> Any:
-    return getattr(item, "item_link", None) or (item.get("item_link") if isinstance(item, dict) else None)
+    return getattr(item, "item_link", None) or (
+        item.get("item_link") if isinstance(item, dict) else None
+    )
 
 
 class StorageProvider(ABC):

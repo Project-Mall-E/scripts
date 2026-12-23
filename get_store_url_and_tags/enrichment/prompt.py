@@ -51,9 +51,7 @@ def _note_dropped(dropped: list[tuple[str, str]] | None, name: str, value: objec
         dropped.append((name, text[:_MAX_DROPPED_CHARS]))
 
 
-def validate(
-    raw: object, facts: SiteFacts, dropped: list[tuple[str, str]] | None = None
-) -> dict:
+def validate(raw: object, facts: SiteFacts, dropped: list[tuple[str, str]] | None = None) -> dict:
     """Return the clean tag dict. Out-of-list values are dropped; site facts replace the model's.
 
     When `dropped` is given, each value of the model that is not in its list is added to it as

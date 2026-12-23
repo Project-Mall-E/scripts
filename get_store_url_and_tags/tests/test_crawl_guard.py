@@ -134,8 +134,14 @@ class Site(BaseScraper, register=False):
 
     def parse_html(self, soup, tags):
         return [
-            Product(store=self.store_name, item_name="x", item_image_links=[],
-                    item_link="https://s.test/p/1", price="$1", tags=[])
+            Product(
+                store=self.store_name,
+                item_name="x",
+                item_image_links=[],
+                item_link="https://s.test/p/1",
+                price="$1",
+                tags=[],
+            )
         ]
 
 
@@ -143,7 +149,9 @@ def _page(status=200, title="Shop"):
     page = MagicMock()
     page.mouse.wheel = AsyncMock()
     page.goto = AsyncMock(return_value=MagicMock(status=status))
-    page.content = AsyncMock(return_value=f"<html><head><title>{title}</title></head><body>.</body></html>")
+    page.content = AsyncMock(
+        return_value=f"<html><head><title>{title}</title></head><body>.</body></html>"
+    )
     return page
 
 
@@ -188,9 +196,7 @@ async def test_a_block_on_one_store_does_not_stop_another():
         guard=_guard(delay_min=0, delay_max=0, backoff_seconds=()),
     )
     pages = {"Blocked": _page(status=403), "Fine": _page()}
-    entries = {
-        n: [StoreLink(name=n, url=f"https://{n.lower()}.test/c", tags=[])] for n in pages
-    }
+    entries = {n: [StoreLink(name=n, url=f"https://{n.lower()}.test/c", tags=[])] for n in pages}
     with (
         patch("asyncio.sleep", AsyncMock()),
         patch(
@@ -207,7 +213,9 @@ async def test_a_block_on_one_store_does_not_stop_another():
 
 
 async def test_stopped_store_skips_its_remaining_urls():
-    orch = ScrapingOrchestrator(pool=MagicMock(), guard=_guard(delay_min=0, delay_max=0, backoff_seconds=()))
+    orch = ScrapingOrchestrator(
+        pool=MagicMock(), guard=_guard(delay_min=0, delay_max=0, backoff_seconds=())
+    )
     page = _page(status=429)
     links = [StoreLink(name="S", url=f"https://s.test/c{i}", tags=[]) for i in range(3)]
     with (
@@ -222,7 +230,9 @@ async def test_stopped_store_skips_its_remaining_urls():
 
 
 async def test_stopped_store_logs_one_skip_line(caplog):
-    orch = ScrapingOrchestrator(pool=MagicMock(), guard=_guard(delay_min=0, delay_max=0, backoff_seconds=()))
+    orch = ScrapingOrchestrator(
+        pool=MagicMock(), guard=_guard(delay_min=0, delay_max=0, backoff_seconds=())
+    )
     page = _page(status=429)
     links = [StoreLink(name="S", url=f"https://s.test/c{i}", tags=[]) for i in range(4)]
     with (
@@ -234,16 +244,29 @@ async def test_stopped_store_logs_one_skip_line(caplog):
         ),
     ):
         await orch._scrape_store_page(page, "S", links)
-    skip_lines = [r.getMessage() for r in caplog.records if "Skipped" in r.getMessage() or "Skipping" in r.getMessage()]
+    skip_lines = [
+        r.getMessage()
+        for r in caplog.records
+        if "Skipped" in r.getMessage() or "Skipping" in r.getMessage()
+    ]
     assert len(skip_lines) == 1 and "3 URLs" in skip_lines[0]
     assert orch.store_stats["S"].blocked is True
 
 
 def test_summary_prints_pages_skipped_blocks():
-    stats = {"S": ScrapeStats(urls_scraped=1, products=4, pages_fetched=9, pages_skipped=2,
-                              blocks=1, stopped_reason="blocked (HTTP 429)")}
-    rows = build_summaries(["S"], {}, [StoreLink(name="S", url="https://s.test/c", tags=[])],
-                           stats, ["S"])
+    stats = {
+        "S": ScrapeStats(
+            urls_scraped=1,
+            products=4,
+            pages_fetched=9,
+            pages_skipped=2,
+            blocks=1,
+            stopped_reason="blocked (HTTP 429)",
+        )
+    }
+    rows = build_summaries(
+        ["S"], {}, [StoreLink(name="S", url="https://s.test/c", tags=[])], stats, ["S"]
+    )
     text = format_summary(rows)
     assert "Pages" in text and "Skipped" in text and "Blocks" in text
     assert rows[0].pages_fetched == 9 and rows[0].pages_skipped == 2 and rows[0].blocks == 1
@@ -294,11 +317,15 @@ async def test_store_budget_overrides_default():
 
 
 async def test_blocks_count_for_the_whole_run_and_a_good_load_does_not_reset():
-    guard = _guard(delay_min=0, delay_max=0, backoff_seconds=(0.0, 0.0, 0.0, 0.0), max_blocks_per_run=3)
+    guard = _guard(
+        delay_min=0, delay_max=0, backoff_seconds=(0.0, 0.0, 0.0, 0.0), max_blocks_per_run=3
+    )
     with patch("asyncio.sleep", AsyncMock()):
         assert await guard.backoff("S", 0, "HTTP 403") is True  # block 1 on URL A
         await guard.before_page("S", "s.test")  # a good load in between
-        assert await guard.backoff("S", 0, "HTTP 403") is True  # block 2 on URL B (attempt restarts at 0)
+        assert (
+            await guard.backoff("S", 0, "HTTP 403") is True
+        )  # block 2 on URL B (attempt restarts at 0)
         await guard.before_page("S", "s.test")
         assert guard.is_stopped("S") is None
         assert await guard.backoff("S", 0, "HTTP 403") is False  # block 3 on URL C
@@ -318,8 +345,14 @@ async def test_run_block_count_is_per_store():
 
 
 async def test_block_raises_the_delay_range_and_it_stays_after_good_pages():
-    guard = _guard(delay_min=2.0, delay_max=5.0, backoff_seconds=(0.0,) * 5, max_blocks_per_run=None,
-                   block_delay_factor=4.0, max_block_delay_seconds=300.0)
+    guard = _guard(
+        delay_min=2.0,
+        delay_max=5.0,
+        backoff_seconds=(0.0,) * 5,
+        max_blocks_per_run=None,
+        block_delay_factor=4.0,
+        max_block_delay_seconds=300.0,
+    )
     waits: list[float] = []
 
     async def fake_sleep(s):
@@ -337,8 +370,14 @@ async def test_block_raises_the_delay_range_and_it_stays_after_good_pages():
 
 
 async def test_raised_delay_never_goes_above_the_maximum():
-    guard = _guard(delay_min=2.0, delay_max=5.0, backoff_seconds=(0.0,) * 9, max_blocks_per_run=None,
-                   block_delay_factor=4.0, max_block_delay_seconds=30.0)
+    guard = _guard(
+        delay_min=2.0,
+        delay_max=5.0,
+        backoff_seconds=(0.0,) * 9,
+        max_blocks_per_run=None,
+        block_delay_factor=4.0,
+        max_block_delay_seconds=30.0,
+    )
     with patch("asyncio.sleep", AsyncMock()):
         for _ in range(5):
             await guard.backoff("S", 0, "HTTP 403")
@@ -346,8 +385,13 @@ async def test_raised_delay_never_goes_above_the_maximum():
 
 
 async def test_per_store_delay_is_the_start_of_the_raise_and_a_range_above_the_cap_is_kept():
-    guard = _guard(delays={"A": (10.0, 20.0), "B": (400.0, 500.0)}, backoff_seconds=(0.0,) * 3,
-                   max_blocks_per_run=None, block_delay_factor=2.0, max_block_delay_seconds=300.0)
+    guard = _guard(
+        delays={"A": (10.0, 20.0), "B": (400.0, 500.0)},
+        backoff_seconds=(0.0,) * 3,
+        max_blocks_per_run=None,
+        block_delay_factor=2.0,
+        max_block_delay_seconds=300.0,
+    )
     with patch("asyncio.sleep", AsyncMock()):
         await guard.backoff("A", 0, "HTTP 403")
         await guard.backoff("B", 0, "HTTP 403")
@@ -357,8 +401,12 @@ async def test_per_store_delay_is_the_start_of_the_raise_and_a_range_above_the_c
 
 
 async def test_slowing_down_is_logged_once_per_raise(caplog):
-    guard = _guard(backoff_seconds=(0.0,) * 3, max_blocks_per_run=None, block_delay_factor=4.0,
-                   max_block_delay_seconds=8.0)
+    guard = _guard(
+        backoff_seconds=(0.0,) * 3,
+        max_blocks_per_run=None,
+        block_delay_factor=4.0,
+        max_block_delay_seconds=8.0,
+    )
     with patch("asyncio.sleep", AsyncMock()), caplog.at_level("WARNING"):
         await guard.backoff("S", 0, "HTTP 403")
         await guard.backoff("S", 0, "HTTP 403")  # already at the cap: no new line
@@ -367,8 +415,9 @@ async def test_slowing_down_is_logged_once_per_raise(caplog):
 
 def test_summary_lists_the_final_delay_of_a_slowed_store():
     stats = {"S": ScrapeStats(urls_scraped=1, products=1, slowed_delay=(8.0, 20.0))}
-    rows = build_summaries(["S", "T"], {}, [StoreLink(name="S", url="https://s.test/c", tags=[])],
-                           stats, ["S", "T"])
+    rows = build_summaries(
+        ["S", "T"], {}, [StoreLink(name="S", url="https://s.test/c", tags=[])], stats, ["S", "T"]
+    )
     text = format_summary(rows)
     assert "S slowed after a block: final delay 8-20s" in text
     assert "T slowed" not in text
@@ -377,6 +426,7 @@ def test_summary_lists_the_final_delay_of_a_slowed_store():
 # --- blocks kept across runs: a blocked store rests before the next try ---
 async def _block_store(guard: CrawlGuard, store: str = "S") -> None:
     """Block the store until the guard stops it."""
+
     async def no_sleep(_):
         return None
 
@@ -490,6 +540,8 @@ async def test_orchestrator_skips_a_resting_store_before_opening_a_page(tmp_path
     pool = MagicMock()
     pool.page = MagicMock(side_effect=AssertionError("a page was opened"))
     orch = ScrapingOrchestrator(pool=pool, crawl_state_path=state)
-    result = await orch._scrape_one_store("S", [StoreLink(name="S", url="https://s.test/a", tags=[])], asyncio.Semaphore(1))
+    result = await orch._scrape_one_store(
+        "S", [StoreLink(name="S", url="https://s.test/a", tags=[])], asyncio.Semaphore(1)
+    )
     assert result == []
     assert "resting after a block" in orch.store_stats["S"].stopped_reason

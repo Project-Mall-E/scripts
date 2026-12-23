@@ -52,7 +52,10 @@ async def test_headed_without_display_starts_xvfb_and_stops_it() -> None:
     starter = AsyncMock(return_value=(proc, ":42"))
     pool = BrowserPool(playwright_factory=env.factory, xvfb_starter=starter)
     clean = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")}
-    with patch.object(browser_mod.sys, "platform", "linux"), patch.dict(os.environ, clean, clear=True):
+    with (
+        patch.object(browser_mod.sys, "platform", "linux"),
+        patch.dict(os.environ, clean, clear=True),
+    ):
         async with pool.page(headless=False):
             pass
         async with pool.page(headless=False):
@@ -146,7 +149,12 @@ async def test_display_error_skips_store_with_reason() -> None:
 def test_config_reads_headless_false(tmp_path) -> None:
     cfg = {
         "stores": [
-            {"name": "A", "homepage": "https://a.example/", "domain": "a.example", "headless": False},
+            {
+                "name": "A",
+                "homepage": "https://a.example/",
+                "domain": "a.example",
+                "headless": False,
+            },
             {"name": "B", "homepage": "https://b.example/", "domain": "b.example"},
         ],
         "settings": {},
@@ -190,10 +198,21 @@ def test_config_reads_keep_session(tmp_path) -> None:
     from get_store_url_and_tags.config import load_config
 
     path = tmp_path / "c.json"
-    path.write_text(json.dumps({"stores": [
-        {"name": "A", "homepage": "https://a.example", "domain": "a.example", "keep_session": True},
-        {"name": "B", "homepage": "https://b.example", "domain": "b.example"},
-    ]}))
+    path.write_text(
+        json.dumps(
+            {
+                "stores": [
+                    {
+                        "name": "A",
+                        "homepage": "https://a.example",
+                        "domain": "a.example",
+                        "keep_session": True,
+                    },
+                    {"name": "B", "homepage": "https://b.example", "domain": "b.example"},
+                ]
+            }
+        )
+    )
     stores = {s.name: s for s in load_config(str(path)).stores}
     assert stores["A"].keep_session is True
     assert stores["B"].keep_session is False

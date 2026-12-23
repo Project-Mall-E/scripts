@@ -350,8 +350,12 @@ def _entries(n):
 async def test_fallback_store_stops_after_probe_pages_with_no_products(caplog) -> None:
     orch, scraper = _probe_orchestrator(probe=2)
     with (
-        patch("get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store", return_value=None),
-        patch("get_store_url_and_tags.scraping.orchestrator.StructuredScraper", return_value=scraper),
+        patch(
+            "get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store", return_value=None
+        ),
+        patch(
+            "get_store_url_and_tags.scraping.orchestrator.StructuredScraper", return_value=scraper
+        ),
     ):
         result = await orch._scrape_store_page(MagicMock(), "NoParser", _entries(10))
     assert result == []
@@ -368,8 +372,12 @@ async def test_fallback_store_keeps_going_while_pages_give_products() -> None:
     calls = iter([[], [product], [], [], [product]])
     scraper.scrape = AsyncMock(side_effect=lambda *a, **k: next(calls))
     with (
-        patch("get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store", return_value=None),
-        patch("get_store_url_and_tags.scraping.orchestrator.StructuredScraper", return_value=scraper),
+        patch(
+            "get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store", return_value=None
+        ),
+        patch(
+            "get_store_url_and_tags.scraping.orchestrator.StructuredScraper", return_value=scraper
+        ),
     ):
         await orch._scrape_store_page(MagicMock(), "NoParser", _entries(10))
     assert scraper.scrape.call_count == 4  # empty, hit, empty, empty -> stop
@@ -401,8 +409,12 @@ async def test_registered_parser_store_loads_every_url_even_with_no_products() -
 async def test_probe_pages_zero_turns_the_stop_off() -> None:
     orch, scraper = _probe_orchestrator(probe=0)
     with (
-        patch("get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store", return_value=None),
-        patch("get_store_url_and_tags.scraping.orchestrator.StructuredScraper", return_value=scraper),
+        patch(
+            "get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store", return_value=None
+        ),
+        patch(
+            "get_store_url_and_tags.scraping.orchestrator.StructuredScraper", return_value=scraper
+        ),
     ):
         await orch._scrape_store_page(MagicMock(), "NoParser", _entries(5))
     assert scraper.scrape.call_count == 5

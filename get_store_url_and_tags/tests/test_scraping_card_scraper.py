@@ -36,7 +36,10 @@ def _parse(scraper):
 
 def test_selectors_only_subclass_parses_cards() -> None:
     products = _parse(_Demo())
-    assert [p.item_name for p in products] == ["Demo Blue Dress", "No Link"]  # nameless card skipped
+    assert [p.item_name for p in products] == [
+        "Demo Blue Dress",
+        "No Link",
+    ]  # nameless card skipped
     first = products[0]
     assert first.store == "Demo"
     assert first.price == "$49.95$29.95"

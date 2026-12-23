@@ -60,7 +60,7 @@ def fetcher(exists, calls=None, status=200):
         (answer(1), True),
         (answer(0), False),
         ('{"catalogRecord.exists":"1"}', True),
-        ("/*jsonp*/s7jsonResponse({not json},\"\");", None),
+        ('/*jsonp*/s7jsonResponse({not json},"");', None),
         ("", None),
         (None, None),
         ('s7jsonResponse({"other":"1"},"");', None),
@@ -165,9 +165,7 @@ async def test_recent_check_is_skipped_until_refresh_days_pass(tmp_path):
 
 async def test_product_without_sku_is_skipped():
     calls = []
-    stats = await Scene7Gallery("AE", CFG, guard(), fetch=fetcher({}, calls)).run(
-        [product(None)]
-    )
+    stats = await Scene7Gallery("AE", CFG, guard(), fetch=fetcher({}, calls)).run([product(None)])
     assert calls == [] and stats.skipped == 1
 
 

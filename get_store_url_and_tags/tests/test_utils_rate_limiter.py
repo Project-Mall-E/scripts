@@ -45,4 +45,3 @@ async def test_acquire_waits_when_elapsed_less_than_delay() -> None:
             await r.acquire("x.com")
         assert len(slept) == 1
         assert slept[0] == 1.0
-

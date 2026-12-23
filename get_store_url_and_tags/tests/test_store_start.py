@@ -30,7 +30,9 @@ def test_shipped_config_has_both_settings() -> None:
 
 
 def test_settings_are_read_from_config_file(tmp_path) -> None:
-    cfg = load_config(_config_file(tmp_path, {"max_concurrent_stores": 2, "store_start_jitter_seconds": 7}))
+    cfg = load_config(
+        _config_file(tmp_path, {"max_concurrent_stores": 2, "store_start_jitter_seconds": 7})
+    )
     assert (cfg.settings.max_concurrent_stores, cfg.settings.store_start_jitter_seconds) == (2, 7)
 
 

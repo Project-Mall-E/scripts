@@ -12,7 +12,9 @@ from get_store_url_and_tags.summary import build_summaries
 from get_store_url_and_tags.utils.crawl_guard import CrawlGuard, block_reason
 
 DENIED_TITLE = "Access to this page has been denied."
-SMALL_MARKER = '<html><head><title>Shop</title></head><body><div id="px-captcha"></div></body></html>'
+SMALL_MARKER = (
+    '<html><head><title>Shop</title></head><body><div id="px-captcha"></div></body></html>'
+)
 SMALL_TITLE = f"<html><head><title>{DENIED_TITLE}</title></head><body>x</body></html>"
 BIG_WITH_SCRIPT = (
     "<html><head><title>New In</title><script src='https://c.test/px-captcha.js'></script></head>"
@@ -23,8 +25,14 @@ BIG_WITH_SCRIPT = (
 class _Grid(BaseScraper, register=False):
     def parse_html(self, soup, tags):
         return [
-            Product(store=self.store_name, item_name="Tee", item_image_links=[],
-                    item_link="https://s.test/p/1", price="$1", tags=[])
+            Product(
+                store=self.store_name,
+                item_name="Tee",
+                item_image_links=[],
+                item_link="https://s.test/p/1",
+                price="$1",
+                tags=[],
+            )
         ]
 
 
@@ -50,7 +58,9 @@ async def test_small_bot_check_listing_backs_off_then_stops(html):
     guard = _guard()
     sleep = AsyncMock()
     with patch("asyncio.sleep", sleep):
-        result = await _Grid(store_name="Loft").scrape(_page(html), "https://s.test/c", [], guard=guard)
+        result = await _Grid(store_name="Loft").scrape(
+            _page(html), "https://s.test/c", [], guard=guard
+        )
     assert result == []
     assert [c.args[0] for c in sleep.await_args_list if c.args[0] in (7.0, 11.0)] == [7.0, 11.0]
     assert guard.counts["Loft"].blocks == 3 and guard.counts["Loft"].blocked
@@ -99,8 +109,14 @@ async def test_store_without_parser_shows_blocked_in_the_summary(caplog):
 async def test_small_bot_check_product_page_stops_the_store(html):
     guard = _guard()
     enricher = PdpEnricher("Loft", guard, page_wait_seconds=0)
-    product = Product(store="Loft", item_name="Tee", item_image_links=[],
-                      item_link="https://s.test/p/1", price="$1", tags=[])
+    product = Product(
+        store="Loft",
+        item_name="Tee",
+        item_image_links=[],
+        item_link="https://s.test/p/1",
+        price="$1",
+        tags=[],
+    )
     with patch("asyncio.sleep", AsyncMock()):
         stats = await enricher.enrich(_page(html), [product])
     assert stats.fetched == 0 and guard.counts["Loft"].blocked
@@ -111,8 +127,16 @@ async def test_large_product_page_with_marker_in_a_script_is_read():
     ld = '<script type="application/ld+json">{"@type": "Product", "name": "Tee"}</script>'
     guard = _guard()
     enricher = PdpEnricher("Loft", guard, page_wait_seconds=0)
-    product = Product(store="Loft", item_name="Tee", item_image_links=[],
-                      item_link="https://s.test/p/1", price="$1", tags=[])
+    product = Product(
+        store="Loft",
+        item_name="Tee",
+        item_image_links=[],
+        item_link="https://s.test/p/1",
+        price="$1",
+        tags=[],
+    )
     with patch("asyncio.sleep", AsyncMock()):
-        stats = await enricher.enrich(_page(BIG_WITH_SCRIPT.replace("<body>", "<body>" + ld)), [product])
+        stats = await enricher.enrich(
+            _page(BIG_WITH_SCRIPT.replace("<body>", "<body>" + ld)), [product]
+        )
     assert stats.fetched == 1 and guard.counts["Loft"].blocks == 0

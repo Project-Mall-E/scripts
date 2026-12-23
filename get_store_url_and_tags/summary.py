@@ -136,10 +136,13 @@ def build_summaries(
                 status=status,
                 pages_fetched=(s.pages_fetched if s else 0) if ran else None,
                 pages_skipped=(s.pages_skipped if s else 0) if ran else None,
-                discovery_pages=(discovery_pages or {}).get(name, 0) if name not in disabled else None,
+                discovery_pages=(discovery_pages or {}).get(name, 0)
+                if name not in disabled
+                else None,
                 blocks=(s.blocks if s else 0) if ran else None,
                 suspected_blocks=(s.suspected_blocks if s else 0) if ran else None,
-                stopped_reason=(s.stopped_reason if s else None) or (stopped_reasons or {}).get(name),
+                stopped_reason=(s.stopped_reason if s else None)
+                or (stopped_reasons or {}).get(name),
                 slowed_delay=s.slowed_delay if s else None,
                 from_cache=name in cached,
                 saved=(s.saved if s else 0) if ran and storing else None,
@@ -164,7 +167,25 @@ def _cell(value: int | None) -> str:
 
 def format_summary(summaries: list[StoreSummary]) -> str:
     """Plain-text table, one line per store."""
-    header = ["Store", "Discovery", "Cached", "URLs found", "URLs scraped", "Products", "Saved", "Save failed", "Dropped", "Refused products", "Refused photos", "Disc. pages", "Pages", "Skipped", "Blocks", "Suspect", "Status"]
+    header = [
+        "Store",
+        "Discovery",
+        "Cached",
+        "URLs found",
+        "URLs scraped",
+        "Products",
+        "Saved",
+        "Save failed",
+        "Dropped",
+        "Refused products",
+        "Refused photos",
+        "Disc. pages",
+        "Pages",
+        "Skipped",
+        "Blocks",
+        "Suspect",
+        "Status",
+    ]
     rows = [
         [
             s.store,
@@ -196,7 +217,9 @@ def format_summary(summaries: list[StoreSummary]) -> str:
             lines.append(f"  {s.store} stopped early: {s.stopped_reason}")
     for s in summaries:
         if s.slowed_delay:
-            lines.append(f"  {s.store} slowed after a block: final delay {s.slowed_delay[0]:.0f}-{s.slowed_delay[1]:.0f}s")
+            lines.append(
+                f"  {s.store} slowed after a block: final delay {s.slowed_delay[0]:.0f}-{s.slowed_delay[1]:.0f}s"
+            )
     return "\n".join(lines)
 
 

@@ -96,8 +96,15 @@ def test_schema_products_has_numeric_price_columns_and_fallback():
 
 PDP_MIGRATION = SUPABASE / "migrations" / "20261219150000_product_page_facts.sql"
 PDP_COLUMNS = (
-    "description", "brand", "sku", "color_name", "material", "list_price", "sale_price",
-    "in_stock", "pdp_fetched_at",
+    "description",
+    "brand",
+    "sku",
+    "color_name",
+    "material",
+    "list_price",
+    "sale_price",
+    "in_stock",
+    "pdp_fetched_at",
 )
 
 
@@ -133,8 +140,14 @@ def test_batch_function_is_service_role_only_in_schema_and_migration():
 
 GRANTS = "20261223130000_read_only_catalog_grants"
 CATALOG = (
-    "products", "product_tags", "product_categories", "product_images", "product_enrichment", "tags",
-    "search_synonyms", "products_with_tags",
+    "products",
+    "product_tags",
+    "product_categories",
+    "product_images",
+    "product_enrichment",
+    "tags",
+    "search_synonyms",
+    "products_with_tags",
 )
 
 
@@ -164,8 +177,12 @@ def test_new_tables_give_the_app_roles_nothing_by_default():
 def test_no_schema_file_gives_the_app_roles_write_access_to_the_catalog():
     for statement in _statements(PRODUCTS):
         if statement.startswith("grant ") and re.search(r"\b(anon|authenticated)\b", statement):
-            assert statement.startswith(("grant select on ", "grant execute on ", "grant usage on schema "))
+            assert statement.startswith(
+                ("grant select on ", "grant execute on ", "grant usage on schema ")
+            )
 
 
 def test_grants_migration_turns_off_graphql():
-    assert "drop extension if exists pg_graphql" in _statements(SUPABASE / "migrations" / f"{GRANTS}.sql")
+    assert "drop extension if exists pg_graphql" in _statements(
+        SUPABASE / "migrations" / f"{GRANTS}.sql"
+    )

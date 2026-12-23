@@ -46,7 +46,9 @@ class RobotsChecker:
         self.guard = guard  # keeps ETag / Last-Modified and the robots.txt text between runs
         self.timeout = timeout
         self.agent = agent  # product token the robots.txt rules are matched against
-        self.request_agent = request_agent or agent  # User-Agent header sent on the robots.txt request
+        self.request_agent = (
+            request_agent or agent
+        )  # User-Agent header sent on the robots.txt request
         self.max_retries = max_retries
         self.base_delay = base_delay
         self._parsers: dict[str, RobotFileParser | None] = {}

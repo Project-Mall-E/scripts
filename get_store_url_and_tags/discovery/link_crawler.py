@@ -156,7 +156,8 @@ class LinkCrawlerDiscovery(DiscoveryStrategy):
                     self._logged_delay.add(store.name)
                     logger.info(
                         "[%s] robots.txt Crawl-delay is %.1fs: used as the minimum delay",
-                        store.name, robots_delay,
+                        store.name,
+                        robots_delay,
                     )
                 if self.guard is not None:
                     self.guard.set_robots_delay(store.name, robots_delay)

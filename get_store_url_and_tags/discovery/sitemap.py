@@ -128,7 +128,9 @@ class SitemapDiscovery(DiscoveryStrategy):
             mod = url_elem.find("sm:lastmod", SITEMAP_NAMESPACE)
             if mod is None:
                 mod = url_elem.find("lastmod")
-            lastmod = mod.text.strip() if mod is not None and mod.text and mod.text.strip() else None
+            lastmod = (
+                mod.text.strip() if mod is not None and mod.text and mod.text.strip() else None
+            )
             entries.append((loc.text.strip(), lastmod))
         if not entries:
             logger.warning(

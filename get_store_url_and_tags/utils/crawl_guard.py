@@ -275,7 +275,10 @@ class CrawlGuard:
                 changed = True
                 self._prune(state)
                 if not final:  # this run still needs its own marks, which are not in the file
-                    self._state = {**state, **{k: dict(state[k]) for k in (*self._new_marks, "http")}}
+                    self._state = {
+                        **state,
+                        **{k: dict(state[k]) for k in (*self._new_marks, "http")},
+                    }
                     self._add_new_marks(self._state)
                 else:
                     self._state = state
@@ -392,18 +395,25 @@ class CrawlGuard:
         if seconds > low:
             logger.info(
                 "[%s] robots.txt Crawl-delay is %.1fs: using it as the minimum delay (own delay %.1f-%.1fs)",
-                store, seconds, low, high,
+                store,
+                seconds,
+                low,
+                high,
             )
         else:
             logger.info(
                 "[%s] robots.txt Crawl-delay is %.1fs: own minimum delay %.1fs is already larger",
-                store, seconds, low,
+                store,
+                seconds,
+                low,
             )
 
     def delay_for(self, store: str) -> tuple[float, float]:
         slowed = self._counts(store).slowed_delay
-        low, high = slowed if slowed is not None else self.delays.get(
-            store, (self.delay_min, self.delay_max)
+        low, high = (
+            slowed
+            if slowed is not None
+            else self.delays.get(store, (self.delay_min, self.delay_max))
         )
         floor = self.robots_delays.get(store, 0.0)
         return max(low, floor), max(high, floor)
@@ -482,7 +492,9 @@ class CrawlGuard:
         counts.slowed_delay = (new_low, new_high)
         logger.warning(
             "[%s] Slowing down after a block: delay between pages is now %.0f-%.0fs for the rest of the run",
-            store, new_low, new_high,
+            store,
+            new_low,
+            new_high,
         )
 
     def _stop_blocked(self, store: str, reason: str, message: str) -> None:
@@ -499,12 +511,16 @@ class CrawlGuard:
         counts.blocks += 1  # the run count: a good page load never resets it
         limit = self.max_blocks_per_run
         if limit is not None and counts.blocks >= limit:
-            self._stop_blocked(store, reason, f"blocked ({reason}); {counts.blocks} blocks in this run")
+            self._stop_blocked(
+                store, reason, f"blocked ({reason}); {counts.blocks} blocks in this run"
+            )
             return False
         self._slow_down(store)
         waits = self.backoff_for(store)
         if attempt >= len(waits):
-            self._stop_blocked(store, reason, f"blocked ({reason}); gave up after {attempt} retries")
+            self._stop_blocked(
+                store, reason, f"blocked ({reason}); gave up after {attempt} retries"
+            )
             return False
         wait = waits[attempt]
         logger.warning("[%s] Blocked (%s). Backing off %.0fs ...", store, reason, wait)
@@ -590,9 +606,10 @@ class CrawlGuard:
         if self.state_path is None:
             return None
         name = hashlib.sha256(url.encode()).hexdigest()[:24] + ".txt"
-        return Path(self.state_path).with_suffix("").with_name(
-            Path(self.state_path).stem + "_http"
-        ) / name
+        return (
+            Path(self.state_path).with_suffix("").with_name(Path(self.state_path).stem + "_http")
+            / name
+        )
 
     def conditional_headers(self, url: str) -> dict[str, str]:
         """If-None-Match / If-Modified-Since from the last answer, only when its text is kept."""

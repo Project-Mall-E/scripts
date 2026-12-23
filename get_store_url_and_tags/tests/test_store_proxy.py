@@ -39,12 +39,17 @@ def test_proxy_from_env_splits_server_and_login() -> None:
 
 
 def test_proxy_from_env_without_login_has_only_server() -> None:
-    assert proxy_from_env("P", {"P": "http://h.example:3128"}) == {"server": "http://h.example:3128"}
+    assert proxy_from_env("P", {"P": "http://h.example:3128"}) == {
+        "server": "http://h.example:3128"
+    }
 
 
 def test_proxy_from_env_picks_one_url_of_a_pool() -> None:
     pool = "http://a.example:1,http://b.example:2"
-    assert proxy_from_env("P", {"P": pool})["server"] in ("http://a.example:1", "http://b.example:2")
+    assert proxy_from_env("P", {"P": pool})["server"] in (
+        "http://a.example:1",
+        "http://b.example:2",
+    )
 
 
 @pytest.mark.parametrize("env", [{}, {"P": ""}, {"P": " , "}, {"P": "not-a-url"}])
@@ -61,7 +66,9 @@ async def test_context_gets_the_proxy_from_the_variable(monkeypatch) -> None:
     pool, browser = _pool_with_context()
     async with pool.page(proxy_env="STORE_PROXY"):
         pass
-    assert browser.new_context.call_args.kwargs["proxy"]["server"] == "http://proxy-host.example:8080"
+    assert (
+        browser.new_context.call_args.kwargs["proxy"]["server"] == "http://proxy-host.example:8080"
+    )
 
 
 @pytest.mark.asyncio
@@ -84,10 +91,21 @@ async def test_missing_variable_does_not_fall_back_to_a_direct_context(monkeypat
 
 def test_config_reads_proxy_env_name_only(tmp_path) -> None:
     path = tmp_path / "c.json"
-    path.write_text(json.dumps({"stores": [
-        {"name": "A", "homepage": "https://a.example", "domain": "a.example", "proxy_env": "A_PROXY"},
-        {"name": "B", "homepage": "https://b.example", "domain": "b.example"},
-    ]}))
+    path.write_text(
+        json.dumps(
+            {
+                "stores": [
+                    {
+                        "name": "A",
+                        "homepage": "https://a.example",
+                        "domain": "a.example",
+                        "proxy_env": "A_PROXY",
+                    },
+                    {"name": "B", "homepage": "https://b.example", "domain": "b.example"},
+                ]
+            }
+        )
+    )
     stores = {s.name: s for s in load_config(str(path)).stores}
     assert stores["A"].proxy_env == "A_PROXY"
     assert stores["B"].proxy_env is None
@@ -119,7 +137,9 @@ async def test_disallowed_url_is_not_fetched_through_a_proxy() -> None:
         StoreLink(name="S", url="https://s.example/no", tags=[]),
         StoreLink(name="S", url="https://s.example/ok", tags=[]),
     ]
-    with patch("get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store", return_value=scraper):
+    with patch(
+        "get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store", return_value=scraper
+    ):
         await orch.run(entries, sequential=True)
     fetched = [c.args[1] for c in scraper.scrape.call_args_list]
     assert fetched == ["https://s.example/ok"]
@@ -130,7 +150,9 @@ async def test_disallowed_url_is_not_fetched_through_a_proxy() -> None:
 async def test_store_without_proxy_env_works_as_before() -> None:
     orch, scraper, seen = _orchestrator({}, allowed=set())  # robots would refuse everything
     entries = [StoreLink(name="S", url="https://s.example/any", tags=[])]
-    with patch("get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store", return_value=scraper):
+    with patch(
+        "get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store", return_value=scraper
+    ):
         await orch.run(entries, sequential=True)
     assert [c.args[1] for c in scraper.scrape.call_args_list] == ["https://s.example/any"]
     assert seen["proxy_env"] is None
@@ -143,7 +165,10 @@ async def test_log_names_the_store_but_not_the_proxy(monkeypatch, caplog) -> Non
     orch, scraper, _ = _orchestrator({"S": "S_PROXY"}, allowed={"https://s.example/ok"})
     entries = [StoreLink(name="S", url="https://s.example/ok", tags=[])]
     with caplog.at_level(logging.DEBUG):
-        with patch("get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store", return_value=scraper):
+        with patch(
+            "get_store_url_and_tags.scraping.orchestrator.get_scraper_for_store",
+            return_value=scraper,
+        ):
             await orch.run(entries, sequential=True)
     text = caplog.text
     assert "[S] Using a proxy" in text

@@ -378,7 +378,9 @@ async def enrich_main(argv: list[str]) -> int:
         asyncio.run_coroutine_threadsafe(guard.before_image(host), loop).result()
 
     cache_dir = (
-        Path(args.photo_cache_dir) if args.photo_cache_dir else Path.home() / ".cache" / "mall-e-photos"
+        Path(args.photo_cache_dir)
+        if args.photo_cache_dir
+        else Path.home() / ".cache" / "mall-e-photos"
     )
     photos = PhotoFetcher(cache_dir, settings.http_agent, wait_for_image)
     try:

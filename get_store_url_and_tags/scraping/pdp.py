@@ -172,7 +172,16 @@ def apply_pdp(product: Product, facts: dict[str, Any], fetched_at: datetime | No
 
     Listing facts stay when the page gives none. item_image_links is refilled from the page
     images (kept until the app reads product_images)."""
-    for name in ("description", "brand", "sku", "color_name", "material", "list_price", "sale_price", "in_stock"):
+    for name in (
+        "description",
+        "brand",
+        "sku",
+        "color_name",
+        "material",
+        "list_price",
+        "sale_price",
+        "in_stock",
+    ):
         setattr(product, name, facts.get(name))
     if facts.get("images"):
         product.product_images = list(facts["images"])
@@ -247,7 +256,9 @@ class PdpEnricher:
         while True:
             await self.guard.before_page(self.store_name, domain_of(link))
             try:
-                response = await page.goto(link, wait_until="domcontentloaded", timeout=self.timeout_ms)
+                response = await page.goto(
+                    link, wait_until="domcontentloaded", timeout=self.timeout_ms
+                )
                 await asyncio.sleep(self.page_wait_seconds)
                 html = await page.content()
             except (PlaywrightError, TimeoutError, OSError) as e:  # this product only
@@ -265,7 +276,9 @@ class PdpEnricher:
             )
             if reason:
                 if not await self.guard.backoff(self.store_name, attempt, reason):
-                    raise StoreStopped(self.store_name, self.guard.is_stopped(self.store_name) or reason)
+                    raise StoreStopped(
+                        self.store_name, self.guard.is_stopped(self.store_name) or reason
+                    )
                 attempt += 1
                 continue
             facts = parse_jsonld_product(html, link)

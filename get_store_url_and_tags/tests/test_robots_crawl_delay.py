@@ -107,11 +107,17 @@ async def test_rate_limiter_min_delay_wins():
 
 async def test_link_crawler_passes_crawl_delay_to_rate_limiter():
     store = StoreDefinition(
-        name="S", homepage="https://example.com", domain="example.com",
-        discovery_strategy="links", extra_category_patterns=[], extra_exclude_patterns=[],
+        name="S",
+        homepage="https://example.com",
+        domain="example.com",
+        discovery_strategy="links",
+        extra_category_patterns=[],
+        extra_exclude_patterns=[],
         max_path_depth=None,
     )
-    crawler = LinkCrawlerDiscovery(max_depth=0, robots_checker=_checker_with("User-agent: *\nCrawl-delay: 5\n"))
+    crawler = LinkCrawlerDiscovery(
+        max_depth=0, robots_checker=_checker_with("User-agent: *\nCrawl-delay: 5\n")
+    )
     page = MagicMock()
     page.goto = AsyncMock()
     page.title = AsyncMock(return_value="t")
@@ -122,9 +128,11 @@ async def test_link_crawler_passes_crawl_delay_to_rate_limiter():
     pool_cm.__aenter__ = AsyncMock(return_value=page)
     pool_cm.__aexit__ = AsyncMock(return_value=None)
     acquire = AsyncMock()
-    with patch.object(crawler.pool, "page", return_value=pool_cm), patch.object(
-        crawler.rate_limiter, "acquire", acquire
-    ), patch.object(crawler.robots_checker, "is_allowed", AsyncMock(return_value=True)):
+    with (
+        patch.object(crawler.pool, "page", return_value=pool_cm),
+        patch.object(crawler.rate_limiter, "acquire", acquire),
+        patch.object(crawler.robots_checker, "is_allowed", AsyncMock(return_value=True)),
+    ):
         try:
             await crawler.discover(store)
         except Exception:  # page internals are mocked thinly; only the acquire call matters

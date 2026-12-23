@@ -28,13 +28,19 @@ def _card(sku: str, name: str, price: str, badges: str = "") -> str:
 
 
 def _parse(html: str):
-    return get_scraper_for_store("Carhartt").parse_html(BeautifulSoup(html, "html.parser"), ["jackets"])
+    return get_scraper_for_store("Carhartt").parse_html(
+        BeautifulSoup(html, "html.parser"), ["jackets"]
+    )
 
 
 def test_fixture_page_has_24_products_and_a_known_one():
     products = _parse(FIXTURE.read_text())
     assert len(products) == 24
-    jac = next(p for p in products if p.item_link.endswith("/product/106673/iconic-j140-firm-duck-active-jac"))
+    jac = next(
+        p
+        for p in products
+        if p.item_link.endswith("/product/106673/iconic-j140-firm-duck-active-jac")
+    )
     assert jac.item_name == "Iconic J140 Firm Duck Active Jac"
     assert jac.store == "Carhartt"
     assert jac.price_amount == Decimal("129.99")  # "$129.99 — $139.99": the lower amount
@@ -148,7 +154,9 @@ def test_carhartt_sale_card_saves_old_then_new_price_without_labels() -> None:
       <a class="product-name-link" href="/p/coat">Coat</a>
     </div>
     """
-    (product,) = get_scraper_for_store("Carhartt").parse_html(BeautifulSoup(html, "html.parser"), [])
+    (product,) = get_scraper_for_store("Carhartt").parse_html(
+        BeautifulSoup(html, "html.parser"), []
+    )
     assert product.price == "$179.99 — $189.99 $107.99 — $169.99"
     assert str(product.price_amount) == "107.99"
     assert str(product.original_price_amount) == "179.99"

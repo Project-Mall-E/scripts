@@ -46,6 +46,8 @@ def test_no_hard_coded_bot_user_agent_in_code() -> None:
     bad = [
         str(path.relative_to(PACKAGE))
         for path in PACKAGE.rglob("*.py")
-        if "tests" not in path.parts and ".venv" not in path.parts and literal.search(path.read_text())
+        if "tests" not in path.parts
+        and ".venv" not in path.parts
+        and literal.search(path.read_text())
     ]
     assert bad == []

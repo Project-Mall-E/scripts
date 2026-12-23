@@ -30,27 +30,48 @@ class Settings:
     # Polite crawling (see utils/crawl_guard.py)
     crawl_delay_min_seconds: float = 2.0  # random wait between two page loads on one store
     crawl_delay_max_seconds: float = 5.0
-    suspect_block_bytes: int = 20000  # a page under this size with 0 products counts as a suspected block
+    suspect_block_bytes: int = (
+        20000  # a page under this size with 0 products counts as a suspected block
+    )
     daily_page_budget: int = 500  # page loads per store per day; a store may set its own
     pdp_refresh_days: float = 30.0  # --enrich-pdp reads a product page again after this many days
-    discovery_cache_days: float = 7.0  # reuse a store's saved URL list this long; 0 = always discover
-    store_start_jitter_seconds: float = 120.0  # each store waits a random 0 to this many seconds before it starts (parallel runs)
+    discovery_cache_days: float = (
+        7.0  # reuse a store's saved URL list this long; 0 = always discover
+    )
+    store_start_jitter_seconds: float = (
+        120.0  # each store waits a random 0 to this many seconds before it starts (parallel runs)
+    )
     max_concurrent_stores: int = 3  # stores discovered or scraped at the same time (parallel runs)
-    recent_page_days: float = 7.0  # a product page fetched within this many days is not fetched again
-    image_delay_min_seconds: float = 0.5  # image servers (e.g. Scene7) have their own, lighter limit
+    recent_page_days: float = (
+        7.0  # a product page fetched within this many days is not fetched again
+    )
+    image_delay_min_seconds: float = (
+        0.5  # image servers (e.g. Scene7) have their own, lighter limit
+    )
     image_delay_max_seconds: float = 1.5
-    block_backoff_seconds: tuple[float, ...] = (30.0, 120.0)  # waits after a block, then the store stops
-    block_delay_factor: float = 4.0  # after a block, multiply the store's delay range by this for the rest of the run
+    block_backoff_seconds: tuple[float, ...] = (
+        30.0,
+        120.0,
+    )  # waits after a block, then the store stops
+    block_delay_factor: float = (
+        4.0  # after a block, multiply the store's delay range by this for the rest of the run
+    )
     max_block_delay_seconds: float = 300.0  # the raised delay never goes above this
-    block_rest_hours: float = 24.0  # a store that blocked us rests this long before the next run tries it
+    block_rest_hours: float = (
+        24.0  # a store that blocked us rests this long before the next run tries it
+    )
     max_block_rest_days: float = 7.0  # each block in a row doubles the rest, up to this
     max_blocks_per_run: int = 3  # blocks on one store in one run (all URLs) before the store stops
     # Scraping (product listing pages)
     scrape_page_wait_seconds: float = 2.5  # wait after page load before scraping
     scrape_scroll_delay_seconds: float = 0.6  # delay between scroll steps
     scrape_scroll_count: int = 2  # number of scroll steps to mimic human behavior
-    fallback_probe_pages: int = 2  # a store with no parser stops after this many URLs in a row with 0 products (0 = never)
-    save_every_category_urls: int = 10  # with --store-in-database: save a store's products this often
+    fallback_probe_pages: int = (
+        2  # a store with no parser stops after this many URLs in a row with 0 products (0 = never)
+    )
+    save_every_category_urls: int = (
+        10  # with --store-in-database: save a store's products this often
+    )
     # Navigation discovery
     navigation_wait_seconds: float = 1.5  # wait after goto before extracting nav
     navigation_hover_delay_seconds: float = 0.2  # delay per hover
@@ -222,11 +243,7 @@ def save_config(config: Config, config_path: str) -> None:
                     else {}
                 ),
                 **({"daily_page_budget": s.daily_page_budget} if s.daily_page_budget else {}),
-                **(
-                    {"category_allow_list": s.category_allow_list}
-                    if s.category_allow_list
-                    else {}
-                ),
+                **({"category_allow_list": s.category_allow_list} if s.category_allow_list else {}),
                 **({"gallery": s.gallery} if s.gallery else {}),
                 **({"headless": s.headless} if s.headless is not None else {}),
                 **({"proxy_env": s.proxy_env} if s.proxy_env else {}),
