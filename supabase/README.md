@@ -81,6 +81,8 @@ An empty search reads only `idx_products_listing`, so it stays fast when the tab
 
 Migration: `migrations/20261223140000_newest_products_by_store.sql`. Rollback: `rollbacks/`. Check: `bash supabase/tests/newest_products_by_store.sh`.
 
+`migrations/20261223150000_one_write_per_saved_product.sql` makes a save write each product row at most once. A save that brings nothing new (the payload equals `products.raw`, or only lacks some of its tags and category pages) changes only `last_seen_at`, `updated_at` and, once in 7 days, `product_categories.last_seen`. So a column changed by hand or by a migration stays until the store's payload changes (set `raw = '{}'` to force a rewrite). Rollback: `rollbacks/`. Check: `bash supabase/tests/batch_upsert.sh`.
+
 ## One-time price text cleanup
 
 `migrations/20261221190000_clean_price_text.sql` removes "Was" and "now" from `products.price_text`. It keeps the old and new text in `products_price_text_backup` (no API access; drop it once the cleanup is settled). Rollback: `rollbacks/20261221190000_clean_price_text.down.sql`. Check: `bash supabase/tests/clean_price_text.sh` (needs Docker).
