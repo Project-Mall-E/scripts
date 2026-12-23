@@ -83,6 +83,8 @@ Migration: `migrations/20261223140000_newest_products_by_store.sql`. Rollback: `
 
 `migrations/20261223150000_one_write_per_saved_product.sql` makes a save write each product row at most once. A save that brings nothing new (the payload equals `products.raw`, or only lacks some of its tags and category pages) changes only `last_seen_at`, `updated_at` and, once in 7 days, `product_categories.last_seen`. So a column changed by hand or by a migration stays until the store's payload changes (set `raw = '{}'` to force a rewrite). Rollback: `rollbacks/`. Check: `bash supabase/tests/batch_upsert.sh`.
 
+`migrations/20261223160000_drop_unused_indexes.sql` drops five indexes that no query needs, so a save writes less. Each drop locks its table for a moment: do not deploy during a scrape. Rollback: `rollbacks/`. Check: `bash supabase/tests/drop_unused_indexes.sh`.
+
 ## One-time price text cleanup
 
 `migrations/20261221190000_clean_price_text.sql` removes "Was" and "now" from `products.price_text`. It keeps the old and new text in `products_price_text_backup` (no API access; drop it once the cleanup is settled). Rollback: `rollbacks/20261221190000_clean_price_text.down.sql`. Check: `bash supabase/tests/clean_price_text.sh` (needs Docker).

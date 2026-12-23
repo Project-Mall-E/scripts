@@ -80,15 +80,8 @@ create table if not exists public.products (
 );
 
 create index if not exists idx_products_store on public.products (store);
-create index if not exists idx_products_style_group on public.products (style_group_id);
-create index if not exists idx_products_item_name
-  on public.products (lower(item_name) text_pattern_ops);
 create index if not exists idx_products_item_name_trgm
   on public.products using gin (item_name gin_trgm_ops);
-create index if not exists idx_products_item_descriptions
-  on public.products using gin (item_descriptions);
-create index if not exists idx_products_search_vector
-  on public.products using gin (search_vector);
 
 -- 3) Join table
 create table if not exists public.product_tags (
@@ -97,7 +90,6 @@ create table if not exists public.product_tags (
   primary key (product_id, tag_id)
 );
 
-create index if not exists idx_product_tags_product on public.product_tags (product_id);
 create index if not exists idx_product_tags_tag on public.product_tags (tag_id);
 
 -- 3b) Category pages a product was seen on (one row per product and page)
