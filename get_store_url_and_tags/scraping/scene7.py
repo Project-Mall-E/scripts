@@ -200,9 +200,9 @@ class Scene7Gallery:
 
 def apply_gallery(product: Product, config: GalleryConfig, sku: str, views: list[str]) -> None:
     """Replace the product's photos with the found views, in config order."""
-    images = [
-        {"url": image_url(config, sku, v), "view": v, "width": config.width, "position": i}
-        for i, v in enumerate(views, start=1)
+    urls = [image_url(config, sku, v) for v in views]
+    product.product_images = [
+        {"url": url, "view": v, "width": config.width, "position": i}
+        for i, (url, v) in enumerate(zip(urls, views, strict=True), start=1)
     ]
-    product.product_images = images
-    product.item_image_links = [i["url"] for i in images]
+    product.item_image_links = urls

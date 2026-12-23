@@ -70,10 +70,11 @@ def block_reason(status: int | None, title: str | None, body: str | None = None)
         return f"HTTP {status}{suffix}"
     if body_marker:
         return f"bot check page (marker {body_marker!r} in page, title {title!r})"
-    lowered = (title or "").strip().lower()
+    stripped = (title or "").strip()
+    lowered = stripped.lower()
     for marker in CHALLENGE_TITLE_MARKERS:
         if marker in lowered:
-            return f"bot check page ({title.strip()!r})"
+            return f"bot check page ({stripped!r})"
     return None
 
 

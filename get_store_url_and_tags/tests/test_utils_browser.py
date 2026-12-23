@@ -108,7 +108,10 @@ async def test_failure_while_preparing_page_still_closes_context() -> None:
     await pool.close()
 
 
-async def test_page_has_user_agent_and_init_script() -> None:
+async def test_page_has_user_agent_and_init_script(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A headed pool with no display starts Xvfb and passes `env`; fix the display so the
+    # result does not depend on the machine.
+    monkeypatch.setenv("DISPLAY", ":0")
     env = FakeEnv()
     pool = BrowserPool(headless=False, playwright_factory=env.factory)
     async with pool.page() as page:

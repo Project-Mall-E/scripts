@@ -221,7 +221,9 @@ class BaseScraper:
                     self.store_name, attempt, blocked.reason
                 ):
                     if guard is not None:
-                        raise StoreStopped(self.store_name, guard.is_stopped(self.store_name))
+                        raise StoreStopped(
+                            self.store_name, guard.is_stopped(self.store_name)
+                        ) from blocked
                     raise
                 attempt += 1
 

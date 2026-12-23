@@ -7,7 +7,6 @@ from pathlib import Path
 from ..models import StoreDefinition
 from ..models.store import DEFAULT_MAX_PAGES
 
-
 DEFAULT_USER_AGENT = ""  # empty = the browser's own user agent (HeadlessChrome token replaced)
 
 
