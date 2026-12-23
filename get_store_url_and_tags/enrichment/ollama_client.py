@@ -6,6 +6,8 @@ import re
 import urllib.request
 from collections.abc import Callable
 
+from .safe_download import check_url, download
+
 DEFAULT_URL = "http://localhost:11434"
 DEFAULT_MODEL = "qwen3.5:9b"
 KEEP_ALIVE = "30m"  # first load takes 20-70 s; keep the model loaded for the batch
@@ -36,8 +38,9 @@ def _http_post(url: str, payload: dict, timeout: float) -> dict:
 def fetch_image_b64(url: str, timeout: float = 20) -> str | None:
     """Download the photo and return it base64 encoded, or None when it cannot be read."""
     try:
-        with urllib.request.urlopen(url, timeout=timeout) as resp:  # noqa: S310
-            return base64.b64encode(resp.read()).decode()
+        check_url(url)
+        data = download(urllib.request.Request(url), timeout)
+        return base64.b64encode(data).decode()
     except Exception:  # noqa: BLE001 - a missing photo must not stop text-only tagging
         return None
 

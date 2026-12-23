@@ -1,8 +1,10 @@
 """Shared URL helpers. Pure standard library: safe for scrapers to import."""
 
+import re
 from urllib.parse import parse_qsl, urlencode, urljoin, urlparse, urlunparse
 
-_SKIPPED_SCHEMES = ("javascript:", "mailto:", "tel:", "data:")
+_PAGE_SCHEMES = ("http", "https")
+_HOST_RE = re.compile(r"[a-z0-9._-]+|[0-9a-f:.]+")
 _TRACKING_PARAMS = {"gclid", "fbclid"}
 
 
@@ -11,9 +13,37 @@ def abs_url(href: str | None, base: str) -> str | None:
     if not href:
         return None
     href = href.strip()
-    if not href or href.startswith("#") or href.lower().startswith(_SKIPPED_SCHEMES):
+    if not href or href.startswith("#"):
         return None
-    return urljoin(base, href)
+    try:
+        url = urljoin(base, href)
+        if url.startswith("//"):  # no base to take the scheme from
+            url = "https:" + url
+        scheme = urlparse(url).scheme
+    except ValueError:
+        return None
+    return url if scheme in _PAGE_SCHEMES else None
+
+
+def is_https_url(url: object) -> bool:
+    """True for an https URL whose host every client reads the same way.
+
+    A backslash, a space or a user name before the host makes a browser and urllib
+    disagree about which host is meant, so those are refused.
+    """
+    if not isinstance(url, str):
+        return False
+    try:
+        parsed = urlparse(url)
+        parsed.port  # noqa: B018 - raises on a port that is not a number
+    except ValueError:
+        return False
+    netloc = parsed.netloc
+    if parsed.scheme != "https" or "@" in netloc or "\\" in netloc:
+        return False
+    if any(c.isspace() or not c.isprintable() for c in netloc):
+        return False
+    return _HOST_RE.fullmatch((parsed.hostname or "").lower()) is not None
 
 
 def same_site(url: str, domain: str) -> bool:

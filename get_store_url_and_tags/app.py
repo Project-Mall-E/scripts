@@ -201,6 +201,7 @@ async def _run_pipeline(
             galleries=_galleries(config.stores) if options.gallery else None,
             pdp_select=_pdp_selector(options, config.settings) if options.enrich_pdp else None,
             save_products=save_products,
+            store_domains={st.name: (st.domain, *st.extra_domains) for st in config.stores},
         )
         products = await scraping_orchestrator.run(
             entries,

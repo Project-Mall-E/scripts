@@ -30,6 +30,8 @@ class ScrapeStats:
     urls_scraped: int = 0
     products: int = 0
     cards_dropped: int = 0
+    refused_products: int = 0  # not saved: the link is not https on the store's host
+    refused_photos: int = 0  # photo links removed because they are not https
     error: str | None = None
     pages_fetched: int = 0  # page loads the crawl guard allowed
     pages_skipped: int = 0  # pages not fetched because they were fetched recently
@@ -68,6 +70,8 @@ class StoreSummary:
     from_cache: bool = False  # the URLs came from the saved list, not from a discovery
     saved: int | None = None  # None when the run does not store products
     save_failed: int | None = None
+    refused_products: int | None = None
+    refused_photos: int | None = None
     distinct_links: int | None = None
     distinct_links_no_query: int | None = None
 
@@ -127,6 +131,8 @@ def build_summaries(
                 urls_scraped=(s.urls_scraped if s else 0) if ran else None,
                 products=(s.products if s else 0) if ran else None,
                 cards_dropped=(s.cards_dropped if s else 0) if ran else None,
+                refused_products=(s.refused_products if s else 0) if ran else None,
+                refused_photos=(s.refused_photos if s else 0) if ran else None,
                 status=status,
                 pages_fetched=(s.pages_fetched if s else 0) if ran else None,
                 pages_skipped=(s.pages_skipped if s else 0) if ran else None,
@@ -158,7 +164,7 @@ def _cell(value: int | None) -> str:
 
 def format_summary(summaries: list[StoreSummary]) -> str:
     """Plain-text table, one line per store."""
-    header = ["Store", "Discovery", "Cached", "URLs found", "URLs scraped", "Products", "Saved", "Save failed", "Dropped", "Disc. pages", "Pages", "Skipped", "Blocks", "Suspect", "Status"]
+    header = ["Store", "Discovery", "Cached", "URLs found", "URLs scraped", "Products", "Saved", "Save failed", "Dropped", "Refused products", "Refused photos", "Disc. pages", "Pages", "Skipped", "Blocks", "Suspect", "Status"]
     rows = [
         [
             s.store,
@@ -170,6 +176,8 @@ def format_summary(summaries: list[StoreSummary]) -> str:
             _cell(s.saved),
             _cell(s.save_failed),
             _cell(s.cards_dropped),
+            _cell(s.refused_products),
+            _cell(s.refused_photos),
             _cell(s.discovery_pages),
             _cell(s.pages_fetched),
             _cell(s.pages_skipped),

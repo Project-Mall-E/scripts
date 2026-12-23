@@ -10,16 +10,13 @@ from collections.abc import Callable
 from pathlib import Path
 from urllib.parse import urlparse
 
+from .safe_download import PhotoRefused, check_url, download
+
 logger = logging.getLogger(__name__)
 
 BLOCK_STATUSES = (403, 429)
 
 Opener = Callable[[urllib.request.Request, float], bytes]
-
-
-def _open(req: urllib.request.Request, timeout: float) -> bytes:
-    with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 - store photo URL
-        return resp.read()
 
 
 class PhotoFetcher:
@@ -29,6 +26,8 @@ class PhotoFetcher:
     - A photo is saved under `cache_dir` by URL and read from there next time (no request).
     - A 403 or 429 stops downloads for that host for the rest of the run; tagging goes on
       without the photo. Cached photos of a stopped host are still used.
+    - A link or answer that is not an acceptable photo (see safe_download) is refused and
+      counted in `refused`, also when a copy of that link is in the cache.
     """
 
     def __init__(
@@ -37,7 +36,7 @@ class PhotoFetcher:
         user_agent: str,
         wait: Callable[[str], None] = lambda host: None,
         timeout: float = 20,
-        opener: Opener = _open,
+        opener: Opener = download,
     ) -> None:
         self.cache_dir = cache_dir
         self.user_agent = user_agent
@@ -48,6 +47,12 @@ class PhotoFetcher:
         self._lock = threading.Lock()
         self.downloads = 0
         self.cache_hits = 0
+        self.refused = 0
+
+    def _refuse(self, url: str, reason: PhotoRefused) -> None:
+        with self._lock:
+            self.refused += 1
+        logger.warning("photo refused: %s: %r", reason, url[:200])
 
     def _cache_path(self, url: str) -> Path | None:
         if self.cache_dir is None:
@@ -59,6 +64,11 @@ class PhotoFetcher:
             return set(self._stopped)
 
     def __call__(self, url: str) -> str | None:
+        try:
+            check_url(url)
+        except PhotoRefused as exc:
+            self._refuse(url, exc)
+            return None
         path = self._cache_path(url)
         if path is not None:
             try:
@@ -88,6 +98,9 @@ class PhotoFetcher:
                         host,
                         exc.code,
                     )
+            return None
+        except PhotoRefused as exc:
+            self._refuse(url, exc)
             return None
         except Exception:  # noqa: BLE001 - a missing photo must not stop text-only tagging
             return None

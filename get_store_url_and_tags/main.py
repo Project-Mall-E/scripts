@@ -404,7 +404,7 @@ async def enrich_main(argv: list[str]) -> int:
         print(line)
     print(
         f"enrich photos: {photos.downloads} downloaded, {photos.cache_hits} from cache, "
-        f"hosts stopped: {', '.join(sorted(photos.stopped_hosts())) or 'none'}"
+        f"{photos.refused} refused, hosts stopped: {', '.join(sorted(photos.stopped_hosts())) or 'none'}"
     )
     return 2 if result.failed else 0
 

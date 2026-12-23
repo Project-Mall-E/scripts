@@ -17,6 +17,7 @@ from ..summary import ScrapeStats
 from ..utils.browser import BrowserPool, DisplayError
 from ..utils.crawl_guard import DEFAULT_SUSPECT_BLOCK_BYTES, CrawlGuard
 from ..utils.logger import get_logger
+from .link_check import LinkCheck
 from .pdp import PdpEnricher
 from .scene7 import GalleryConfig, Scene7Gallery
 from .scrapers import get_scraper_for_store
@@ -100,9 +101,11 @@ def merge_duplicate_products(products: list[Product]) -> tuple[list[Product], in
     return merged, duplicates
 
 
-def _prepare(products: list[Product], scraper) -> tuple[list[Product], int]:
-    """Merge the duplicates and give each product its style group, as it is stored."""
+def _prepare(products: list[Product], scraper, check: LinkCheck) -> tuple[list[Product], int]:
+    """Merge the duplicates, drop refused links and give each product its style group, as it
+    is stored."""
     merged, duplicates = merge_duplicate_products(products)
+    merged = check.apply(merged)
     for product in merged:
         product.style_group_id = scraper.style_group_id(product)
     return merged, duplicates
@@ -214,7 +217,10 @@ class ScrapingOrchestrator:
         robots_checker: RobotsChecker | None = None,
         proxies: dict[str, str] | None = None,
         save_products: Callable[[list[Product]], list[Product]] | None = None,
+        store_domains: dict[str, tuple[str, ...]] | None = None,
     ):
+        # Store name -> its domains; a product link on another host is not saved.
+        self.store_domains = store_domains
         # Blocking function that stores products and returns those it could not; None saves nothing.
         self.save_products = save_products
         self._save_lock = asyncio.Lock()
@@ -334,6 +340,10 @@ class ScrapingOrchestrator:
         scraper = None
         is_fallback = False
         probe_reason: str | None = None
+        check = LinkCheck(
+            store_name,
+            None if self.store_domains is None else self.store_domains.get(store_name, ()),
+        )
         saver = None
         if self.save_products is not None:
             saver = _StoreSaver(store_name, self.save_products, self._save_lock, self.guard)
@@ -405,7 +415,7 @@ class ScrapingOrchestrator:
                 products.extend(batch)
                 stats.urls_scraped += 1
                 if saver is not None and stats.urls_scraped % save_every == 0:
-                    await saver.save(_prepare(products, scraper)[0])
+                    await saver.save(_prepare(products, scraper, check)[0])
                 if is_fallback and probe_limit > 0:
                     empty_in_a_row = 0 if batch else empty_in_a_row + 1
                     if empty_in_a_row >= probe_limit:
@@ -443,8 +453,7 @@ class ScrapingOrchestrator:
                 store_name,
                 len(store_entries),
             )
-        products, merged_count = _prepare(products, scraper)
-        stats.products = len(products)
+        products, merged_count = _prepare(products, scraper, check)
         has_page_stages = self.enrich_pdp or store_name in self.galleries
         if saver is not None and has_page_stages:
             await saver.save(products)  # the product page stages can take hours
@@ -454,6 +463,18 @@ class ScrapingOrchestrator:
             )
         if store_name in self.galleries and products:
             await self._gallery_store(store_name, products, stats)
+        # The page stages add photos, so check again before the last save.
+        products = check.apply(products)
+        stats.products = len(products)
+        stats.refused_products = len(check.refused_products)
+        stats.refused_photos = len(check.refused_photos)
+        if stats.refused_products or stats.refused_photos:
+            logger.warning(
+                "[%s] Refused %d products and %d photos because of their links",
+                store_name,
+                stats.refused_products,
+                stats.refused_photos,
+            )
         if saver is not None:
             await saver.save(products, last=True)
         logger.info(

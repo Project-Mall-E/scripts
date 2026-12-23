@@ -344,6 +344,11 @@ Two settings in the `settings` block of `config/stores.json` control how stores 
 
 ---
 
+### Links that are saved
+A product is saved only when its `item_link` uses https and its host is the store's `domain`, a subdomain of it or one of its `extra_domains`. A photo link is kept only when it uses https; photo hosts can differ from the store's host. A link with a user name, a space or a backslash before the path is refused. The run summary counts what was refused per store (`Refused products`, `Refused photos`; `refused_products`, `refused_photos` in the JSON), and the log names up to 3 of each. Rows saved by an earlier run are not changed.
+
+The photo download of `enrich` opens https links to public addresses only, also after a redirect. It takes only `image/*` answers of at most 10 MB and uses no proxy (`HTTPS_PROXY` is ignored). Its last line counts the refused photos.
+
 ### Exit codes and run summary
 Logs and the summary go to stderr; stdout holds only the product output. Exit code: `0` when every store with a parser returned products, `2` when one has no URLs, no products or crashed, `1` when the whole run fails. Statuses: `ok`, `no-parser`, `no-urls`, `no-products`, `error`, `blocked` (the crawl guard stopped the store for a block; exit code 2; pages, skipped and blocks still show, also for a store on the fallback parser), `disabled` (store turned off in config; never a failure).
 
