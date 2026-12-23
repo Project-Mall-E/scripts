@@ -4,7 +4,7 @@ Discovers category URLs from clothing store websites and scrapes product listing
 
 ## Setup
 
-You need Python 3.11 to 3.14 and [uv](https://docs.astral.sh/uv/). Dependencies are pinned in `uv.lock` at the repo root.
+You need Python 3.11.5 to 3.14 and [uv](https://docs.astral.sh/uv/). Dependencies are pinned in `uv.lock` at the repo root.
 
 ```bash
 cd /path/to/mall-e/scripts
