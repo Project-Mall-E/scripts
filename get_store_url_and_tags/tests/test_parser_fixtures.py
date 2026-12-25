@@ -58,6 +58,15 @@ EXPECTED = {
             "https://www.hollisterco.com/shop/us/p/eyelash-cardigan-64137344?seq=03",
         ),
     ),
+    "Edikted": (
+        "collections-tops.html",
+        96,
+        (
+            "Moni Tie Front Long Sleeve Top",
+            "$58.00 $29.00",
+            "https://edikted.com/products/s27219_black",
+        ),
+    ),
     "Carhartt": (
         "c-outerwear.html",
         24,

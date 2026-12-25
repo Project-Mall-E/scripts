@@ -16,6 +16,7 @@ from . import (  # noqa: F401
     american_eagle,
     brandy_melville,
     carhartt,
+    edikted,
     hollister,
     princess_polly,
 )

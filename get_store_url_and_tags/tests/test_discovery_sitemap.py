@@ -286,3 +286,44 @@ async def test_non_200_sitemap_logs_warning(caplog: pytest.LogCaptureFixture) ->
         and "shop.example/sitemap.xml" in r.message
         for r in caplog.records
     )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("allow_list", "expected"),
+    [
+        (["https://shop.test/collections/tops"], ["https://shop.test/collections/tops"]),
+        ([], []),
+    ],
+)
+async def test_collection_sitemaps_after_many_product_sitemaps_need_a_category_list(
+    allow_list: list[str], expected: list[str]
+) -> None:
+    """With a category list the whole index is searched; without one only its first entries."""
+    children = [f"https://shop.test/sitemap_products_{n}.xml" for n in range(12)]
+    children.append("https://shop.test/sitemap_collections_1.xml")
+    index = "<sitemapindex>{}</sitemapindex>".format(
+        "".join(f"<sitemap><loc>{c}</loc></sitemap>" for c in children)
+    )
+    pages = {
+        "https://shop.test/sitemap.xml": index,
+        "https://shop.test/sitemap_collections_1.xml": (
+            "<urlset><url><loc>https://shop.test/collections/tops</loc></url></urlset>"
+        ),
+    }
+    discovery = SitemapDiscovery()
+
+    async def mock_fetch(url):
+        return pages.get(url)
+
+    discovery._fetch_sitemap = mock_fetch
+    store = StoreDefinition(
+        name="Shop",
+        homepage="https://shop.test/",
+        domain="shop.test",
+        category_allow_list=allow_list,
+    )
+
+    result = await discovery.discover(store)
+
+    assert [u.url for u in result] == expected

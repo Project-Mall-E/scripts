@@ -101,7 +101,7 @@ class SitemapDiscovery(DiscoveryStrategy):
                     if sitemap.text:
                         urls.append(sitemap.text.strip())
 
-            return urls[: self.max_sitemaps]
+            return urls
         except ET.ParseError as e:
             logger.warning("Failed to parse sitemap index: %s", e)
             return []
@@ -192,7 +192,15 @@ class SitemapDiscovery(DiscoveryStrategy):
             logger.info("[%s] Found sitemap at %s", store.name, sitemap_url)
 
             if self._is_sitemap_index(content):
-                child_sitemaps = self._prefer_category_sitemaps(self._parse_sitemap_index(content))
+                listed_children = self._parse_sitemap_index(content)
+                # A store with a category list needs the sitemaps that name those categories,
+                # and a shop can list a dozen product sitemaps before them. The list bounds
+                # what is read, so looking through the whole index reads no extra pages.
+                if not store.category_allow_list:
+                    listed_children = listed_children[: self.max_sitemaps]
+                child_sitemaps = self._prefer_category_sitemaps(listed_children)[
+                    : self.max_sitemaps
+                ]
                 logger.info(
                     "[%s] Sitemap index contains %s sitemaps", store.name, len(child_sitemaps)
                 )
