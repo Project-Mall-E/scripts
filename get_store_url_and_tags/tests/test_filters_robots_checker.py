@@ -74,8 +74,8 @@ async def test_200_parses_rules_and_caches() -> None:
     parser2 = await _fetch(c, session)
     assert parser1 is not None and parser2 is parser1
     assert len(session.calls) == 1
-    assert parser1.can_fetch("ClothingAggregatorBot", "https://example.com/shop") is True
-    assert parser1.can_fetch("ClothingAggregatorBot", "https://example.com/admin") is False
+    assert parser1.can_fetch("https://example.com/shop", "ClothingAggregatorBot") is True
+    assert parser1.can_fetch("https://example.com/admin", "ClothingAggregatorBot") is False
 
 
 @pytest.mark.asyncio
@@ -94,7 +94,7 @@ async def test_503_retries_then_disallows_all_with_warning(caplog) -> None:
         parser = await _fetch(c, session)
     assert len(session.calls) == 3  # first try plus max_retries
     assert parser is not None
-    assert parser.can_fetch("ClothingAggregatorBot", "https://example.com/") is False
+    assert parser.can_fetch("https://example.com/", "ClothingAggregatorBot") is False
     assert any("disallowing all" in r.getMessage() for r in caplog.records)
 
 
@@ -103,7 +103,7 @@ async def test_503_then_200_recovers() -> None:
     c, session = _checker([FakeResponse(503), FakeResponse(200, "User-agent: *\nDisallow:\n")])
     parser = await _fetch(c, session)
     assert parser is not None
-    assert parser.can_fetch("ClothingAggregatorBot", "https://example.com/x") is True
+    assert parser.can_fetch("https://example.com/x", "ClothingAggregatorBot") is True
     assert len(session.calls) == 2
 
 
@@ -113,7 +113,7 @@ async def test_timeout_disallows_all() -> None:
     parser = await _fetch(c, session)
     assert len(session.calls) == 2
     assert parser is not None
-    assert parser.can_fetch("ClothingAggregatorBot", "https://example.com/") is False
+    assert parser.can_fetch("https://example.com/", "ClothingAggregatorBot") is False
 
 
 @pytest.mark.asyncio
@@ -174,3 +174,66 @@ async def test_filter_allowed() -> None:
         urls = ["https://a.com/1", "https://a.com/2", "https://a.com/3"]
         result = await c.filter_allowed(urls)
         assert result == ["https://a.com/1", "https://a.com/3"]
+
+
+async def _allowed(rules: str, urls: list[str]) -> list[str]:
+    """The URLs of `urls` that a robots.txt with these `*` group rules allows."""
+    c, session = _checker([FakeResponse(200, f"User-agent: *\n{rules}")])
+    urls = [f"https://example.com{path}" for path in urls]
+    with patch(
+        "get_store_url_and_tags.filters.robots_checker.aiohttp.ClientSession",
+        return_value=session,
+    ):
+        return [u.removeprefix("https://example.com") for u in await c.filter_allowed(urls)]
+
+
+@pytest.mark.parametrize(
+    ("rule", "blocked", "allowed"),
+    [
+        ("*/w/*-*z*z*z*z*z", "/w/womens-5e1x6z1z2z3z4z5", "/w/womens-tops-9om13z2"),
+        ("*/p/", "/us/p/shirt", "/us/w/pants"),
+        ("*/member/inbox", "/us/member/inbox", "/us/member/profile"),
+        ("/collections/*sort_by*", "/collections/tops?sort_by=price", "/collections/tops"),
+        ("*?*sort=", "/shop/jeans?page=2&sort=new", "/shop/jeans?page=2"),
+        ("/*.pdf$", "/docs/size.pdf", "/docs/size.pdf?v=2"),
+        ("/kr/en$", "/kr/en", "/kr/english"),
+    ],
+)
+async def test_wildcard_rules(rule: str, blocked: str, allowed: str) -> None:
+    assert await _allowed(f"Disallow: {rule}\n", [blocked, allowed]) == [allowed]
+
+
+@pytest.mark.parametrize(
+    "rules",
+    [
+        "Disallow: /shop\nAllow: /shop/women\n",
+        "Allow: /shop/women\nDisallow: /shop\n",
+        "Disallow: /shop\nAllow: /*/women\n",
+    ],
+)
+async def test_longest_matching_rule_wins(rules: str) -> None:
+    assert await _allowed(rules, ["/shop/women", "/shop/men"]) == ["/shop/women"]
+
+
+async def test_longer_disallow_beats_shorter_allow() -> None:
+    rules = "Allow: /shop\nDisallow: /shop/sale\n"
+    assert await _allowed(rules, ["/shop/sale", "/shop/new"]) == ["/shop/new"]
+
+
+async def test_rules_after_a_blank_line_count() -> None:
+    assert await _allowed("\nDisallow: /cart\n", ["/cart", "/shop"]) == ["/shop"]
+
+
+async def test_byte_order_mark_does_not_hide_the_first_group() -> None:
+    c, session = _checker([FakeResponse(200, "\ufeffUser-agent: *\nDisallow: /cart\n")])
+    parser = await _fetch(c, session)
+    assert parser.can_fetch("https://example.com/cart", "ClothingAggregatorBot") is False
+
+
+async def test_unreadable_robots_gives_no_crawl_delay() -> None:
+    c, session = _checker([FakeResponse(503)], max_retries=0)
+    with patch(
+        "get_store_url_and_tags.filters.robots_checker.aiohttp.ClientSession",
+        return_value=session,
+    ):
+        assert await c.crawl_delay("https://example.com/") is None

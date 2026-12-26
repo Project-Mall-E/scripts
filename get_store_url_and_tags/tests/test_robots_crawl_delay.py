@@ -3,6 +3,8 @@
 import logging
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from protego import Protego
+
 from get_store_url_and_tags.discovery.link_crawler import LinkCrawlerDiscovery
 from get_store_url_and_tags.filters.robots_checker import RobotsChecker
 from get_store_url_and_tags.models import StoreDefinition
@@ -18,10 +20,7 @@ def _checker_with(text: str | None) -> RobotsChecker:
     c = RobotsChecker(agent=AGENT)
     parser = None
     if text is not None:
-        from urllib.robotparser import RobotFileParser
-
-        parser = RobotFileParser()
-        parser.parse(text.splitlines())
+        parser = Protego.parse(text)
     c._parsers["example.com"] = parser
     return c
 

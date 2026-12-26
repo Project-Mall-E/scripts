@@ -329,7 +329,7 @@ The link crawler loads at most `link_crawler_max_pages` pages per store (default
 
 Use of this setup (and of `browser_channel`) for a store whose robots.txt disallows the pages we fetch for `robots_agent` is not allowed. Whether to use it for each store is a terms-of-service decision for the owner. When `http_identity` is `user_agent` and `user_agent` is empty, plain HTTP requests send `robots_agent`.
 
-Whether to keep that split is a product and legal decision for the owner; change the two settings to align them. robots.txt follows RFC 9309: 200 parses the rules, 4xx allows everything, and 5xx, timeout or connection error (after `max_retries` retries) blocks the whole domain for the run with a WARNING.
+Whether to keep that split is a product and legal decision for the owner; change the two settings to align them. robots.txt follows RFC 9309: 200 parses the rules (`*` and a closing `$` are wildcards, and the longest matching rule wins, with `Allow` on a tie), 4xx allows everything, and 5xx, timeout or connection error (after `max_retries` retries) blocks the whole domain for the run with a WARNING.
 
 Lower delays speed up runs but may increase bot-block risk on strict sites; all values are tunable per environment.
 

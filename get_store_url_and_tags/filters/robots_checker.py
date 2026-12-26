@@ -1,8 +1,8 @@
 import asyncio
 from urllib.parse import urlparse
-from urllib.robotparser import RobotFileParser
 
 import aiohttp
+from protego import Protego
 
 from ..utils.crawl_guard import CrawlGuard
 from ..utils.logger import get_logger
@@ -15,16 +15,16 @@ class RobotsFetchError(Exception):
     """robots.txt could not be read (5xx, timeout or connection error)."""
 
 
-class _DisallowAll(RobotFileParser):
-    """Parser that blocks every URL: used when robots.txt is unreachable (RFC 9309 2.3.1.4)."""
-
-    def can_fetch(self, useragent: str, url: str) -> bool:
-        return False
+# Used when robots.txt is unreachable: every URL is blocked (RFC 9309 2.3.1.4).
+_DISALLOW_ALL = "User-agent: *\nDisallow: /\n"
 
 
 class RobotsChecker:
     """
     Checks URLs against robots.txt rules, following RFC 9309.
+
+    `*` and a closing `$` in a rule path are wildcards, and the longest matching rule
+    wins (Allow on a tie).
 
     - 200: parse the rules.
     - 4xx: no robots.txt, so allow everything.
@@ -51,7 +51,7 @@ class RobotsChecker:
         )  # User-Agent header sent on the robots.txt request
         self.max_retries = max_retries
         self.base_delay = base_delay
-        self._parsers: dict[str, RobotFileParser | None] = {}
+        self._parsers: dict[str, Protego | None] = {}
         self._fetch_locks: dict[str, asyncio.Lock] = {}
 
     def _get_robots_url(self, url: str) -> str:
@@ -63,7 +63,7 @@ class RobotsChecker:
         """Extract domain from URL."""
         return urlparse(url).netloc
 
-    async def _fetch_once(self, robots_url: str) -> RobotFileParser | None:
+    async def _fetch_once(self, robots_url: str) -> Protego | None:
         """One request. Returns a parser (200), None (4xx), or raises RobotsFetchError."""
         async with aiohttp.ClientSession() as session:
             async with session.get(
@@ -86,15 +86,13 @@ class RobotsChecker:
                             self.guard.remember_http(robots_url, response.headers, text)
                     else:
                         text = saved
-                    parser = RobotFileParser()
-                    parser.set_url(robots_url)
-                    parser.parse(text.splitlines())
-                    return parser
+                    # A byte order mark would hide the first line of the file.
+                    return Protego.parse(text.removeprefix("\ufeff"))
                 if 400 <= response.status < 500:
                     return None
                 raise RobotsFetchError(f"status {response.status}")
 
-    async def _fetch_robots(self, domain: str, robots_url: str) -> RobotFileParser | None:
+    async def _fetch_robots(self, domain: str, robots_url: str) -> Protego | None:
         """
         Fetch and parse robots.txt for a domain.
 
@@ -108,7 +106,7 @@ class RobotsChecker:
             if domain in self._parsers:
                 return self._parsers[domain]
 
-            parser: RobotFileParser | None
+            parser: Protego | None
             try:
                 parser = await retry_async(
                     self._fetch_once,
@@ -123,7 +121,7 @@ class RobotsChecker:
                     domain,
                     e,
                 )
-                parser = _DisallowAll()
+                parser = Protego.parse(_DISALLOW_ALL)
 
             self._parsers[domain] = parser
             return parser
@@ -132,20 +130,14 @@ class RobotsChecker:
         """
         Seconds the store's robots.txt asks us to wait between requests, or None.
 
-        Uses the group for our agent and falls back to the `*` group (urllib does both).
-        A missing, unreadable or negative value gives None.
+        Uses the group for our agent and falls back to the `*` group (protego does both).
+        A missing, unreadable, zero or negative value gives None.
         """
         parser = await self._fetch_robots(self._get_domain(url), self._get_robots_url(url))
-        if parser is None or isinstance(parser, _DisallowAll):
+        if parser is None:
             return None
-        raw = parser.crawl_delay(self.agent)
-        if raw is None:
-            return None
-        try:
-            delay = float(raw)
-        except (TypeError, ValueError):
-            return None
-        return delay if delay > 0 else None
+        delay = parser.crawl_delay(self.agent)
+        return delay if delay else None
 
     async def is_allowed(self, url: str) -> bool:
         """
@@ -166,7 +158,7 @@ class RobotsChecker:
         if parser is None:
             return True
 
-        allowed = parser.can_fetch(self.agent, url)
+        allowed = parser.can_fetch(url, self.agent)
         if not allowed:
             logger.info("URL blocked by robots.txt: %s", url)
 

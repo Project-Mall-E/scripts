@@ -5,11 +5,11 @@ import json
 import re
 from decimal import Decimal
 from pathlib import Path
-from urllib.parse import urlsplit
 
 import pytest
 from bs4 import BeautifulSoup
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
+from protego import Protego
 
 from get_store_url_and_tags.scraping.scrapers import get_scraper_for_store
 from get_store_url_and_tags.tagging import TagExtractor, TagNormalizer
@@ -102,22 +102,16 @@ def _store() -> dict:
     return next(s for s in stores if s["name"] == "Nike")
 
 
-def _robots_rule(pattern: str) -> re.Pattern:
-    """A robots.txt path rule as a regex: `*` is any text, a final `$` is the end of the path."""
-    end = "$" if pattern.endswith("$") else ""
-    return re.compile(".*".join(map(re.escape, pattern.removesuffix("$").split("*"))) + end)
-
-
-def _disallowed(url: str) -> list[str]:
-    lines = ROBOTS.read_text(encoding="utf-8").splitlines()
-    rules = [line.split(":", 1)[1].strip() for line in lines if line.startswith("Disallow:")]
-    path = urlsplit(url).path
-    return [rule for rule in rules if _robots_rule(rule).match(path)]
+def _disallowed(url: str) -> bool:
+    robots = Protego.parse(ROBOTS.read_text(encoding="utf-8"))
+    return not robots.can_fetch(url, "ClothingAggregatorBot")
 
 
 def test_robots_wildcard_rules_are_matched() -> None:
-    assert _disallowed("https://www.nike.com/w/womens-5e1x6z1z2z3z4z5") == ["*/w/*-*z*z*z*z*z"]
-    assert _disallowed("https://www.nike.com/us/p/anything") == ["*/p/"]
+    assert _disallowed("https://www.nike.com/w/womens-5e1x6z1z2z3z4z5")
+    assert _disallowed("https://www.nike.com/us/p/anything")
+    assert _disallowed("https://www.nike.com/us/member/inbox")
+    assert not _disallowed("https://www.nike.com/w/womens-tops-9om13")
 
 
 def test_no_listed_page_breaks_robots_txt() -> None:
