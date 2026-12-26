@@ -81,6 +81,13 @@ An empty search reads only `idx_products_listing`, so it stays fast when the tab
 
 Migration: `migrations/20261223140000_newest_products_by_store.sql`. Rollback: `rollbacks/`. Check: `bash supabase/tests/newest_products_by_store.sh`.
 
+`shuffled_products_by_store(seed, stores, gender, category, colours, price_min, price_max, only_on_sale, page_size, cursors, recent_pool)` is the feed call of the app. It takes the same filters and returns the same columns as `newest_products_by_store`, plus `pool_floor`. Each store's products come in an order made from `seed` and the product id: the same seed gives stable pages, a new seed gives different products.
+
+- `recent_pool`: if set, the newest `recent_pool` matching products of each store come first, then the older ones, each part in seeded order.
+- `cursors`: JSON, store name to the `id` and `pool_floor` of the last row you got, for example `{"AloYoga": {"id": 1234, "floor": 900}}`. Keep `seed` and the filters the same for the next page.
+
+Migration: `migrations/20261226130000_shuffled_products_by_store.sql`. Rollback: `rollbacks/`. Check: `bash supabase/tests/shuffled_products_by_store.sh`.
+
 `migrations/20261223150000_one_write_per_saved_product.sql` makes a save write each product row at most once. A save that brings nothing new (the payload equals `products.raw`, or only lacks some of its tags and category pages) changes only `last_seen_at`, `updated_at` and, once in 7 days, `product_categories.last_seen`. So a column changed by hand or by a migration stays until the store's payload changes (set `raw = '{}'` to force a rewrite). Rollback: `rollbacks/`. Check: `bash supabase/tests/batch_upsert.sh`.
 
 `migrations/20261223160000_drop_unused_indexes.sql` drops five indexes that no query needs, so a save writes less. Each drop locks its table for a moment: do not deploy during a scrape. Rollback: `rollbacks/`. Check: `bash supabase/tests/drop_unused_indexes.sh`.

@@ -141,3 +141,20 @@ def test_newest_products_by_store_migration_and_rollback():
         timeout=300,
     )
     assert "NEWEST PRODUCTS BY STORE MIGRATION PASSED" in out.stdout, out.stdout + out.stderr
+
+
+def test_schema_file_has_the_shuffled_products_function_of_the_migration():
+    migration = (SUPABASE / "migrations" / "20261226130000_shuffled_products_by_store.sql").read_text()
+    function = migration[migration.index("create or replace function") :]
+    assert function in PRODUCTS.read_text()
+
+
+@pytest.mark.skipif(shutil.which("docker") is None, reason="needs docker")
+def test_shuffled_products_by_store_migration_and_rollback():
+    out = subprocess.run(
+        ["bash", str(SUPABASE / "tests" / "shuffled_products_by_store.sh")],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert "SHUFFLED PRODUCTS BY STORE MIGRATION PASSED" in out.stdout, out.stdout + out.stderr
