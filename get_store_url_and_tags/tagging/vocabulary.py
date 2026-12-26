@@ -58,6 +58,20 @@ TAG_VOCABULARY: dict[str, dict[str, list[str]]] = {
             "corset",
             "polos",
             "jerseys",
+            "polo",
+            "jersey",
+            "tank",
+            "tanks",
+            "cami",
+            "camis",
+            "tunic",
+            "tunics",
+            "henley",
+            "henleys",
+            "flannel",
+            "flannels",
+            "thermal",
+            "thermals",
         ],
         "T-Shirts": ["t-shirts", "t-shirt", "tshirts", "tshirt", "tees", "tee"],
         "Bottoms": [
@@ -69,10 +83,22 @@ TAG_VOCABULARY: dict[str, dict[str, list[str]]] = {
             "trouser",
             "sweatpants",
             "leggings",
+            "jogger",
+            "joggers",
+            "tights",
+            "capri",
+            "capris",
+            "overall",
+            "overalls",
         ],
         "Jeans": ["jeans", "jean", "denim"],
         "Shorts": ["shorts"],
-        "Skirts": ["skirts", "skirt"],
+        "Skirts": [
+            "skirts",
+            "skirt",
+            "skort",
+            "skorts",
+        ],
         "Dresses": [
             "dresses",
             "dress",
@@ -96,6 +122,11 @@ TAG_VOCABULARY: dict[str, dict[str, list[str]]] = {
             "parkas",
             "parka",
             "vests",
+            "vest",
+            "trench",
+            "trenches",
+            "fleece",
+            "fleeces",
         ],
         "Sweaters": [
             "sweaters",
@@ -110,6 +141,8 @@ TAG_VOCABULARY: dict[str, dict[str, list[str]]] = {
             "hoodie",
             "sweatshirts",
             "sweatshirt",
+            "knitwear",
+            "sweats",
         ],
         "Activewear": [
             "activewear",
@@ -121,7 +154,6 @@ TAG_VOCABULARY: dict[str, dict[str, list[str]]] = {
             "gym",
             "fitness",
             "athleisure",
-            "tracksuits",
         ],
         "Swimwear": [
             "swimwear",
@@ -154,8 +186,24 @@ TAG_VOCABULARY: dict[str, dict[str, list[str]]] = {
             "nightwear",
             "robes",
             "robe",
+            "sleep",
+            "lounge",
+            "lounges",
+            "onesie",
+            "onesies",
         ],
         "Suits": ["suits", "suit", "suiting"],
+        # "set" alone is too broad (gift sets, "set of 3").
+        "Sets": [
+            "tracksuits",
+            "tracksuit",
+            "matching sets",
+            "matching set",
+            "sweat sets",
+            "sweat set",
+            "coordinated sets",
+            "coordinated set",
+        ],
         "Shoes": [
             "shoes",
             "shoe",
@@ -186,6 +234,9 @@ TAG_VOCABULARY: dict[str, dict[str, list[str]]] = {
             "watches",
             "jewelry",
             "jewellery",
+            "sock",
+            "socks",
+            "hosiery",
         ],
         "Bags": [
             "bags",
@@ -249,9 +300,16 @@ TAG_VOCABULARY: dict[str, dict[str, list[str]]] = {
     },
 }
 
-# "dress" here says how formal the garment is: dress pants and dress shirts are not dresses.
-# The words are read as plain "pants" and "shirts".
-DRESS_AS_ADJECTIVE = r"\bdress[-_/\s]+(?=(?:pants?|shirts?)(?:[-_/\s]|$))"
+# "dress" here says how formal the garment is: dress pants, shirts and shoes are not dresses.
+# The words are read as plain "pants", "shirts" and "shoes".
+DRESS_AS_ADJECTIVE = r"\bdress[-_/\s]+(?=(?:pants?|shirts?|shoes?)(?:[-_/\s]|$))"
+
+# "linen jersey", "jersey dress" and "jersey shorts" name a knit fabric, not a sports shirt.
+# The word "jersey" is dropped there.
+FABRIC_JERSEY = (
+    r"(?<=\blinen[-_/\s])jerseys?(?=[-_/\s]|$)"
+    r"|\bjersey[-_/\s]+(?=(?:dress(?:es)?|skirts?|shorts?|pants?|joggers?)(?:[-_/\s]|$))"
+)
 
 # "swim suit" and "bathing suit" are swimwear written as two words, not suits.
 SPLIT_SWIMSUIT = r"\b(?:swim|bathing)[-_/\s]+(?=suits?(?:[-_/\s]|$))"

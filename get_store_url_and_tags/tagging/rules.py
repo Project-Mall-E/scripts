@@ -2,12 +2,18 @@ import re
 from urllib.parse import unquote, urlparse
 
 from ..utils.logger import get_logger
-from .vocabulary import DRESS_AS_ADJECTIVE, SPLIT_SWIMSUIT, TAG_VOCABULARY
+from .vocabulary import (
+    DRESS_AS_ADJECTIVE,
+    FABRIC_JERSEY,
+    SPLIT_SWIMSUIT,
+    TAG_VOCABULARY,
+)
 
 logger = get_logger(__name__)
 
 _DRESS_AS_ADJECTIVE_RE = re.compile(DRESS_AS_ADJECTIVE, re.IGNORECASE)
 _SPLIT_SWIMSUIT_RE = re.compile(SPLIT_SWIMSUIT, re.IGNORECASE)
+_FABRIC_JERSEY_RE = re.compile(FABRIC_JERSEY, re.IGNORECASE)
 
 
 class TagExtractor:
@@ -87,6 +93,7 @@ class TagExtractor:
 
         text = _DRESS_AS_ADJECTIVE_RE.sub("", text)
         text = _SPLIT_SWIMSUIT_RE.sub("swim", text)
+        text = _FABRIC_JERSEY_RE.sub("", text)
         normalized = self._normalize_text(text)
         results: dict[str, set[str]] = {}
 
