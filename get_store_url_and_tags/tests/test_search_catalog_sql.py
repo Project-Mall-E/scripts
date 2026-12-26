@@ -144,7 +144,9 @@ def test_newest_products_by_store_migration_and_rollback():
 
 
 def test_schema_file_has_the_shuffled_products_function_of_the_migration():
-    migration = (SUPABASE / "migrations" / "20261226130000_shuffled_products_by_store.sql").read_text()
+    migration = (
+        SUPABASE / "migrations" / "20261226130000_shuffled_products_by_store.sql"
+    ).read_text()
     function = migration[migration.index("create or replace function") :]
     assert function in PRODUCTS.read_text()
 
