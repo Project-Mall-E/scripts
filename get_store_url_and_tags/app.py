@@ -82,6 +82,7 @@ class PipelineOptions:
     pdp_refresh_days: float | None = None  # --pdp-refresh-days: None = the config setting
     debug_dir: Path | None = None  # where to write dump_store_urls / dump_item_html
     html_sink: Callable[[str, str], None] | None = None  # gets (url, html) of each page scraped
+    progress: Callable[[str], None] | None = None  # gets a short line as each phase starts
 
 
 @dataclass
@@ -151,6 +152,8 @@ async def _run_pipeline(
         ),
     )
     try:
+        if options.progress:
+            options.progress("Starting discovery")
         entries = await orchestrator.run(
             stores=options.stores_filter, sequential=options.sequential
         )
@@ -187,6 +190,8 @@ async def _run_pipeline(
             "Scraping phase starting (%s) ...",
             "sequential (one store at a time)" if options.sequential else "parallel per store",
         )
+        if options.progress:
+            options.progress("Starting scrape")
         save_products = _product_saver() if options.store_in_database else None
         scraping_orchestrator = ScrapingOrchestrator(
             headless=options.headless,

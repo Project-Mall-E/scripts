@@ -344,7 +344,7 @@ Two settings in the `settings` block of `config/stores.json` control how stores 
 | `store_start_jitter_seconds` | 120 | Each store waits a random 0 to this many seconds before discovery starts, and again before scraping starts. This spreads the first requests over time instead of sending them all at once. `0` turns the wait off. |
 | `max_concurrent_stores` | 3 | How many stores run discovery, and how many run scraping, at the same time. A store that is waiting does not use a slot. Must be 1 or more. |
 
-`--sequential` ignores both settings: one store runs at a time and nobody waits. A store whose URL list comes from the saved list (`discovery_cache_days`) starts at once, because it sends no requests.
+`--sequential` ignores both settings: one store runs at a time and nobody waits. A store whose URL list comes from the saved list (`discovery_cache_days`) starts at once, because it sends no requests. `check-store` tests one store, so it does not wait either.
 
 ---
 
@@ -498,7 +498,9 @@ uv run python -m pytest get_store_url_and_tags/tests/test_config.py::test_load_c
 
 ## check-store and parser fixtures
 
-`check-store <Name>` runs discovery for one store, scrapes the first category page and prints the
+`check-store <Name>` starts at once: it skips the random start wait (`store_start_jitter_seconds`)
+and keeps every other delay. It prints a line to stderr when discovery starts and when the scrape
+starts. It runs discovery for one store, scrapes the first category page and prints the
 strategy, URL count, 5 sample URLs with tags, product count, the share of products missing each
 field, and 3 sample products. Exit code 0 when the store gave products, 2 when it did not, 1 for
 an unknown store. `--save-fixture` strips scripts (JSON data scripts stay), styles, comments and

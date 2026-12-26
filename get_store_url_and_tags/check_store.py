@@ -4,7 +4,8 @@ Runs discovery for one store, scrapes one category page, prints what was found, 
 the page as an HTML fixture for the parser tests.
 """
 
-from dataclasses import dataclass, field
+import sys
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from .app import PipelineOptions, PipelineResult, run_pipeline
@@ -109,6 +110,11 @@ def result_from_pipeline(store: str, pipeline: PipelineResult) -> CheckResult:
     )
 
 
+def _print_progress(line: str) -> None:
+    """To stderr, so stdout holds only the report. check-store hides INFO logs by default."""
+    print(f"check-store: {line}", file=sys.stderr, flush=True)
+
+
 async def check_store(
     config: Config,
     name: str,
@@ -122,6 +128,8 @@ async def check_store(
 ) -> CheckResult:
     """Run discovery for the store, scrape its first category page, optionally save a fixture."""
     store = resolve_store_name(config, name)
+    # The random start wait spreads a run of many stores; with one store it only looks like a hang.
+    config = replace(config, settings=replace(config.settings, store_start_jitter_seconds=0.0))
     pages: list[tuple[str, str]] = []
     options = PipelineOptions(
         stores_filter=[store],
@@ -131,6 +139,7 @@ async def check_store(
         dump_urls=dump_urls,
         debug_dir=debug_dir,
         html_sink=lambda url, html: pages.append((url, html)),
+        progress=lambda line: _print_progress(f"{line} for {store}"),
     )
     result = result_from_pipeline(store, await run_pipeline(config, options))
     if pages:  # the run orders the URLs by last read, so it need not be the first one found

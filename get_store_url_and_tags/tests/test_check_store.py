@@ -9,6 +9,7 @@ from get_store_url_and_tags import check_store as cs
 from get_store_url_and_tags.app import PipelineResult
 from get_store_url_and_tags.config import Config, Settings
 from get_store_url_and_tags.models import Product, StoreDefinition, StoreLink
+from get_store_url_and_tags.orchestrator import DiscoveryOrchestrator
 from get_store_url_and_tags.summary import StoreSummary
 
 
@@ -148,3 +149,54 @@ async def test_check_store_reports_when_no_page_was_scraped(monkeypatch, tmp_pat
     result = await cs.check_store(_config(), "Fake Store", save_fixture=True, fixtures_dir=tmp_path)
     assert result.fixture_path is None
     assert result.fixture_error == "no page was scraped"
+
+
+async def test_check_store_turns_off_only_the_start_wait(monkeypatch, tmp_path, capsys) -> None:
+    config = _config()
+    config.settings.store_start_jitter_seconds = 50.0
+    seen = {}
+
+    async def fake_run(run_config, options):
+        seen["settings"] = run_config.settings
+        seen["sequential"] = options.sequential
+        options.progress("Starting discovery")
+        return PipelineResult(summaries=[_summary("no-urls", 0)])
+
+    monkeypatch.setattr(cs, "run_pipeline", fake_run)
+    await cs.check_store(config, "fake store", fixtures_dir=tmp_path)
+    assert seen["settings"] == Settings(store_start_jitter_seconds=0.0)
+    assert seen["sequential"] is False
+    assert config.settings.store_start_jitter_seconds == 50.0  # the caller's config is kept
+    out = capsys.readouterr()
+    assert out.err == "check-store: Starting discovery for Fake Store\n"
+    assert out.out == ""
+
+
+async def test_check_store_never_sleeps_the_start_wait(monkeypatch, tmp_path, capsys) -> None:
+    """Through the real pipeline and discovery orchestrator: no start wait, one progress line."""
+    config = _config()
+    config.settings.store_start_jitter_seconds = 50.0
+    waits: list[float] = []
+
+    async def fake_sleep(self, seconds: float) -> None:
+        waits.append(seconds)
+
+    async def no_urls(self, store):
+        return []
+
+    async def allowed(self, store, urls):
+        return False
+
+    init = DiscoveryOrchestrator.__init__
+
+    def init_with_fake_sleep(self, *args, **kwargs):
+        init(self, *args, **kwargs)
+        self._sleep = fake_sleep.__get__(self)
+
+    monkeypatch.setattr(DiscoveryOrchestrator, "__init__", init_with_fake_sleep)
+    monkeypatch.setattr(DiscoveryOrchestrator, "_discover_fresh", no_urls)
+    monkeypatch.setattr(DiscoveryOrchestrator, "_refused", allowed)
+    result = await cs.check_store(config, "Fake Store", debug_dir=tmp_path)
+    assert waits == []
+    assert result.urls == []
+    assert "Starting discovery for Fake Store" in capsys.readouterr().err
