@@ -168,6 +168,7 @@ class DiscoveryOrchestrator:
         - "sitemap": sitemap only
         - "navigation": navigation only
         - "links": link_crawler only
+        - "seed": no discovery, only the store's seed_urls
         """
         if store.disabled_reason:
             self.strategies_used[store.name] = "disabled"
@@ -236,7 +237,7 @@ class DiscoveryOrchestrator:
             logger.info(
                 "[%s] No URLs from %s; using %d seed URLs",
                 store.name,
-                ", ".join(tried),
+                ", ".join(tried) or "discovery (strategy is seed)",
                 len(store.seed_urls),
             )
             discovered = [

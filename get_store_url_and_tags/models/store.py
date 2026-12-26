@@ -17,7 +17,7 @@ class StoreDefinition:
     name: str  # display name; must match scraper STORE_NAME for product scraping
     homepage: str  # start URL for discovery
     domain: str  # e.g. ae.com; used for robots.txt
-    discovery_strategy: str = "auto"  # auto | sitemap | navigation | links
+    discovery_strategy: str = "auto"  # auto | sitemap | navigation | links | seed
     extra_category_patterns: list[str] = field(
         default_factory=list
     )  # regex; URLs matching are kept

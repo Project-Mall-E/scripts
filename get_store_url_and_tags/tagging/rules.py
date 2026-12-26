@@ -45,8 +45,29 @@ class TagExtractor:
         path = parsed.path
         path = re.sub(r"/cat\d+", "", path)
         path = re.sub(r"/clr\w+\d+", "", path)
+        path = "/".join(self._drop_combined_parents(path.split("/")))
         path = path.replace("/", " ").replace("-", " ").replace("_", " ")
         return self._normalize_text(path)
+
+    def _drop_combined_parents(self, segments: list[str]) -> list[str]:
+        """Drop an "x-and-y" folder when a later folder names only part of it: in
+        /shorts-and-skirts/skirts/ the page holds skirts, so it must not get the Shorts tag.
+        A folder that also gives another kind of tag (womens-shorts-and-skirts) is kept whole."""
+
+        def matches(segment: str) -> dict[str, set[str]]:
+            return self.extract_from_text(segment.replace("-", " "))
+
+        kept = []
+        for i, segment in enumerate(segments):
+            if "-and-" in segment:
+                combined = matches(segment)
+                later = [matches(s).get("category", set()) for s in segments[i + 1 :]]
+                if set(combined) == {"category"} and any(
+                    found and found < combined["category"] for found in later
+                ):
+                    continue
+            kept.append(segment)
+        return kept
 
     def extract_from_text(self, text: str) -> dict[str, set[str]]:
         """

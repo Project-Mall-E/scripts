@@ -67,6 +67,15 @@ EXPECTED = {
             "https://edikted.com/products/s27219_black",
         ),
     ),
+    "Garage": (
+        "tops-tank-tops.html",
+        36,
+        (
+            "Plunge Halter Mesh Corset Top",
+            "$59.95 $24.50",
+            "https://www.garageclothing.com/us/p/plunge-halter-mesh-corset-top/1001013968NC.html",
+        ),
+    ),
     "Carhartt": (
         "c-outerwear.html",
         24,

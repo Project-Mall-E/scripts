@@ -157,3 +157,33 @@ def test_every_store_has_a_positive_max_pages() -> None:
     stores = {s.name: s.max_pages for s in load_config().stores}
     assert all(n >= 1 for n in stores.values())
     assert stores["AmericanEagle"] > 1 and stores["Abercrombie"] > 1
+
+
+@pytest.mark.asyncio
+async def test_every_read_of_the_page_waits_until_it_is_settled() -> None:
+    steps: list[str] = []
+
+    class Settling(BaseScraper, register=False):
+        def parse_html(self, soup, tags):
+            return [_product(int(n)) for n in soup.get_text().split()]
+
+        async def load_more(self, page, scroll_delay_seconds=0.6):
+            steps.append("more")
+            return True
+
+        async def wait_until_settled(self, page):
+            steps.append("settle")
+
+    bodies = iter(["1", "1 2"])
+
+    async def content():
+        steps.append("read")
+        return f"<p>{next(bodies)}</p>"
+
+    page = MagicMock(goto=AsyncMock(), content=content)
+    page.mouse.wheel = AsyncMock()
+    with patch("asyncio.sleep", new_callable=AsyncMock):
+        result = await Settling(store_name="S").scrape(page, "https://s.test/c", [], max_pages=2)
+
+    assert len(result) == 2
+    assert steps == ["settle", "read", "more", "settle", "read"]

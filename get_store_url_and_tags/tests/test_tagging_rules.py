@@ -140,3 +140,16 @@ def test_normalize_text() -> None:
     out = extractor._normalize_text("  Women's  Tops  ")
     assert "women" in out
     assert "tops" in out
+
+
+def test_specific_folder_wins_over_its_combined_parent() -> None:
+    extract = TagExtractor().extract
+    base = "https://s.com/clothing/bottoms/shorts-and-skirts/"
+
+    assert extract(url=f"{base}skirts/") == ["Bottoms", "Skirts"]
+    assert extract(url=f"{base}shorts/") == ["Bottoms", "Shorts"]
+    # The parent also says who it is for: that tag must not be lost.
+    assert "Womens" in extract(url="https://s.com/womens-shorts-and-skirts/skirts/")
+    # Nothing more specific follows, so the combined folder keeps both tags.
+    assert extract(url=base) == ["Bottoms", "Shorts", "Skirts"]
+    assert extract(url=f"{base}new/") == ["Bottoms", "Shorts", "Skirts", "New Arrivals"]

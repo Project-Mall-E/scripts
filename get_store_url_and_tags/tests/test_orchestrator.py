@@ -135,6 +135,23 @@ async def test_discover_store_uses_seed_urls_when_strategies_find_nothing() -> N
 
 
 @pytest.mark.asyncio
+async def test_seed_strategy_reads_the_list_without_running_discovery() -> None:
+    store = StoreDefinition(
+        name="S",
+        homepage="https://s.com",
+        domain="s.com",
+        discovery_strategy="seed",
+        seed_urls=["https://s.com/shop/c"],
+    )
+    orch = _orch_with_empty_strategies(store)
+    result = await orch._discover_store(store)
+    assert [u.url for u in result] == ["https://s.com/shop/c"]
+    orch._sitemap_discovery.discover.assert_not_called()
+    orch._nav_discovery.discover.assert_not_called()
+    orch._link_discovery.discover.assert_not_called()
+
+
+@pytest.mark.asyncio
 async def test_discover_store_zero_urls_logs_warning_naming_strategies(caplog) -> None:
     store = StoreDefinition(name="Zero", homepage="https://z.com", domain="z.com")
     with caplog.at_level("WARNING"):

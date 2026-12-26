@@ -113,6 +113,11 @@ class BaseScraper:
         Return True if an attempt was made. The loop stops when no new product appears."""
         return False
 
+    async def wait_until_settled(self, page: Page) -> None:
+        """Optional: called just before the page's HTML is read, on every page and load-more step.
+        Override in a store scraper whose site swaps parts of a card for a placeholder while it
+        refreshes them, so the card is not read half empty."""
+
     async def scrape(
         self,
         page: Page,
@@ -179,6 +184,7 @@ class BaseScraper:
                         )
                     elif await self._guarded_load_more(guard, page, page_url, scroll_delay_seconds):
                         await asyncio.sleep(page_wait_seconds)
+                        await self.wait_until_settled(page)
                         html = await page.content()
                         if html_sink is not None:
                             html_sink(page_url, html)
@@ -304,6 +310,7 @@ class BaseScraper:
         for _ in range(scroll_count):
             await page.mouse.wheel(0, 500)
             await asyncio.sleep(scroll_delay_seconds)
+        await self.wait_until_settled(page)
         html = await page.content()
         logger.info("[%s] Content received (%d bytes)", self.store_name, len(html))
         if html_sink is not None:
