@@ -49,6 +49,9 @@ class StoreDefinition:
     disabled_reason: str | None = None  # when set, the store is skipped with one log line
     gallery: dict | None = None  # image-server gallery (see scraping/scene7.py); None = none
     headless: bool | None = None  # False = this store needs a headed browser (Xvfb if no display)
+    robots_read_by_hand: bool = (
+        False  # True = the owner read the rules by hand; a 401/403 on robots.txt does not block
+    )
     keep_session: bool = False  # True = reuse this store's saved cookies between pages and runs (owner approval needed)
     proxy_env: str | None = (
         None  # NAME of an env var holding the proxy URL(s); never the URL itself

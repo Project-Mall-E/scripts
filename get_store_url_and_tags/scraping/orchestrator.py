@@ -218,6 +218,7 @@ class ScrapingOrchestrator:
         proxies: dict[str, str] | None = None,
         save_products: Callable[[list[Product]], list[Product]] | None = None,
         store_domains: dict[str, tuple[str, ...]] | None = None,
+        robots_read_by_hand: Iterable[str] = (),
     ):
         # Store name -> its domains; a product link on another host is not saved.
         self.store_domains = store_domains
@@ -228,6 +229,7 @@ class ScrapingOrchestrator:
         self.robots_checker = robots_checker or RobotsChecker(
             agent=getattr(settings, "robots_agent", "ClothingAggregatorBot"),
             request_agent=getattr(settings, "http_agent", None),
+            read_by_hand=robots_read_by_hand,
         )
         self.proxies = proxies or {}  # store name -> env var NAME holding its proxy URL
         self.headless = headless

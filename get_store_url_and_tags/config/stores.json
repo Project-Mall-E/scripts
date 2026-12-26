@@ -168,6 +168,7 @@
     },
     {
       "name": "Garage",
+      "robots_read_by_hand": true,
       "headless": false,
       "crawl_delay_min_seconds": 5,
       "crawl_delay_max_seconds": 10,

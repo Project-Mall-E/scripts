@@ -99,6 +99,13 @@ class Config:
     stores: list[StoreDefinition]
     settings: Settings
 
+    @property
+    def robots_read_by_hand(self) -> list[str]:
+        """Domains of the stores whose robots.txt rules the owner read by hand."""
+        return [
+            d for s in self.stores if s.robots_read_by_hand for d in (s.domain, *s.extra_domains)
+        ]
+
 
 def load_config(config_path: str | None = None) -> Config:
     """
@@ -145,6 +152,8 @@ def load_config(config_path: str | None = None) -> Config:
             headless=s.get("headless"),
             proxy_env=s.get("proxy_env"),
             keep_session=bool(s.get("keep_session", False)),
+            # only a real JSON true lifts the block
+            robots_read_by_hand=s.get("robots_read_by_hand") is True,
         )
         for s in data.get("stores", [])
     ]
@@ -248,6 +257,7 @@ def save_config(config: Config, config_path: str) -> None:
                 **({"headless": s.headless} if s.headless is not None else {}),
                 **({"proxy_env": s.proxy_env} if s.proxy_env else {}),
                 **({"keep_session": True} if s.keep_session else {}),
+                **({"robots_read_by_hand": True} if s.robots_read_by_hand else {}),
                 **{
                     k: list(v) if isinstance(v, tuple) else v
                     for k in (

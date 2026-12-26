@@ -237,3 +237,52 @@ async def test_unreadable_robots_gives_no_crawl_delay() -> None:
         return_value=session,
     ):
         assert await c.crawl_delay("https://example.com/") is None
+
+
+@pytest.mark.parametrize("status", [401, 403])
+async def test_refused_robots_blocks_without_retry_and_says_why(status: int, caplog) -> None:
+    c, session = _checker([FakeResponse(status)])
+    with (
+        caplog.at_level("WARNING"),
+        patch(
+            "get_store_url_and_tags.filters.robots_checker.aiohttp.ClientSession",
+            return_value=session,
+        ),
+    ):
+        assert await c.is_allowed("https://www.example.com/shop") is False
+        reason = await c.refusal("https://www.example.com/other")
+    assert reason == f"robots.txt for www.example.com answered HTTP {status}"
+    assert len(session.calls) == 1
+    assert any(reason in r.getMessage() for r in caplog.records)
+
+
+@pytest.mark.parametrize("status", [404, 410])
+async def test_missing_robots_allows_all(status: int) -> None:
+    c, session = _checker([FakeResponse(status)])
+    with patch(
+        "get_store_url_and_tags.filters.robots_checker.aiohttp.ClientSession",
+        return_value=session,
+    ):
+        assert await c.is_allowed("https://example.com/shop") is True
+        assert await c.refusal("https://example.com/shop") is None
+
+
+@pytest.mark.parametrize("status", [401, 403])
+async def test_rules_read_by_hand_lift_the_refusal_for_that_domain_only(status: int) -> None:
+    c, session = _checker([FakeResponse(status)] * 2, read_by_hand=["example.com"])
+    with patch(
+        "get_store_url_and_tags.filters.robots_checker.aiohttp.ClientSession",
+        return_value=session,
+    ):
+        assert await c.is_allowed("https://www.example.com/shop") is True
+        assert await c.refusal("https://www.example.com/shop") is None
+        assert await c.is_allowed("https://notexample.com/shop") is False
+
+
+async def test_rules_read_by_hand_do_not_lift_a_server_error() -> None:
+    c, session = _checker([FakeResponse(503)], max_retries=0, read_by_hand=["example.com"])
+    with patch(
+        "get_store_url_and_tags.filters.robots_checker.aiohttp.ClientSession",
+        return_value=session,
+    ):
+        assert await c.is_allowed("https://example.com/shop") is False

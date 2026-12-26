@@ -206,6 +206,7 @@ async def _run_pipeline(
             pdp_select=_pdp_selector(options, config.settings) if options.enrich_pdp else None,
             save_products=save_products,
             store_domains={st.name: (st.domain, *st.extra_domains) for st in config.stores},
+            robots_read_by_hand=config.robots_read_by_hand,
         )
         products = await scraping_orchestrator.run(
             entries,
@@ -250,6 +251,8 @@ async def _run_pipeline(
             for st in in_scope
             if st.name not in found_before_filter or any(e.name == st.name for e in entries)
         ]
+    refused = getattr(orchestrator, "refused_stores", {})
+    refused = refused if isinstance(refused, dict) else {}
     guard.save_state()  # also when scraping did not run: discovery pages count in the budget
     strategies = getattr(orchestrator, "strategies_used", {})
     summaries = build_summaries(
@@ -266,9 +269,10 @@ async def _run_pipeline(
         disabled_stores=[st.name for st in in_scope if st.disabled_reason],
         scraped=not options.disable_fetch_clothing_items,
         discovery_pages={n: c.discovery_fetched for n, c in guard.counts.items()},
-        stopped_reasons={n: c.stopped_reason for n, c in guard.counts.items() if c.stopped_reason},
+        stopped_reasons={n: c.stopped_reason for n, c in guard.counts.items() if c.stopped_reason}
+        | refused,
         cached_stores=getattr(orchestrator, "cached_stores", set()),
-        blocked_stores=[n for n, c in guard.counts.items() if c.blocked],
+        blocked_stores=[*(n for n, c in guard.counts.items() if c.blocked), *refused],
         storing=options.store_in_database,
     )
     return PipelineResult(entries=entries, products=products, summaries=summaries)

@@ -4,6 +4,7 @@ import asyncio
 import random
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
+from urllib.parse import urlparse
 
 from .config import Config, load_config
 from .discovery.cache import DiscoveryCache
@@ -61,6 +62,8 @@ class DiscoveryOrchestrator:
         self.strategies_used: dict[str, str] = {}
         # stores whose URLs came from the saved list this run; read by the run summary
         self.cached_stores: set[str] = set()
+        # store name -> why a refused robots.txt blocked it; read by the run summary
+        self.refused_stores: dict[str, str] = {}
 
         self.rate_limiter = RateLimiter(
             default_delay=self.config.settings.rate_limit_seconds,
@@ -72,6 +75,7 @@ class DiscoveryOrchestrator:
             request_agent=self.config.settings.http_agent,
             max_retries=self.config.settings.max_retries,
             guard=guard,
+            read_by_hand=self.config.robots_read_by_hand,
         )
         self.tag_extractor = TagExtractor()
         self.tag_normalizer = TagNormalizer()
@@ -102,8 +106,16 @@ class DiscoveryOrchestrator:
         )
 
     async def _discover_store(self, store: StoreDefinition) -> list[DiscoveredURL]:
-        """The store's category URLs, cut down to its category_allow_list when it has one."""
+        """The store's category URLs, cut down to its category_allow_list when it has one.
+
+        A store whose robots.txt is refused gives no URLs.
+        """
+        if not store.disabled_reason and await self._refused(store, [store.homepage]):
+            return []  # before any page or sitemap load, also when a saved list exists
         discovered = await self._discover_all(store)
+        # URLs may sit on a second host of the store, which has its own robots.txt
+        if await self._refused(store, [u.url for u in discovered if store.is_own_site(u.url)]):
+            return []
         # The saved list keeps every URL, so a changed allow list works without a new discovery.
         if not store.category_allow_list or not discovered:
             return discovered
@@ -127,6 +139,17 @@ class DiscoveryOrchestrator:
             len(discovered),
         )
         return kept
+
+    async def _refused(self, store: StoreDefinition, urls: list[str]) -> bool:
+        """True, and recorded, when the robots.txt of one of the URLs' hosts is refused."""
+        for url in {urlparse(u).netloc: u for u in urls}.values():
+            reason = await self.robots_checker.refusal(url)
+            if reason:
+                self.refused_stores[store.name] = reason
+                self.strategies_used.setdefault(store.name, "none")
+                logger.warning("[%s] Blocked for this run: %s", store.name, reason)
+                return True
+        return False
 
     async def _discover_all(self, store: StoreDefinition) -> list[DiscoveredURL]:
         """Use the saved URL list of the store when it is fresh, else run discovery and save it."""
