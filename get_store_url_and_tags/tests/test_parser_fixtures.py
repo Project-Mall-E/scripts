@@ -85,6 +85,15 @@ EXPECTED = {
             "https://www.express.com/clothing/women/cotton-embroidered-bow-relaxed-v-neck-sweater/pro/08260336",
         ),
     ),
+    "Nike": (
+        "womens-vests.html",
+        20,
+        (
+            "Nike Sportswear Chill Knit Women's Loose Sweater Vest",
+            "$65 $42.97",
+            "https://www.nike.com/t/sportswear-chill-knit-womens-loose-sweater-vest-wGkXJuHV/IM5522-608",
+        ),
+    ),
     "Carhartt": (
         "c-outerwear.html",
         24,

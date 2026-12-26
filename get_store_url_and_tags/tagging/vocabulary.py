@@ -56,6 +56,8 @@ TAG_VOCABULARY: dict[str, dict[str, list[str]]] = {
             "bodysuit",
             "corsets",
             "corset",
+            "polos",
+            "jerseys",
         ],
         "T-Shirts": ["t-shirts", "t-shirt", "tshirts", "tshirt", "tees", "tee"],
         "Bottoms": [
@@ -93,6 +95,7 @@ TAG_VOCABULARY: dict[str, dict[str, list[str]]] = {
             "blazer",
             "parkas",
             "parka",
+            "vests",
         ],
         "Sweaters": [
             "sweaters",
@@ -118,6 +121,7 @@ TAG_VOCABULARY: dict[str, dict[str, list[str]]] = {
             "gym",
             "fitness",
             "athleisure",
+            "tracksuits",
         ],
         "Swimwear": [
             "swimwear",

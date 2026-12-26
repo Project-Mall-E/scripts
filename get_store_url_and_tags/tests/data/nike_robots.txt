@@ -1,0 +1,21 @@
+# The `*` group of https://www.nike.com/robots.txt, read 2026-12-26.
+User-agent: *
+
+Disallow: */member/inbox
+Disallow: */member/settings
+Disallow: */p/
+Disallow: */checkout/
+Disallow: /*.swf$
+Disallow: /*.pdf$
+Disallow: /pdf/
+Disallow: /ar/help/
+Disallow: /br/help/
+Disallow: /hk/help/
+Disallow: /uy/help/
+Disallow: /xf/help/
+Disallow: /xl/help/
+Disallow: /xm/help/
+Disallow: /fragments/recommendations-carousel
+Disallow: /kr/en$
+Disallow: /kr/en/
+Disallow: */w/*-*z*z*z*z*z

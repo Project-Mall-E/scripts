@@ -20,6 +20,7 @@ from . import (  # noqa: F401
     express,
     garage,
     hollister,
+    nike,
     princess_polly,
 )
 
