@@ -19,6 +19,7 @@ from . import (  # noqa: F401
     edikted,
     express,
     garage,
+    gymshark,
     hollister,
     nike,
     princess_polly,

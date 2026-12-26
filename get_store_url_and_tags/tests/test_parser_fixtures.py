@@ -76,6 +76,15 @@ EXPECTED = {
             "https://www.garageclothing.com/us/p/plunge-halter-mesh-corset-top/1001013968NC.html",
         ),
     ),
+    "Gymshark": (
+        "leggings-womens.html",
+        60,
+        (
+            "Vital Regular Leggings",
+            "$54 $27",
+            "https://www.gymshark.com/products/gymshark-vital-seamless-2-0-leggings-vintage-pink-marl-ss24",
+        ),
+    ),
     "Express": (
         "sweaters-cat2012.html",
         49,

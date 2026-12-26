@@ -437,6 +437,53 @@
         "https://www.nike.com/w/boys-swimsuits-1onraz8c01c",
         "https://www.nike.com/w/boys-tracksuits-1ll2wz1onra"
       ]
+    },
+    {
+      "name": "Gymshark",
+      "homepage": "https://www.gymshark.com/",
+      "domain": "gymshark.com",
+      "discovery_strategy": "sitemap",
+      "max_pages": 5,
+      "sitemap_urls": [
+        "https://www.gymshark.com/sitemap_collections_1.xml"
+      ],
+      "category_allow_list": [
+        "https://www.gymshark.com/collections/leggings/womens",
+        "https://www.gymshark.com/collections/shorts/womens",
+        "https://www.gymshark.com/collections/sports-bras/womens",
+        "https://www.gymshark.com/collections/t-shirts-tops/womens",
+        "https://www.gymshark.com/collections/tanks/womens",
+        "https://www.gymshark.com/collections/crop-tops/womens",
+        "https://www.gymshark.com/collections/hoodies/womens",
+        "https://www.gymshark.com/collections/sweatshirts/womens",
+        "https://www.gymshark.com/collections/pullovers/womens",
+        "https://www.gymshark.com/collections/jackets/womens",
+        "https://www.gymshark.com/collections/vests/womens",
+        "https://www.gymshark.com/collections/joggers/womens",
+        "https://www.gymshark.com/collections/track-pants/womens",
+        "https://www.gymshark.com/collections/skorts/womens",
+        "https://www.gymshark.com/collections/dress/womens",
+        "https://www.gymshark.com/collections/swimwear/womens",
+        "https://www.gymshark.com/collections/underwear/womens",
+        "https://www.gymshark.com/collections/loungewear/womens",
+        "https://www.gymshark.com/collections/tracksuits/womens",
+        "https://www.gymshark.com/collections/matching-sets/womens",
+        "https://www.gymshark.com/collections/shorts/mens",
+        "https://www.gymshark.com/collections/t-shirts-tops/mens",
+        "https://www.gymshark.com/collections/tanks/mens",
+        "https://www.gymshark.com/collections/hoodies/mens",
+        "https://www.gymshark.com/collections/sweatshirts/mens",
+        "https://www.gymshark.com/collections/pullovers/mens",
+        "https://www.gymshark.com/collections/jackets/mens",
+        "https://www.gymshark.com/collections/joggers/mens",
+        "https://www.gymshark.com/collections/track-pants/mens",
+        "https://www.gymshark.com/collections/leggings/mens",
+        "https://www.gymshark.com/collections/swimwear/mens",
+        "https://www.gymshark.com/collections/underwear/mens",
+        "https://www.gymshark.com/collections/loungewear/mens",
+        "https://www.gymshark.com/collections/tracksuits/mens",
+        "https://www.gymshark.com/collections/matching-sets/mens"
+      ]
     }
   ],
   "settings": {
