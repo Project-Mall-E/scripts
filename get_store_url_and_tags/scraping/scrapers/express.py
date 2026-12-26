@@ -16,6 +16,7 @@ from bs4.element import Tag
 
 from ...models import Product
 from ...utils.urls import abs_url
+from ..base import is_complete
 from ..card_scraper import CardScraper
 
 STORE_NAME = "Express"
@@ -40,9 +41,10 @@ class ExpressScraper(CardScraper):
         products: list[Product] = []
         links: set[str] = set()
         for product in super().parse_html(soup, tags):
-            if product.item_link:
-                if product.item_link in links:
-                    continue
+            if product.item_link in links:
+                continue
+            # A card that is dropped later must not hide a whole card of the same product.
+            if product.item_link and is_complete(product) is None:
                 links.add(product.item_link)
             products.append(product)
         return products

@@ -58,6 +58,15 @@ def test_two_colors_are_one_product_with_a_link_without_spaces() -> None:
     assert product.item_link == "https://www.express.com/clothing/women/wrap-dress/pro/0003"
 
 
+def test_a_color_card_with_no_price_does_not_hide_the_priced_one() -> None:
+    products = _parse(
+        _card("0005", "Tube Dress", (), color="Mocha"),
+        _card("0005", "Tube Dress", ("$50.00",), color="Black"),
+    )
+
+    assert [p.price for p in products if p.price] == ["$50.00"]
+
+
 def test_swatches_are_not_photos_and_give_no_description_words() -> None:
     [product] = _parse(_card("0004", "Slip Dress", ("$40.00",)))
 
@@ -114,6 +123,7 @@ def test_listed_pages_leave_out_sale_gift_trend_and_accessory_pages() -> None:
         ("mens-clothing/shirts/dress-shirts/cat5050340", "Dress Shirts", ["Mens", "Tops"]),
         ("mens-clothing/suiting/slim-fit-suits/cat1830007", "Slim Suits", ["Mens", "Suits"]),
         ("womens-clothing/dresses/cat550007", "Dresses", ["Womens", "Dresses"]),
+        ("womens/swim-suits", "Swim Suits", ["Womens", "Swimwear"]),
         ("womens-clothing/dress/cat1", "Shirt Dress", ["Womens", "Dresses", "Tops"]),
     ],
 )

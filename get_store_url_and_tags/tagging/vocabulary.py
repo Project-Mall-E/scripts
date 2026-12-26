@@ -249,6 +249,9 @@ TAG_VOCABULARY: dict[str, dict[str, list[str]]] = {
 # The words are read as plain "pants" and "shirts".
 DRESS_AS_ADJECTIVE = r"\bdress[-_/\s]+(?=(?:pants?|shirts?)(?:[-_/\s]|$))"
 
+# "swim suit" and "bathing suit" are swimwear written as two words, not suits.
+SPLIT_SWIMSUIT = r"\b(?:swim|bathing)[-_/\s]+(?=suits?(?:[-_/\s]|$))"
+
 # Words the normalizer accepts for a canonical tag but the extractor must not search for,
 # because they are too short or ambiguous inside page text (a lone "m" or "w" is a size).
 NORMALIZE_ONLY: dict[str, list[str]] = {
