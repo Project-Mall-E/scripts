@@ -47,7 +47,9 @@ class NikeScraper(CardScraper):
     ready_selector = '[data-testid="product-card__price"]'
 
     def find_cards(self, soup: BeautifulSoup) -> list[Tag]:
-        return [c for c in super().find_cards(soup) if "/GIFTCARD-" not in (self.extract_link(c) or "")]
+        return [
+            c for c in super().find_cards(soup) if "/GIFTCARD-" not in (self.extract_link(c) or "")
+        ]
 
     def extract_images(self, card: Tag) -> list[str]:
         image = card.select_one("img.product-card__hero-image")
@@ -63,7 +65,7 @@ class NikeScraper(CardScraper):
         return " ".join(p.get_text(" ", strip=True) for p in parts if p).strip()
 
     def extract_price(self, card: Tag) -> str | None:
-        """"$original $current", or only the current price."""
+        """ "$original $current", or only the current price."""
         current = card.select_one(".product-price.is--current-price")
         if current is None or not current.get_text(strip=True):
             return None
