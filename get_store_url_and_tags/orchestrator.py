@@ -3,6 +3,7 @@
 import asyncio
 import random
 from collections.abc import Awaitable, Callable
+from dataclasses import replace
 
 from .config import Config, load_config
 from .discovery.cache import DiscoveryCache
@@ -21,6 +22,11 @@ from .utils.rate_limiter import RateLimiter
 from .utils.urls import normalize_url
 
 logger = get_logger(__name__)
+
+
+def _listed_url(found: str, listed: str) -> str:
+    """The listed URL when the found one differs by more than a trailing slash."""
+    return found if found.rstrip("/") == listed.rstrip("/") else listed
 
 
 class DiscoveryOrchestrator:
@@ -102,7 +108,12 @@ class DiscoveryOrchestrator:
         if not store.category_allow_list or not discovered:
             return discovered
         allowed = {normalize_url(url): url for url in store.category_allow_list}
-        kept = [u for u in discovered if normalize_url(u.url) in allowed]
+        # The listed URL is the one read and saved: a menu link may add a tracking parameter.
+        kept = [
+            replace(u, url=_listed_url(u.url, allowed[key]))
+            for u in discovered
+            if (key := normalize_url(u.url)) in allowed
+        ]
         found = {normalize_url(u.url) for u in kept}
         for key, url in allowed.items():
             if key not in found:

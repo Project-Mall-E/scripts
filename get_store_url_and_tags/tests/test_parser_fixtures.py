@@ -76,6 +76,15 @@ EXPECTED = {
             "https://www.garageclothing.com/us/p/plunge-halter-mesh-corset-top/1001013968NC.html",
         ),
     ),
+    "Express": (
+        "sweaters-cat2012.html",
+        49,
+        (
+            "Cotton Embroidered Bow Relaxed V-Neck Sweater",
+            "$78.00 $54.60",
+            "https://www.express.com/clothing/women/cotton-embroidered-bow-relaxed-v-neck-sweater/pro/08260336",
+        ),
+    ),
     "Carhartt": (
         "c-outerwear.html",
         24,

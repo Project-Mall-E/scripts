@@ -5,7 +5,7 @@ from urllib.parse import parse_qsl, urlencode, urljoin, urlparse, urlunparse
 
 _PAGE_SCHEMES = ("http", "https")
 _HOST_RE = re.compile(r"[a-z0-9._-]+|[0-9a-f:.]+")
-_TRACKING_PARAMS = {"gclid", "fbclid"}
+_TRACKING_PARAMS = {"gclid", "fbclid", "icid"}
 
 
 def abs_url(href: str | None, base: str) -> str | None:

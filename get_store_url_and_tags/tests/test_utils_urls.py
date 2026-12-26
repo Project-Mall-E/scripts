@@ -62,3 +62,8 @@ def test_same_site(url: str, domain: str, expected: bool) -> None:
 )
 def test_normalize_url(url: str, expected: str) -> None:
     assert normalize_url(url) == expected
+
+
+def test_normalize_url_drops_the_express_menu_parameter() -> None:
+    url = "https://www.express.com/womens-clothing/dresses/cat550007?ICID=TN_W_DRESSES&page=2"
+    assert normalize_url(url) == "https://www.express.com/womens-clothing/dresses/cat550007?page=2"

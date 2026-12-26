@@ -17,6 +17,7 @@ from . import (  # noqa: F401
     brandy_melville,
     carhartt,
     edikted,
+    express,
     garage,
     hollister,
     princess_polly,

@@ -21,6 +21,7 @@ TAG_HIERARCHY: dict[str, int] = {
     "Skirts": 21,
     "Dresses": 20,
     "Outerwear": 20,
+    "Suits": 20,
     "Sweaters": 21,
     "Activewear": 20,
     "Swimwear": 20,

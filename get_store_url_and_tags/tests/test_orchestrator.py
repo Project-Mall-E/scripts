@@ -278,6 +278,13 @@ async def test_allow_list_keeps_only_listed_urls() -> None:
     ]
 
 
+async def test_allow_list_reads_the_listed_url_not_the_menu_link() -> None:
+    kept = await _discover_with_list(
+        ["https://www.teststore.com/womens"], _sitemap_urls("womens?ICID=TN_W")
+    )
+    assert [u.url for u in kept] == ["https://www.teststore.com/womens"]
+
+
 async def test_allow_list_logs_a_missing_url_and_goes_on(caplog) -> None:
     kept = await _discover_with_list(
         ["https://www.teststore.com/womens", "https://www.teststore.com/gone"],
