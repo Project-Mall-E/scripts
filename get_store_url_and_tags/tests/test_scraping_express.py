@@ -75,9 +75,7 @@ def test_swatches_are_not_photos_and_give_no_description_words() -> None:
 
 
 def _pagination(*pages: int) -> BeautifulSoup:
-    links = "".join(
-        f'<a href="/womens-clothing/dresses/cat550007/page/{n}">{n}</a>' for n in pages
-    )
+    links = "".join(f'<a href="/womens-clothing/dresses/cat550007/page/{n}">{n}</a>' for n in pages)
     return BeautifulSoup(links, "html.parser")
 
 
