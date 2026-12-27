@@ -94,6 +94,15 @@ EXPECTED = {
             "https://vuoriclothing.com/products/womens-waffle-wideleg-pant-maraschino",
         ),
     ),
+    "Skims": (
+        "slip-dresses.html",
+        22,
+        (
+            "WAFFLE henley dress",
+            "$108 $64",
+            "https://skims.com/products/waffle-henley-dress-snow-deer-ornament-print",
+        ),
+    ),
     "Express": (
         "sweaters-cat2012.html",
         49,

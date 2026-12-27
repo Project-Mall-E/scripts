@@ -23,6 +23,7 @@ from . import (  # noqa: F401
     hollister,
     nike,
     princess_polly,
+    skims,
     vuori,
 )
 
