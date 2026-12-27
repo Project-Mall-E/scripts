@@ -112,6 +112,15 @@ EXPECTED = {
             "https://www.express.com/clothing/women/cotton-embroidered-bow-relaxed-v-neck-sweater/pro/08260336",
         ),
     ),
+    "JCrew": (
+        "clothing-sweaters.html",
+        17,
+        (
+            "Tiny Rollneck™",
+            "$98 $62.99",
+            "https://www.jcrew.com/m/womens/categories/clothing/sweaters/rollneck/MQ315?colorProductCode=CX627",
+        ),
+    ),
     "Nike": (
         "womens-vests.html",
         20,

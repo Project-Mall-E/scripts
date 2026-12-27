@@ -21,6 +21,7 @@ from . import (  # noqa: F401
     garage,
     gymshark,
     hollister,
+    jcrew,
     nike,
     princess_polly,
     skims,
