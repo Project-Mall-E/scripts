@@ -21,8 +21,15 @@ rollback() { psql_ -1 < "$sup/rollbacks/$m.down.sql" 2>&1 | grep -v NOTICE || tr
 rollback
 want "select count(*) from information_schema.columns where column_name in ('size_ranges','sizes','size_ranges_from_sizes')" 0 "rollback drops the columns"
 psql_ -c "select upsert_product_from_json('{\"item_link\":\"https://x/old\",\"store\":\"S\",\"item_name\":\"Old\"}')" >/dev/null
-migrate; migrate
-want "select size_ranges::text||sizes::text from products" '{}[]' "a saved product starts with nothing"
+# Saved by the new scraper before the deploy: the same save afterwards must still fill the columns.
+early='{"item_link":"https://x/early","store":"S","item_name":"Early","size_ranges":["petite"],"sized_ranges":[],"sizes":[],"categories":[{"url":"https://c/tall","tags":[],"size_ranges":["tall"]}]}'
+psql_ -c "select upsert_product_from_json('$early'::jsonb)" >/dev/null
+migrate
+psql_ -c "select upsert_product_from_json('$early'::jsonb)" >/dev/null
+want "select array_to_string(size_ranges,',') from products where item_link='https://x/early'" petite,tall "saved before the deploy"
+migrate
+want "select array_to_string(size_ranges,',') from products where item_link='https://x/early'" petite,tall "a second run keeps the values"
+want "select size_ranges::text||sizes::text from products where item_link='https://x/old'" '{}[]' "a saved product starts with nothing"
 
 # item N NAME_RANGES PAGE... where PAGE is "path:range,range".
 item() {

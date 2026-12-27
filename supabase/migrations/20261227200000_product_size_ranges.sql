@@ -1,5 +1,6 @@
 -- Size ranges (plus, petite, tall, big and tall, maternity) and sizes of each product.
--- Saved products get values at the next normal scrape of their store; there is no backfill.
+-- Saved products get values at the next normal scrape of their store; there is no backfill. saved_early in
+-- the dry run counts products that the new scraper saved before this deploy; only their raw value changes.
 -- Do not deploy during a scrape.
 -- Rollback: supabase/rollbacks/20261227200000_product_size_ranges.down.sql
 --
@@ -13,7 +14,8 @@
 --      and proname in ('json_size_ranges', 'sync_product_size_ranges')) as new_functions,
 --   (select md5(prosrc) from pg_proc where oid = 'public.upsert_product_from_json(jsonb)'::regprocedure) as upsert_md5,
 --   (select md5(prosrc) from pg_proc where oid = 'public.sync_product_tags(bigint)'::regprocedure) as sync_md5,
---   (select count(*) from public.products) as products;
+--   (select count(*) from public.products) as products,
+--   (select count(*) from public.products where raw ?| array['size_ranges', 'sized_ranges', 'sizes']) as saved_early;
 -- dry-run:end
 
 alter table public.products
@@ -445,3 +447,10 @@ $body$;
 
 revoke execute on function public.upsert_product_from_json(jsonb) from public, anon, authenticated;
 grant execute on function public.upsert_product_from_json(jsonb) to service_role;
+
+-- The scraper can be newer than this database: then it saved the new fields in raw, where nothing read them.
+-- Take them out, so that the next save of such a product is a change and fills the columns.
+update public.products
+  set raw = raw - 'size_ranges' - 'sized_ranges' - 'sizes'
+  where raw ?| array['size_ranges', 'sized_ranges', 'sizes']
+    and size_ranges = '{}' and size_ranges_from_sizes = '{}' and sizes = '[]';
