@@ -130,6 +130,33 @@ EXPECTED = {
             "https://www.nike.com/t/sportswear-chill-knit-womens-loose-sweater-vest-wGkXJuHV/IM5522-608",
         ),
     ),
+    "Gap": (
+        "men-shorts.html",
+        12,
+        (
+            '7" Relaxed Shorts',
+            "$49.95 $39.99",
+            "https://www.gap.com/browse/product.do?pid=889839022",
+        ),
+    ),
+    "OldNavy": (
+        "women-pajamas-1.html",
+        12,
+        (
+            "Sunday Sleep Knit Jersey Pant Set for Women",
+            "$49.99 $39.99",
+            "https://oldnavy.gap.com/browse/product.do?pid=422082502",
+        ),
+    ),
+    "BananaRepublic": (
+        "men-blazers.html",
+        12,
+        (
+            "TAILORED SLIM ITALIAN BARATHA SUIT JACKET",
+            "$448.00",
+            "https://bananarepublic.gap.com/browse/product.do?pid=906743002",
+        ),
+    ),
     "Carhartt": (
         "c-outerwear.html",
         24,

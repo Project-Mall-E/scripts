@@ -18,6 +18,7 @@ from . import (  # noqa: F401
     carhartt,
     edikted,
     express,
+    gap,
     garage,
     gymshark,
     hollister,

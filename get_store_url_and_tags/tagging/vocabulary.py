@@ -46,6 +46,7 @@ TAG_VOCABULARY: dict[str, dict[str, list[str]]] = {
     },
     "category": {
         "Tops": [
+            "button downs",
             "tops",
             "top",
             "shirts",
