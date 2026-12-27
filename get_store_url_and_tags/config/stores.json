@@ -980,6 +980,45 @@
         "https://www.birkenstock.com/us/kids/boys-sandals/",
         "https://www.birkenstock.com/us/kids/boys-sandals/water-friendly/"
       ]
+    },
+    {
+      "name": "On",
+      "homepage": "https://www.on.com/en-us/",
+      "domain": "on.com",
+      "discovery_strategy": "sitemap",
+      "sitemap_urls": [
+        "https://www.on.com/en-us/product-listings.xml"
+      ],
+      "max_pages": 5,
+      "category_allow_list": [
+        "https://www.on.com/en-us/shop/womens/shoes",
+        "https://www.on.com/en-us/shop/womens/shoes/running",
+        "https://www.on.com/en-us/shop/womens/shoes/road-running",
+        "https://www.on.com/en-us/shop/womens/shoes/trail-running",
+        "https://www.on.com/en-us/shop/womens/shoes/hiking",
+        "https://www.on.com/en-us/shop/womens/shoes/tennis",
+        "https://www.on.com/en-us/shop/womens/shoes/training",
+        "https://www.on.com/en-us/shop/womens/shoes/active-life",
+        "https://www.on.com/en-us/shop/womens/shoes/traveling",
+        "https://www.on.com/en-us/shop/womens/shoes/competition",
+        "https://www.on.com/en-us/shop/womens/shoes/track-and-field",
+        "https://www.on.com/en-us/shop/womens/shoes/sneakers",
+        "https://www.on.com/en-us/shop/womens/shoes/waterproof",
+        "https://www.on.com/en-us/shop/mens/shoes",
+        "https://www.on.com/en-us/shop/mens/shoes/running",
+        "https://www.on.com/en-us/shop/mens/shoes/road-running",
+        "https://www.on.com/en-us/shop/mens/shoes/trail-running",
+        "https://www.on.com/en-us/shop/mens/shoes/hiking",
+        "https://www.on.com/en-us/shop/mens/shoes/tennis",
+        "https://www.on.com/en-us/shop/mens/shoes/training",
+        "https://www.on.com/en-us/shop/mens/shoes/active-life",
+        "https://www.on.com/en-us/shop/mens/shoes/traveling",
+        "https://www.on.com/en-us/shop/mens/shoes/competition",
+        "https://www.on.com/en-us/shop/mens/shoes/track-and-field",
+        "https://www.on.com/en-us/shop/mens/shoes/sneakers",
+        "https://www.on.com/en-us/shop/mens/shoes/waterproof",
+        "https://www.on.com/en-us/shop/kids/shoes"
+      ]
     }
   ],
   "settings": {

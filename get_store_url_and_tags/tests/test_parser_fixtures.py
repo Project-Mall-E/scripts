@@ -202,6 +202,15 @@ EXPECTED = {
             "https://us.puma.com/us/en/pd/palermo-moda-sneakers-women/397727",
         ),
     ),
+    "On": (
+        "shoes-womens.html",
+        9,
+        (
+            "Cloud X 5, Women – Training",
+            "$160.00",
+            "https://www.on.com/en-us/products/cloud-x-w-3wg3006/womens/pearl-oyster-shoes-3WG30066221",
+        ),
+    ),
 }
 
 

@@ -25,6 +25,7 @@ from . import (  # noqa: F401
     hollister,
     jcrew,
     nike,
+    on,
     princess_polly,
     puma,
     skims,
