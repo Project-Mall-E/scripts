@@ -40,6 +40,7 @@ class StoreDefinition:
     parser: str | None = (
         None  # "structured" = read JSON-LD only; None = registered parser, else JSON-LD fallback
     )
+    default_gender: str | None = None  # for a product whose pages and name give no gender
     max_pages: int = DEFAULT_MAX_PAGES  # pages / load-more steps read per category
     link_crawler_max_pages: int = 15  # pages the link crawler loads for this store per run
     daily_page_budget: int | None = None  # page loads per day for this store; None = global default

@@ -21,10 +21,13 @@ def test_every_canonical_tag_has_a_hierarchy_rank() -> None:
 
 def test_every_keyword_normalizes_to_its_canonical_tag() -> None:
     n = TagNormalizer()
-    for tags in TAG_VOCABULARY.values():
+    sections = {kw for kws in TAG_VOCABULARY["section"].values() for kw in kws}
+    for dimension, tags in TAG_VOCABULARY.items():
         for canonical, keywords in tags.items():
             for kw in keywords:
-                assert n.normalize_tag(kw) == canonical, kw
+                # "girls" also names Kids; alone it normalizes to the narrower section.
+                if dimension != "gender" or kw not in sections:
+                    assert n.normalize_tag(kw) == canonical, kw
 
 
 def test_normalize_only_words_are_not_extractor_keywords() -> None:

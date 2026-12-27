@@ -149,8 +149,8 @@ def test_every_listed_page_gets_a_clothing_type_tag() -> None:
     [
         ("womens-vests-5e1x6z5mq3h", ["Womens", "Outerwear"]),
         ("mens-polos-9uaqmznik1", ["Mens", "Tops"]),
-        ("girls-jerseys-3a41ez3aqeg", ["Kids", "Tops"]),
-        ("boys-tracksuits-1ll2wz1onra", ["Kids", "Sets"]),
+        ("girls-jerseys-3a41ez3aqeg", ["Kids", "Tops", "Girls"]),
+        ("boys-tracksuits-1ll2wz1onra", ["Kids", "Sets", "Boys"]),
     ],
 )
 def test_vest_polo_jersey_and_tracksuit_pages_are_tagged(slug: str, expected: list[str]) -> None:

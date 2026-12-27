@@ -97,6 +97,7 @@
     },
     {
       "name": "BrandyMelville",
+      "default_gender": "Womens",
       "homepage": "https://us.brandymelville.com/",
       "domain": "brandymelville.com",
       "discovery_strategy": "sitemap",
@@ -113,6 +114,7 @@
     },
     {
       "name": "PrincessPolly",
+      "default_gender": "Womens",
       "homepage": "https://us.princesspolly.com/",
       "domain": "princesspolly.com",
       "discovery_strategy": "auto",
@@ -121,6 +123,7 @@
     },
     {
       "name": "Edikted",
+      "default_gender": "Womens",
       "homepage": "https://edikted.com/",
       "domain": "edikted.com",
       "discovery_strategy": "sitemap",
@@ -169,6 +172,7 @@
     },
     {
       "name": "Garage",
+      "default_gender": "Womens",
       "robots_read_by_hand": true,
       "headless": false,
       "crawl_delay_min_seconds": 5,
@@ -567,6 +571,7 @@
     },
     {
       "name": "Skims",
+      "default_gender": "Womens",
       "homepage": "https://skims.com/",
       "domain": "skims.com",
       "discovery_strategy": "sitemap",

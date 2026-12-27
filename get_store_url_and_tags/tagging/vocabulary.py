@@ -41,8 +41,16 @@ TAG_VOCABULARY: dict[str, dict[str, list[str]]] = {
             "toddlers",
             "infant",
             "infants",
+            "newborn",
         ],
         "Unisex": ["unisex", "all-gender", "gender-neutral"],
+    },
+    # The part of the children's section. Only kept beside "Kids" (see rules.py).
+    "section": {
+        "Girls": ["girls"],
+        "Boys": ["boys"],
+        "Toddler": ["toddler", "toddlers"],
+        "Baby": ["baby", "babies", "infant", "infants", "newborn"],
     },
     "category": {
         "Tops": [
@@ -320,6 +328,19 @@ FABRIC_JERSEY = (
 
 # "swim suit" and "bathing suit" are swimwear written as two words, not suits.
 SPLIT_SWIMSUIT = r"\b(?:swim|bathing)[-_/\s]+(?=suits?(?:[-_/\s]|$))"
+
+# A child's word in a phrase that does not name a child: a "baby tee" and "boy shorts" are
+# adult clothes, "baby blue" is a colour, "girls night out" is an evening. Only that word is
+# dropped, so "tee" and "shorts" still count. The separators exclude "/", so a
+# /baby/ folder followed by a /tees/ folder is still a baby page.
+NOT_A_CHILD = (
+    r"\bbaby[-_\s]+(?=(?:tees?|t[-_\s]?shirts?|dolls?|blue|pink|yellow)(?![a-z]))"
+    r"|\bboy[-_\s]+(?=(?:shorts?|briefs?)(?![a-z]))"
+    r"|(?<=\bborrowed[-_\s]from[-_\s]the[-_\s])boys\b"
+    r"|\bgirls['’]?[-_\s]+(?=(?:night|getaway)(?![a-z]))"
+    r"|(?<=\bteenage[-_\s])girls\b"
+    r"|\bjunior[-_\s]+(?=high(?![a-z]))"
+)
 
 # Words the normalizer accepts for a canonical tag but the extractor must not search for,
 # because they are too short or ambiguous inside page text (a lone "m" or "w" is a size).

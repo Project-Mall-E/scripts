@@ -14,6 +14,7 @@ from bs4 import BeautifulSoup
 from ..filters.robots_checker import RobotsChecker
 from ..models import Product, StoreLink
 from ..summary import ScrapeStats
+from ..tagging.gender import apply_gender
 from ..utils.browser import BrowserPool, DisplayError
 from ..utils.crawl_guard import DEFAULT_SUSPECT_BLOCK_BYTES, CrawlGuard
 from ..utils.logger import get_logger
@@ -101,13 +102,17 @@ def merge_duplicate_products(products: list[Product]) -> tuple[list[Product], in
     return merged, duplicates
 
 
-def _prepare(products: list[Product], scraper, check: LinkCheck) -> tuple[list[Product], int]:
-    """Merge the duplicates, drop refused links and give each product its style group, as it
-    is stored."""
+def _prepare(
+    products: list[Product], scraper, check: LinkCheck, default_gender: str | None = None
+) -> tuple[list[Product], int]:
+    """Merge the duplicates, drop refused links and give each product its style group and
+    gender, as it is stored."""
     merged, duplicates = merge_duplicate_products(products)
     merged = check.apply(merged)
     for product in merged:
         product.style_group_id = scraper.style_group_id(product)
+        # After the merge: a gender on any one of its pages rules out the default.
+        apply_gender(product, default_gender)
     return merged, duplicates
 
 
@@ -219,7 +224,9 @@ class ScrapingOrchestrator:
         save_products: Callable[[list[Product]], list[Product]] | None = None,
         store_domains: dict[str, tuple[str, ...]] | None = None,
         robots_read_by_hand: Iterable[str] = (),
+        default_genders: dict[str, str] | None = None,
     ):
+        self.default_genders = default_genders or {}  # store name -> config "default_gender"
         # Store name -> its domains; a product link on another host is not saved.
         self.store_domains = store_domains
         # Blocking function that stores products and returns those it could not; None saves nothing.
@@ -431,7 +438,8 @@ class ScrapingOrchestrator:
                 products.extend(batch)
                 stats.urls_scraped += 1
                 if saver is not None and stats.urls_scraped % save_every == 0:
-                    await saver.save(_prepare(products, scraper, check)[0])
+                    default = self.default_genders.get(store_name)
+                    await saver.save(_prepare(products, scraper, check, default)[0])
                 if is_fallback and probe_limit > 0:
                     empty_in_a_row = 0 if batch else empty_in_a_row + 1
                     if empty_in_a_row >= probe_limit:
@@ -472,7 +480,9 @@ class ScrapingOrchestrator:
                 store_name,
                 len(store_entries),
             )
-        products, merged_count = _prepare(products, scraper, check)
+        products, merged_count = _prepare(
+            products, scraper, check, self.default_genders.get(store_name)
+        )
         has_page_stages = self.enrich_pdp or store_name in self.galleries
         if saver is not None and has_page_stages:
             await saver.save(products)  # the product page stages can take hours

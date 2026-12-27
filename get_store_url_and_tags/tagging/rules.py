@@ -5,11 +5,14 @@ from ..utils.logger import get_logger
 from .vocabulary import (
     DRESS_AS_ADJECTIVE,
     FABRIC_JERSEY,
+    NOT_A_CHILD,
     SPLIT_SWIMSUIT,
     TAG_VOCABULARY,
 )
 
 logger = get_logger(__name__)
+
+NOT_A_CHILD_RE = re.compile(NOT_A_CHILD, re.IGNORECASE)
 
 _DRESS_AS_ADJECTIVE_RE = re.compile(DRESS_AS_ADJECTIVE, re.IGNORECASE)
 _SPLIT_SWIMSUIT_RE = re.compile(SPLIT_SWIMSUIT, re.IGNORECASE)
@@ -55,8 +58,10 @@ class TagExtractor:
         path = re.sub(r"/cat\d+", "", path)
         path = re.sub(r"/clr\w+\d+", "", path)
         path = "/".join(self._drop_combined_parents(path.split("/")))
-        path = path.replace("/", " ").replace("-", " ").replace("_", " ")
-        return self._normalize_text(path)
+        # Here, while "/" still separates the folders.
+        path = NOT_A_CHILD_RE.sub("", unquote(path))
+        folders = (f.replace("-", " ").replace("_", " ") for f in path.split("/"))
+        return " | ".join(t for t in (self._normalize_text(f) for f in folders) if t)
 
     def _drop_combined_parents(self, segments: list[str]) -> list[str]:
         """Drop an "x-and-y" folder when a later folder names only part of it: in
@@ -91,6 +96,7 @@ class TagExtractor:
         if not text:
             return {}
 
+        text = NOT_A_CHILD_RE.sub("", text)
         text = _DRESS_AS_ADJECTIVE_RE.sub("", text)
         text = _SPLIT_SWIMSUIT_RE.sub("swim", text)
         text = _FABRIC_JERSEY_RE.sub("", text)
@@ -152,8 +158,11 @@ class TagExtractor:
                     all_matches[dimension] = set()
                 all_matches[dimension].update(tags)
 
+        if "Kids" not in all_matches["gender"]:
+            all_matches.pop("section", None)
+
         result = []
-        for dimension in ["gender", "category", "occasion"]:
+        for dimension in ["gender", "section", "category", "occasion"]:
             tags = all_matches.get(dimension, set())
             result.extend(sorted(tags))
 

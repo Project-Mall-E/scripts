@@ -202,6 +202,9 @@ async def _run_pipeline(
             pool=pool,
             structured_stores=[st.name for st in config.stores if st.parser == PARSER_STRUCTURED],
             max_pages={st.name: st.max_pages for st in config.stores},
+            default_genders={
+                st.name: st.default_gender for st in config.stores if st.default_gender
+            },
             proxies={st.name: st.proxy_env for st in config.stores if st.proxy_env},
             headed_stores={st.name for st in config.stores if st.headless is False},
             session_stores={st.name for st in config.stores if st.keep_session},

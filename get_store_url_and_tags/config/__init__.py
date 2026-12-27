@@ -139,6 +139,7 @@ def load_config(config_path: str | None = None) -> Config:
             category_allow_list=s.get("category_allow_list", []),
             extra_domains=s.get("extra_domains", []),
             parser=s.get("parser"),
+            default_gender=s.get("default_gender"),
             max_pages=s.get("max_pages", DEFAULT_MAX_PAGES),
             link_crawler_max_pages=s.get("link_crawler_max_pages", 15),
             daily_page_budget=s.get("daily_page_budget"),

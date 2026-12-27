@@ -38,6 +38,11 @@ TAG_HIERARCHY: dict[str, int] = {
     "Casual": 30,
     "Formal": 30,
     "Vacation": 30,
+    # Last, so that a --category path such as Kids/T-Shirts stays one run of tags.
+    "Girls": 40,
+    "Boys": 40,
+    "Toddler": 40,
+    "Baby": 40,
 }
 
 

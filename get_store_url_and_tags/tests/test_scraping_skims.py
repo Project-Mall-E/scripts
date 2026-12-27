@@ -174,15 +174,15 @@ def test_loading_more_stops_at_the_end_and_warns_on_a_failure(
 @pytest.mark.parametrize(
     ("slug", "tags", "expected"),
     [
-        ("thongs", ["Underwear"], ["Womens", "Underwear"]),
+        ("thongs", ["Underwear"], ["Underwear"]),
         ("mens-tanks", ["Mens", "Tops"], ["Mens", "Tops"]),
         ("kids-tees", ["Kids", "T-Shirts"], ["Kids", "T-Shirts"]),
-        ("t-shirt-bras", ["Tops", "Underwear"], ["Womens", "Underwear"]),
-        ("bikini-underwear", ["Swimwear", "Underwear"], ["Womens", "Underwear"]),
-        ("boy-shorts", ["Shorts"], ["Womens", "Underwear"]),
+        ("t-shirt-bras", ["Tops", "Underwear"], ["Underwear"]),
+        ("bikini-underwear", ["Swimwear", "Underwear"], ["Underwear"]),
+        ("boy-shorts", ["Shorts"], ["Underwear"]),
     ],
 )
-def test_products_get_the_gender_and_the_right_type(
+def test_pages_keep_their_gender_and_get_the_right_type(
     monkeypatch, slug: str, tags: list[str], expected: list[str]
 ) -> None:
     seen: list[list[str]] = []

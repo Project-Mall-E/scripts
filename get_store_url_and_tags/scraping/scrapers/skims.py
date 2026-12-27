@@ -8,8 +8,8 @@ The answer is put into the page as a JSON block, which is then read like any oth
 The page also shows carousels of recommended products from other categories, so only the cards of
 the grid are read.
 
-Most page addresses name no gender. A page is for men or children only when its address says so,
-so every other page is tagged "Womens". A few addresses name the wrong clothing type ("boy-shorts"
+Most page addresses name no gender, so the store has the default gender "Womens" in
+config/stores.json: a page is for men or children only when its address says so. A few addresses name the wrong clothing type ("boy-shorts"
 is underwear) and are corrected here.
 """
 
@@ -136,8 +136,6 @@ class SkimsScraper(CardScraper):
         slug = urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1]
         if slug in PAGE_TYPES:
             tags = [t for t in tags if t in GENDER_TAGS] + [PAGE_TYPES[slug]]
-        if not GENDER_TAGS.intersection(tags):
-            tags = ["Womens", *tags]
         return await super().scrape(page, url, tags, *args, **kwargs)
 
     def extract_name(self, card: Tag) -> str | None:
