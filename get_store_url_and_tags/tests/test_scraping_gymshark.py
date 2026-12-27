@@ -1,5 +1,6 @@
 """Tests for scraping.scrapers.gymshark: prices, links, images, which cards are read and paging."""
 
+import asyncio
 from decimal import Decimal
 from types import SimpleNamespace
 
@@ -177,3 +178,25 @@ async def test_load_more_gives_up_when_no_card_is_added() -> None:
     page = _Page(*_batches(), grows=False)
 
     assert await _scraper().load_more(page) is False
+
+
+async def test_load_more_waits_for_the_upward_scroll_before_scrolling_back(monkeypatch) -> None:
+    order: list[str] = []
+    page = _Page(*_batches())
+
+    async def wheel(x, y) -> None:
+        order.append("wheel")
+
+    async def sleep(seconds) -> None:
+        order.append(f"sleep {seconds}")
+
+    async def scroll(locator) -> None:
+        order.append("scroll")
+        page.shown += 1
+
+    page.mouse = SimpleNamespace(wheel=wheel)
+    monkeypatch.setattr(asyncio, "sleep", sleep)
+    monkeypatch.setattr(_Locator, "scroll_into_view_if_needed", scroll)
+
+    assert await _scraper().load_more(page, 0.25) is True
+    assert order == ["wheel", "sleep 0.25", "scroll"]

@@ -10,6 +10,7 @@ Class names end in a random part that changes with each release of the site, so 
 the start of a class name only.
 """
 
+import asyncio
 import re
 from urllib.parse import urlsplit, urlunsplit
 
@@ -88,6 +89,7 @@ class GymsharkScraper(CardScraper):
         before = await page.locator(GRID_CARD).count()
         # Step away first: a button that is already in view does not count as scrolled into view.
         await page.mouse.wheel(0, -600)
+        await asyncio.sleep(scroll_delay_seconds)  # wheel() returns before the page has moved
         await page.locator(LOAD_MORE).first.scroll_into_view_if_needed()
         try:
             await page.wait_for_function(
