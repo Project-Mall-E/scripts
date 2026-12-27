@@ -163,7 +163,9 @@ def test_shuffled_products_by_store_migration_and_rollback():
 
 
 def test_schema_file_has_the_tag_functions_of_the_migration():
-    migration = (SUPABASE / "migrations" / "20261226220000_remove_wrong_product_tags.sql").read_text()
+    migration = (
+        SUPABASE / "migrations" / "20261226220000_remove_wrong_product_tags.sql"
+    ).read_text()
     schema = PRODUCTS.read_text()
     for name in ("sync_product_tags(p_product_id bigint)", "upsert_product_from_json(p jsonb)"):
         start = migration.index(f"create or replace function public.{name}")
