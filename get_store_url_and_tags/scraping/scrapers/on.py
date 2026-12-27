@@ -56,7 +56,11 @@ class OnScraper(CardScraper):
         return " ".join(p for p in parts if p)
 
     def extract_images(self, card: Tag) -> list[str]:
-        return [url.replace(LARGEST, WANTED) for url in super().extract_images(card)]
+        """This colour's photos: the card outside the main link holds the other colours' swatches."""
+        main = card.select_one(MAIN_LINK)
+        if main is None:
+            return []
+        return [url.replace(LARGEST, WANTED) for url in super().extract_images(main)]
 
     def next_page_url(self, soup: BeautifulSoup, current_url: str) -> str | None:
         """The "Show more" link, when it is a later part of this same category."""

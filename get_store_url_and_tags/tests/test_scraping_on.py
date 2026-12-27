@@ -50,6 +50,17 @@ def test_only_the_main_link_of_a_card_is_read() -> None:
     assert product.item_link == "https://www.on.com/en-us/products/shoe/womens/a1"
 
 
+def test_the_swatches_of_other_colours_are_not_taken_as_photos() -> None:
+    card = """
+    <article data-test-id="productCard-0">
+      <a data-wk-name="productCardLink" href="/a"><img src="https://img.test/mine.png"></a>
+      <a data-test-id="productSiblingButton-1" href="/b"><img src="https://img.test/other.png"></a>
+    </article>"""
+    scraper = get_scraper_for_store("On")
+
+    assert scraper.extract_images(_soup(card).article) == ["https://img.test/mine.png"]
+
+
 def test_the_saved_page_gives_its_products_and_its_next_page() -> None:
     soup = _soup((FIXTURES / "shoes-womens.html").read_text(encoding="utf-8"))
     scraper = get_scraper_for_store("On")
@@ -57,7 +68,7 @@ def test_the_saved_page_gives_its_products_and_its_next_page() -> None:
 
     assert len({p.item_link for p in products}) == len(products) == 9
     assert all(p.price_amount and p.item_image_links for p in products)
-    assert all("w=1000&h=1000" in p.item_image_links[0] for p in products)
+    assert all("w=1000&h=1000" in u for p in products for u in p.item_image_links)
     assert scraper.next_page_url(soup, WOMENS) == f"{WOMENS}?page=2"
 
 
