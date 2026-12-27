@@ -69,9 +69,7 @@ def test_only_the_shown_colours_price_block_is_read() -> None:
 
 
 def test_name_link_image_and_a_promotion_tile() -> None:
-    [product] = _parse(
-        '<section class="b-product_tile" data-pid="promo"></section>' + _card("a1")
-    )
+    [product] = _parse('<section class="b-product_tile" data-pid="promo"></section>' + _card("a1"))
 
     assert product.item_name == "Arizona a1 Suede Leather Taupe"
     assert product.item_link == "https://www.birkenstock.com/us/arizona/a1.html"
