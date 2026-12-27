@@ -165,9 +165,21 @@ def test_shuffled_products_by_store_migration_and_rollback():
 def test_schema_file_has_the_tag_functions_of_the_migration():
     schema = PRODUCTS.read_text()
     for migration_name, start_of, end_of in (
-        ("20261226220000_remove_wrong_product_tags", "upsert_product_from_json(p jsonb)", "\nrevoke "),
-        ("20261227170000_gender_facet_from_store_tags", "sync_product_tags(p_product_id bigint)", "$sync$;"),
-        ("20261227170000_gender_facet_from_store_tags", "product_search_facets(p public.products)", "$f$;"),
+        (
+            "20261226220000_remove_wrong_product_tags",
+            "upsert_product_from_json(p jsonb)",
+            "\nrevoke ",
+        ),
+        (
+            "20261227170000_gender_facet_from_store_tags",
+            "sync_product_tags(p_product_id bigint)",
+            "$sync$;",
+        ),
+        (
+            "20261227170000_gender_facet_from_store_tags",
+            "product_search_facets(p public.products)",
+            "$f$;",
+        ),
     ):
         migration = (SUPABASE / "migrations" / f"{migration_name}.sql").read_text()
         start = migration.index(f"create or replace function public.{start_of}")
