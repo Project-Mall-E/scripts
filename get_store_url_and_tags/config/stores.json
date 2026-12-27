@@ -484,6 +484,58 @@
         "https://www.gymshark.com/collections/tracksuits/mens",
         "https://www.gymshark.com/collections/matching-sets/mens"
       ]
+    },
+    {
+      "name": "Vuori",
+      "homepage": "https://vuoriclothing.com/",
+      "domain": "vuoriclothing.com",
+      "discovery_strategy": "sitemap",
+      "max_pages": 5,
+      "sitemap_urls": [
+        "https://vuoriclothing.com/sitemap.xml"
+      ],
+      "category_allow_list": [
+        "https://vuoriclothing.com/collections/womens-sports-bras",
+        "https://vuoriclothing.com/collections/womens-tanks",
+        "https://vuoriclothing.com/collections/womens-tee-shirts",
+        "https://vuoriclothing.com/collections/womens-short-sleeve-tops",
+        "https://vuoriclothing.com/collections/womens-long-sleeve-tops",
+        "https://vuoriclothing.com/collections/womens-button-down-shirts",
+        "https://vuoriclothing.com/collections/womens-sweaters",
+        "https://vuoriclothing.com/collections/womens-hoodies-and-sweatshirts",
+        "https://vuoriclothing.com/collections/womens-outerwear",
+        "https://vuoriclothing.com/collections/womens-athletic-jackets",
+        "https://vuoriclothing.com/collections/womens-insulated-jackets",
+        "https://vuoriclothing.com/collections/womens-fleece-jackets",
+        "https://vuoriclothing.com/collections/womens-rain-coats",
+        "https://vuoriclothing.com/collections/womens-shorts",
+        "https://vuoriclothing.com/collections/womens-leggings",
+        "https://vuoriclothing.com/collections/womens-pants",
+        "https://vuoriclothing.com/collections/womens-joggers",
+        "https://vuoriclothing.com/collections/womens-skirts",
+        "https://vuoriclothing.com/collections/womens-dresses-jumpsuits",
+        "https://vuoriclothing.com/collections/womens-denim",
+        "https://vuoriclothing.com/collections/womens-swim",
+        "https://vuoriclothing.com/collections/tanks",
+        "https://vuoriclothing.com/collections/short-sleeve-tees",
+        "https://vuoriclothing.com/collections/mens-short-sleeve-tops",
+        "https://vuoriclothing.com/collections/long-sleeve-tops",
+        "https://vuoriclothing.com/collections/mens-graphic-tees",
+        "https://vuoriclothing.com/collections/polos-and-button-downs",
+        "https://vuoriclothing.com/collections/polos-henleys",
+        "https://vuoriclothing.com/collections/mens-sweaters",
+        "https://vuoriclothing.com/collections/mens-hoodies-and-sweatshirts",
+        "https://vuoriclothing.com/collections/mens-outerwear",
+        "https://vuoriclothing.com/collections/mens-athletic-jackets",
+        "https://vuoriclothing.com/collections/mens-insulated-jackets",
+        "https://vuoriclothing.com/collections/mens-rain-coats",
+        "https://vuoriclothing.com/collections/shorts",
+        "https://vuoriclothing.com/collections/pants",
+        "https://vuoriclothing.com/collections/joggers",
+        "https://vuoriclothing.com/collections/boardshorts",
+        "https://vuoriclothing.com/collections/mens-denim",
+        "https://vuoriclothing.com/collections/mens-underwear"
+      ]
     }
   ],
   "settings": {

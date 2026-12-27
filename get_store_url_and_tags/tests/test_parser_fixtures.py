@@ -85,6 +85,15 @@ EXPECTED = {
             "https://www.gymshark.com/products/gymshark-vital-seamless-2-0-leggings-vintage-pink-marl-ss24",
         ),
     ),
+    "Vuori": (
+        "womens-pants-sale.html",
+        48,
+        (
+            "Waffle Wideleg Pant",
+            "$118 $94",
+            "https://vuoriclothing.com/products/womens-waffle-wideleg-pant-maraschino",
+        ),
+    ),
     "Express": (
         "sweaters-cat2012.html",
         49,
