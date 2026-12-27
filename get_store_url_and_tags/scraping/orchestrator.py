@@ -15,6 +15,7 @@ from ..filters.robots_checker import RobotsChecker
 from ..models import Product, StoreLink
 from ..summary import ScrapeStats
 from ..tagging.gender import apply_gender
+from ..tagging.size_ranges import apply_size_ranges
 from ..utils.browser import BrowserPool, DisplayError
 from ..utils.crawl_guard import DEFAULT_SUSPECT_BLOCK_BYTES, CrawlGuard
 from ..utils.logger import get_logger
@@ -90,6 +91,7 @@ def merge_duplicate_products(products: list[Product]) -> tuple[list[Product], in
                 item_image_links=list(product.item_image_links),
                 item_descriptions=list(product.item_descriptions),
                 categories=[dict(c) for c in product.categories],
+                sizes=list(product.sizes),
             )
             by_key[key] = first
             merged.append(first)
@@ -99,6 +101,7 @@ def merge_duplicate_products(products: list[Product]) -> tuple[list[Product], in
         _extend_unique(first.item_image_links, product.item_image_links)
         _extend_unique(first.item_descriptions, product.item_descriptions)
         _extend_unique(first.categories, product.categories)
+        _extend_unique(first.sizes, product.sizes)
     return merged, duplicates
 
 
@@ -113,6 +116,7 @@ def _prepare(
         product.style_group_id = scraper.style_group_id(product)
         # After the merge: a gender on any one of its pages rules out the default.
         apply_gender(product, default_gender)
+    apply_size_ranges(merged)  # after the gender: the size limits depend on it
     return merged, duplicates
 
 
@@ -499,6 +503,7 @@ class ScrapingOrchestrator:
             await self._gallery_store(store_name, products, stats)
         # The page stages add photos, so check again before the last save.
         products = check.apply(products)
+        apply_size_ranges(products)  # a product page can add sizes
         stats.products = len(products)
         stats.refused_products = len(check.refused_products)
         stats.refused_photos = len(check.refused_photos)

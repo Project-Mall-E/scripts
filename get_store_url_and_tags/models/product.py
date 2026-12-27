@@ -21,6 +21,9 @@ class Product:
     empty until that page is read. pdp_fetched_at (ISO 8601, UTC) is set only after a page was
     read, so a product whose page failed is tried again on a later run. sale_price is what the
     shopper pays now; list_price is set only when the page also shows a higher struck-through price.
+    sizes holds {"label", "system", "value", "in_stock"} (see tagging/sizes.py; in_stock None is
+    not known). size_ranges are the ranges the name states and sized_ranges those the sizes in stock
+    give; each category may also hold "size_ranges" (see tagging/size_ranges.py).
     style_group_id is shared by the colour variants of one style (see BaseScraper.style_group_id).
     product_images holds {"url", "view", "width", "position"} for each photo on the page.
     """
@@ -47,6 +50,9 @@ class Product:
     in_stock: bool | None = None
     pdp_fetched_at: str | None = None
     product_images: list[dict] = field(default_factory=list)
+    sizes: list[dict] = field(default_factory=list)
+    size_ranges: list[str] = field(default_factory=list)
+    sized_ranges: list[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         # Cleaned here so that no scraper, old or new, can save the screen-reader words.

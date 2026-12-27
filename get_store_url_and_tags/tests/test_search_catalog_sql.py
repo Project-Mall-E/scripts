@@ -166,12 +166,12 @@ def test_schema_file_has_the_tag_functions_of_the_migration():
     schema = PRODUCTS.read_text()
     for migration_name, start_of, end_of in (
         (
-            "20261226220000_remove_wrong_product_tags",
+            "20261227200000_product_size_ranges",
             "upsert_product_from_json(p jsonb)",
             "\nrevoke ",
         ),
         (
-            "20261227170000_gender_facet_from_store_tags",
+            "20261227200000_product_size_ranges",
             "sync_product_tags(p_product_id bigint)",
             "$sync$;",
         ),
@@ -179,6 +179,12 @@ def test_schema_file_has_the_tag_functions_of_the_migration():
             "20261227170000_gender_facet_from_store_tags",
             "product_search_facets(p public.products)",
             "$f$;",
+        ),
+        ("20261227200000_product_size_ranges", "json_size_ranges(p jsonb)", "$f$;"),
+        (
+            "20261227200000_product_size_ranges",
+            "sync_product_size_ranges(p_product_id bigint)",
+            "$ranges$;",
         ),
     ):
         migration = (SUPABASE / "migrations" / f"{migration_name}.sql").read_text()
@@ -207,3 +213,14 @@ def test_remove_wrong_product_tags_migration_and_rollback():
         timeout=300,
     )
     assert "REMOVE WRONG PRODUCT TAGS PASSED" in out.stdout, out.stdout + out.stderr
+
+
+@pytest.mark.skipif(shutil.which("docker") is None, reason="needs docker")
+def test_product_size_ranges_migration_and_rollback():
+    out = subprocess.run(
+        ["bash", str(SUPABASE / "tests" / "product_size_ranges.sh")],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert "PRODUCT SIZE RANGES PASSED" in out.stdout, out.stdout + out.stderr

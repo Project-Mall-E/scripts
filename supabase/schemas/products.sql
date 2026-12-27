@@ -64,6 +64,11 @@ create table if not exists public.products (
   sale_price numeric(12, 2),
   in_stock boolean,
   pdp_fetched_at timestamptz,
+  size_ranges text[] not null default array[]::text[] -- pages, name and sizes (sync_product_size_ranges)
+    constraint products_size_ranges_known
+      check (size_ranges <@ array['standard', 'plus', 'petite', 'tall', 'big-tall', 'maternity']),
+  sizes jsonb not null default '[]'::jsonb, -- {label, system, value, in_stock}
+  size_ranges_from_sizes text[] not null default array[]::text[],
   last_seen_at timestamptz not null default now(), -- set by every upsert; the catalog hides rows not seen for catalog_stale_days()
   search_doc tsvector, -- weighted search document, kept by triggers (see the search_catalog section)
   facets text[] not null default array[]::text[], -- 'gender:womens', 'category:tops', 'colour:red'
@@ -97,6 +102,7 @@ create table if not exists public.product_categories (
   product_id bigint not null references public.products (id) on delete cascade,
   category_url text not null,
   site_tags text[] not null default array[]::text[],
+  size_ranges text[] not null default array[]::text[],
   first_seen timestamptz not null default now(),
   last_seen timestamptz not null default now(),
   primary key (product_id, category_url)
@@ -245,6 +251,60 @@ from public.products p
 left join public.product_enrichment e on e.product_id = p.id
 where p.last_seen_at >= public.catalog_cutoff();
 
+-- The known range names in a JSON list, once each. Anything else gives an empty list.
+create or replace function public.json_size_ranges(p jsonb)
+returns text[]
+language sql
+immutable
+set search_path = public, pg_catalog
+as $f$
+  select array(
+    select r.name
+    from unnest(array['standard', 'plus', 'petite', 'tall', 'big-tall', 'maternity']) with ordinality as r (name, n)
+    where case when jsonb_typeof(p) = 'array' then p ? r.name else false end
+    order by r.n
+  )
+$f$;
+
+revoke all on function public.json_size_ranges(jsonb) from public, anon, authenticated;
+grant execute on function public.json_size_ranges(jsonb) to service_role;
+
+-- Makes products.size_ranges equal to the ranges of its category pages, its name (raw) and its sizes.
+-- A page counts as in sync_product_tags, so a product that leaves a plus page loses the range later.
+create or replace function public.sync_product_size_ranges(p_product_id bigint)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $ranges$
+declare
+  v_ranges text[];
+begin
+  select public.json_size_ranges(
+      to_jsonb(p.size_ranges_from_sizes)
+      || to_jsonb(public.json_size_ranges(p.raw -> 'size_ranges'))
+      || coalesce((
+        select jsonb_agg(s.name)
+        from public.product_categories pc
+        cross join lateral unnest(pc.size_ranges) as s (name)
+        where pc.product_id = p.id
+          and pc.last_seen >= (select max(m.last_seen) from public.product_categories m where m.product_id = p.id)
+            - make_interval(days => public.catalog_stale_days())
+      ), '[]')
+    )
+  into v_ranges
+  from public.products p
+  where p.id = p_product_id;
+
+  update public.products
+    set size_ranges = v_ranges
+    where id = p_product_id and size_ranges is distinct from v_ranges;
+end;
+$ranges$;
+
+revoke all on function public.sync_product_size_ranges(bigint) from public, anon, authenticated;
+grant execute on function public.sync_product_size_ranges(bigint) to service_role;
+
 -- Makes product_tags equal to the tags of the category pages of one product. A page counts when its
 -- last_seen is at most catalog_stale_days() older than the newest page of the product, so a store that
 -- is not scraped for a long time loses nothing. A product whose pages give no tag keeps its tags.
@@ -284,6 +344,8 @@ begin
   update public.products p
     set facets = public.product_search_facets(p)
     where p.id = p_product_id and p.facets is distinct from public.product_search_facets(p);
+
+  perform public.sync_product_size_ranges(p_product_id);
 end;
 $sync$;
 
@@ -304,6 +366,9 @@ declare
   v_cat jsonb;
   v_cat_url text;
   v_cat_tags text[];
+  v_cat_ranges text[];
+  v_sizes jsonb;
+  v_sized_ranges text[];
   v_price_text text;
   v_price_numeric numeric(12, 2);
   v_original_price numeric(12, 2);
@@ -434,6 +499,9 @@ begin
     v_image_links := array[v_primary_image];
   end if;
 
+  v_sizes := case when jsonb_typeof(p -> 'sizes') = 'array' then p -> 'sizes' else '[]'::jsonb end;
+  v_sized_ranges := public.json_size_ranges(p -> 'sized_ranges');
+
   insert into public.products (
     store,
     item_name,
@@ -455,7 +523,9 @@ begin
     list_price,
     sale_price,
     in_stock,
-    pdp_fetched_at
+    pdp_fetched_at,
+    sizes,
+    size_ranges_from_sizes
   )
   values (
     coalesce(v_store_name, ''),
@@ -479,7 +549,9 @@ begin
     v_list_price,
     v_sale_price,
     v_in_stock,
-    v_pdp_fetched
+    v_pdp_fetched,
+    v_sizes,
+    v_sized_ranges
   )
   on conflict (item_link) do update set
     store = excluded.store,
@@ -513,7 +585,13 @@ begin
     list_price = case when v_has_pdp then excluded.list_price else public.products.list_price end,
     sale_price = case when v_has_pdp then excluded.sale_price else public.products.sale_price end,
     in_stock = case when v_has_pdp then excluded.in_stock else public.products.in_stock end,
-    pdp_fetched_at = coalesce(excluded.pdp_fetched_at, public.products.pdp_fetched_at)
+    pdp_fetched_at = coalesce(excluded.pdp_fetched_at, public.products.pdp_fetched_at),
+    -- A listing save has no sizes: keep the saved ones and the ranges they give.
+    sizes = case when excluded.sizes = '[]' then public.products.sizes else excluded.sizes end,
+    size_ranges_from_sizes = case
+      when excluded.sizes = '[]' then public.products.size_ranges_from_sizes
+      else excluded.size_ranges_from_sizes
+    end
   returning id into v_product_id;
 
   -- The photos (page or gallery) replace the earlier set, in order.
@@ -576,10 +654,13 @@ begin
       ), array[]::text[])
       into v_cat_tags;
 
-      insert into public.product_categories (product_id, category_url, site_tags)
-      values (v_product_id, v_cat_url, v_cat_tags)
+      v_cat_ranges := public.json_size_ranges(v_cat -> 'size_ranges');
+
+      insert into public.product_categories (product_id, category_url, site_tags, size_ranges)
+      values (v_product_id, v_cat_url, v_cat_tags, v_cat_ranges)
       on conflict (product_id, category_url) do update
         set site_tags = excluded.site_tags,
+            size_ranges = excluded.size_ranges,
             last_seen = now();
     end loop;
   end if;

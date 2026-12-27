@@ -111,3 +111,9 @@ A product's `gender:` values in `products.facets` come from its store tags (`Wom
 ## One-time merge of duplicate Abercrombie rows
 
 `migrations/20261221200000_merge_duplicate_abercrombie_rows.sql` keeps one row for each pair of link path and `seq`, moves the copies' tags, category pages, photos and LLM tags to it, and deletes the copies. It deletes rows, so run the dry-run query in its header first and compare the counts. It copies every changed or deleted row to the `*_merge_backup*` tables (no API access; drop them once the merge is settled). Rollback: `rollbacks/20261221200000_merge_duplicate_abercrombie_rows.down.sql`. Check: `bash supabase/tests/merge_duplicate_abercrombie_rows.sh` (needs Docker).
+
+## Size ranges and sizes
+
+`products.size_ranges` holds zero or more of `standard`, `plus`, `petite`, `tall`, `big-tall`, `maternity`. No value means "not known", not `standard`. It is the union of the ranges of the current category pages (`product_categories.size_ranges`), the ranges in the product name and the ranges from the sizes in stock. A product that leaves a plus page loses the range once that page row is old, as for tags. `products.sizes` holds `{label, system, value, in_stock}` entries; a save without sizes keeps them. The words and limits are in `get_store_url_and_tags/tagging/size_ranges.py`.
+
+`migrations/20261227200000_product_size_ranges.sql` adds this, with no backfill. Run the dry-run query in its header first, and do not deploy during a scrape. Rollback: `rollbacks/20261227200000_product_size_ranges.down.sql`. Check: `bash supabase/tests/product_size_ranges.sh` (needs Docker).

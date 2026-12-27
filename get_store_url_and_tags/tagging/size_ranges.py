@@ -1,0 +1,140 @@
+"""Size ranges of a product: which shoppers a store makes it for.
+
+A range comes only from what the store says: the address of a category page, the product name, or
+the sizes in stock. No value means "not known"; it does not mean ``standard``.
+"""
+
+import re
+from urllib.parse import unquote, urlsplit
+
+from ..models.product import Product
+
+SIZE_RANGES = ("standard", "plus", "petite", "tall", "big-tall", "maternity")
+
+# Things that are not clothes in a size range: a "Tall Boot" or a "Petite Claw Clip" describes
+# the thing itself.
+_NOT_CLOTHES = re.compile(
+    r"\b(?:boots?|booties|shoes?|sneakers?|sandals?|socks?|bags?|totes?|wallets?|clips?|claws?|"
+    r"scrunchies?|barrettes?|headbands?|hats?|caps?|earrings?|hoops?|studs?|necklaces?|rings?|"
+    r"bracelets?|pendants?|charms?|chains?|candles?|bottles?|tumblers?|glass|vases?)\b"
+)
+# "Petite" before one of these is a brand or a pattern, not a size range.
+_PETITE_NOT_SIZE = r"(?!\s+(?:plume|floral|flowers?|dots?|polka|stripes?|hearts?|prints?|bows?)\b)"
+
+_BIG_TALL = r"\bbig\s*(?:&|and|\+)?\s*tall\b"
+_MATERNITY = r"\bmaternity\b"
+
+# Words in the path of a category page, with hyphens read as spaces.
+PAGE_RULES: dict[str, str] = {
+    "plus": r"\bplus sizes?\b|(?:^|/)(?:wom[ae]ns? )?plus(?:/|$)",
+    "petite": r"\bpetites?\b" + _PETITE_NOT_SIZE,
+    "tall": r"\btall\b",
+    "big-tall": _BIG_TALL,
+    "maternity": _MATERNITY,
+}
+
+# A range word counts only at its place in the name. A bare "Plus" never counts ("Air Max Plus").
+# The end of a name is the end of the text before a " - Colour" suffix, or of the whole name.
+_START = r"^(?:(?:wom[ae]n'?s|men'?s)\s+)?"
+NAME_RULES: dict[str, str] = {
+    "plus": r"\bplus[- ]size\b",
+    "petite": rf"{_START}petite\b{_PETITE_NOT_SIZE}|\bpetite\)?$",
+    "tall": rf"{_START}tall\b|\btall\)?$|\btall\s+(?:leggings?|joggers?|sweatpants|pants?|jeans?)\b",
+    "big-tall": _BIG_TALL,
+    "maternity": _MATERNITY,
+}
+
+# A store's own words, added to the rules above. "Curve" is a plus range at Princess Polly, but
+# "Curve Love" at Abercrombie is a cut.
+STORE_PAGE_RULES: dict[str, dict[str, str]] = {"PrincessPolly": {"plus": r"\bcurve\b"}}
+STORE_NAME_RULES: dict[str, dict[str, str]] = {
+    "PrincessPolly": {"plus": r"\bcurve\)?$"},
+    "Skims": {"petite": r"\bpetite\b"},  # "SOFT LOUNGE petite long slip dress"
+}
+
+# When the sizes in stock put a product in a range, by gender tag. "letter" holds the normalized
+# letter values that count (see tagging/sizes.py); "numeric_suffix" counts numeric sizes such as
+# "18W". Women: 1X or larger, or a W size. Men: 3XL or larger, or a tall size. Sizes are not
+# converted between systems, so a women's XXL does not count.
+SIZE_LIMITS: dict[str, dict] = {
+    "Womens": {
+        "range": "plus",
+        "letter": {"1X", "2X", "3X", "4X", "5X", "6X"},
+        "numeric_suffix": "W",
+    },
+    "Mens": {
+        "range": "big-tall",
+        "letter": {
+            *("3XL", "4XL", "5XL", "6XL", "3X", "4X", "5X", "6X"),
+            *("ST", "MT", "LT", "XLT", "XXLT", "3XLT", "4XLT", "5XLT"),
+        },
+        "numeric_suffix": None,
+    },
+}
+
+
+def ordered(ranges) -> list[str]:
+    """The ranges once each, in the order of SIZE_RANGES. "big-tall" includes tall."""
+    return [r for r in SIZE_RANGES if r in ranges]
+
+
+def _match(text: str, rules: dict[str, str], extra: dict[str, str]) -> set[str]:
+    found = {r for r, pattern in rules.items() if re.search(pattern, text)}
+    found |= {r for r, pattern in extra.items() if re.search(pattern, text)}
+    if "big-tall" in found:
+        found.discard("tall")
+    return found
+
+
+def page_size_ranges(store: str, url: str) -> list[str]:
+    """The ranges that the address of a category page names."""
+    path = unquote(urlsplit(url).path).lower().replace("-", " ").replace("_", " ").rstrip("/")
+    found = _match(path, PAGE_RULES, STORE_PAGE_RULES.get(store, {}))
+    if _NOT_CLOTHES.search(path):
+        found -= {"petite", "tall"}
+    return ordered(found)
+
+
+def name_size_ranges(store: str, name: str) -> list[str]:
+    """The ranges that a product name states."""
+    text = " ".join(name.lower().replace("’", "'").split())
+    found: set[str] = set()
+    for part in {text, text.split(" - ")[0]}:
+        found |= _match(part, NAME_RULES, STORE_NAME_RULES.get(store, {}))
+    if _NOT_CLOTHES.search(text):
+        found -= {"petite", "tall"}
+    return ordered(found)
+
+
+def sizes_size_ranges(sizes: list[dict], tags: list[str]) -> list[str]:
+    """The ranges that the sizes in stock give an adult product (see SIZE_LIMITS)."""
+    if "Kids" in tags:
+        return []
+    found = set()
+    for gender, limit in SIZE_LIMITS.items():
+        if gender not in tags:
+            continue
+        for size in sizes:
+            value = size.get("value") or ""
+            suffix = limit["numeric_suffix"]
+            if size.get("in_stock") is True and (
+                (size.get("system") == "letter" and value in limit["letter"])
+                or (size.get("system") == "numeric" and suffix and value.endswith(suffix))
+            ):
+                found.add(limit["range"])
+    return ordered(found)
+
+
+def apply_size_ranges(products: list[Product]) -> None:
+    """Set the ranges of each product from its name and sizes, and of each of its category pages
+    from the page address. A second call gives the same result."""
+    for product in products:
+        product.size_ranges = name_size_ranges(product.store, product.item_name or "")
+        product.sized_ranges = sizes_size_ranges(product.sizes, product.tags)
+        # New dicts: a merged product shares its category entries with the products as scraped.
+        product.categories = [_with_page_ranges(product.store, c) for c in product.categories]
+
+
+def _with_page_ranges(store: str, category: dict) -> dict:
+    ranges = page_size_ranges(store, category.get("url") or "")
+    return {**category, "size_ranges": ranges} if ranges else category
