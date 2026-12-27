@@ -40,6 +40,15 @@ EXPECTED = {
             "https://www.aloyoga.com/products/w54237r-airlift-high-waist-7-8-lotus-legging-dark-ruby",
         ),
     ),
+    "Birkenstock": (
+        "mens-shoes.html",
+        24,
+        (
+            "Arizona Shearling Suede Leather Black",
+            "$164.95 $123.71",
+            "https://www.birkenstock.com/us/arizona-shearling-suede-leather/arizona-shearling-suedeleather-0-eva-u_49.html",
+        ),
+    ),
     "BrandyMelville": (
         "collections-just-in.html",
         20,

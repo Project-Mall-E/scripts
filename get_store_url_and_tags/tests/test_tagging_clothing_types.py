@@ -13,6 +13,8 @@ ALL_PRODUCT_PAGES = {
     "https://www.abercrombie.com/shop/us/womens",
     "https://www.abercrombie.com/shop/us/mens",
 }
+# Shoe pages whose address names no clothing type; the store's parser adds "Shoes".
+TYPED_BY_PARSER = {"https://www.birkenstock.com/us/little-kids/back-strap/"}
 
 WORDS = {
     "Tops": [
@@ -91,4 +93,4 @@ def test_every_listed_page_of_every_store_gets_a_clothing_type() -> None:
     untyped = {url for _, url in listed if not types & set(_tags(url))}
 
     assert listed
-    assert untyped == ALL_PRODUCT_PAGES
+    assert untyped == ALL_PRODUCT_PAGES | TYPED_BY_PARSER

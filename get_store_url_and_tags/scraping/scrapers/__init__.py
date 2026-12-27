@@ -14,6 +14,7 @@ from . import (  # noqa: F401
     alo_yoga,
     altardstate,
     american_eagle,
+    birkenstock,
     brandy_melville,
     carhartt,
     edikted,
