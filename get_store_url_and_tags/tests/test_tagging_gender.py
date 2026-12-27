@@ -4,7 +4,10 @@ import pytest
 
 from get_store_url_and_tags.config import load_config
 from get_store_url_and_tags.models import Product, StoreLink
-from get_store_url_and_tags.scraping.orchestrator import ScrapingOrchestrator
+from get_store_url_and_tags.scraping.orchestrator import (
+    ScrapingOrchestrator,
+    merge_duplicate_products,
+)
 from get_store_url_and_tags.tagging.gender import GENDERS, apply_gender
 from get_store_url_and_tags.tagging.normalizer import TagNormalizer
 from get_store_url_and_tags.tagging.rules import TagExtractor
@@ -72,6 +75,14 @@ def test_a_childrens_product_gets_kids_and_its_sections(
 
 def test_a_name_for_children_replaces_the_adult_tags_of_a_mixed_page() -> None:
     assert _tags("/c/mens-womens-socks", "Kids' Crew Sock") == {"Kids"}
+    assert _tags("/c/womens-and-kids-tees", "Kids' Cotton Tee") == {"Kids"}
+
+
+@pytest.mark.parametrize(
+    ("path", "unwanted"), [("/mens/dress/shirts", "Dresses"), ("/swim/suits", "Suits")]
+)
+def test_a_phrase_split_over_two_folders_is_still_read_as_one(path: str, unwanted: str) -> None:
+    assert unwanted not in TagExtractor().extract(f"{SHOP}{path}")
 
 
 @pytest.mark.parametrize(
@@ -135,3 +146,21 @@ def test_the_default_waits_for_the_gender_of_every_page_of_a_product(monkeypatch
     assert [c["tags"] for c in products[0].categories] == [["Tops"], ["Mens"]]
     assert [c["tags"] for c in products[1].categories] == [["Dresses", "Womens"]]
     assert saved[-2:] == products
+
+
+def test_a_save_during_the_run_does_not_fix_the_default_on_the_product() -> None:
+    """The default given at an early save must not count as a page's gender at the next one."""
+
+    def seen(path: str, tags: list[str]) -> Product:
+        product = Product("S", "Rib Top", [], f"{SHOP}/p/1", "$1", list(tags))
+        product.categories = [{"url": f"{SHOP}{path}", "tags": list(tags)}]
+        return product
+
+    scraped = [seen("/tops", ["Tops"]), seen("/new", [])]
+    early, _ = merge_duplicate_products(scraped)
+    apply_gender(early[0], "Womens")
+    final, _ = merge_duplicate_products([*scraped, seen("/mens", ["Mens"])])
+    apply_gender(final[0], "Womens")
+
+    assert final[0].tags == ["Tops", "Mens"]
+    assert [c["tags"] for c in final[0].categories] == [["Tops"], [], ["Mens"]]

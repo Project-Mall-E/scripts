@@ -97,6 +97,7 @@ class TagExtractor:
             return {}
 
         text = NOT_A_CHILD_RE.sub("", text)
+        text = text.replace("|", " ")  # a folder border, which only the filter above needs
         text = _DRESS_AS_ADJECTIVE_RE.sub("", text)
         text = _SPLIT_SWIMSUIT_RE.sub("swim", text)
         text = _FABRIC_JERSEY_RE.sub("", text)

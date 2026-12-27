@@ -57,12 +57,13 @@ _SECTION_NAMES = {
 def apply_gender(product: Product, default_gender: str | None = None) -> None:
     """Set the gender and section tags on the product and on each of its category pages.
 
-    Gives new lists, so lists shared with other products are not changed."""
+    Gives new lists and page dicts: the merge shares them with the scraped products, which the
+    next save merges again."""
     name = NOT_A_CHILD_RE.sub("", product.item_name or "")
     tags = set(product.tags).union(*(c.get("tags") or [] for c in product.categories))
     drop: set[str] = set()
     add: list[str] = []
-    if "Kids" not in tags and _CHILD_NAME.search(name):
+    if _CHILD_NAME.search(name):
         drop.update(ADULT_GENDERS)
         add.append("Kids")
     elif not GENDERS & tags:
@@ -77,5 +78,4 @@ def apply_gender(product: Product, default_gender: str | None = None) -> None:
         return kept + [t for t in add if t not in kept]
 
     product.tags = fixed(product.tags)
-    for category in product.categories:
-        category["tags"] = fixed(category.get("tags") or [])
+    product.categories = [{**c, "tags": fixed(c.get("tags") or [])} for c in product.categories]
