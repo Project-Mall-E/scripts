@@ -1,4 +1,4 @@
-"""Tests for scraping.scrapers.skims: grid cards only, names, prices, images, tags, store entry."""
+"""Tests for scraping.scrapers.skims: grid cards, products from the API, names, prices, images, tags, store entry."""
 
 import asyncio
 import json
@@ -7,9 +7,10 @@ from pathlib import Path
 
 import pytest
 from bs4 import BeautifulSoup
+from playwright.async_api import Error as PlaywrightError
 
 from get_store_url_and_tags.scraping.card_scraper import CardScraper
-from get_store_url_and_tags.scraping.scrapers import get_scraper_for_store
+from get_store_url_and_tags.scraping.scrapers import get_scraper_for_store, skims
 from get_store_url_and_tags.tagging import TagExtractor, TagNormalizer
 
 STORES = Path(__file__).parent.parent / "config" / "stores.json"
@@ -71,6 +72,103 @@ def test_recommended_products_outside_the_grid_are_left_out() -> None:
     products = _parse(f'{grid}<div class="swiper-slide">{carousel}</div>')
 
     assert [p.item_link for p in products] == ["https://skims.com/products/in-grid"]
+
+
+def _item(handle: str, title: str, price: str, before: str, **changes) -> dict:
+    photos = [f"https://cdn.shopify.com/s/files/1/files/{handle}-{n}.webp?v=7" for n in "ab"]
+    return {
+        "handle": handle,
+        "title": title,
+        "availableForSale": True,
+        "tags": ["category: TOPS", "FilterCollection: Cotton", "FilterCollection: Cotton Rib"],
+        "priceRange": {"minVariantPrice": {"amount": price}},
+        "compareAtPriceRange": {"minVariantPrice": {"amount": before}},
+        "images": {"nodes": [{"url": url} for url in photos]},
+    } | changes
+
+
+def _feed(*items: dict) -> str:
+    return (
+        '<script type="application/json" data-scraper="category-products" data-after="">'
+        f"{json.dumps(items)}</script>"
+    )
+
+
+def test_feed_product_reads_like_a_card() -> None:
+    [product] = _parse(_feed(_item("tank-soot", "COTTON RIB TANK TOP | SOOT", "28.5", "48.0")))
+
+    assert product.item_name == "COTTON RIB tank top"
+    assert product.item_link == "https://skims.com/products/tank-soot"
+    assert product.price == "$48 $28.50"
+    assert product.price_amount == Decimal("28.5")
+    assert product.original_price_amount == Decimal("48")
+    assert product.currency == "USD"
+    assert product.item_descriptions == ["cotton", "rib", "tank", "top"]
+    assert product.item_image_links == [
+        f"{IMAGE}/tank-soot-{n}.webp?v=7&auto=format%2Ccompress&w=1080" for n in "ba"
+    ]
+
+
+@pytest.mark.parametrize("before", ["54.0", "0.0"])
+def test_feed_product_that_is_not_marked_down_has_no_original_price(before: str) -> None:
+    [product] = _parse(_feed(_item("bra", "COTTON BRA | CLAY", "54.0", before)))
+
+    assert (product.price, product.original_price_amount) == ("$54", None)
+
+
+def test_feed_title_without_its_product_line_keeps_its_capitals() -> None:
+    [product] = _parse(_feed(_item("w", "WAIST TRAINER | SAND", "68.0", "68.0")))
+
+    assert product.item_name == "WAIST TRAINER"
+
+
+def test_sold_out_feed_products_are_left_out() -> None:
+    gone = _item("gone", "COTTON TEE | SNOW", "30.0", "30.0", availableForSale=False)
+
+    products = _parse(_feed(gone, _item("here", "COTTON TEE | ONYX", "31.0", "31.0")))
+
+    assert [p.item_link for p in products] == ["https://skims.com/products/here"]
+
+
+def test_the_feed_is_read_instead_of_the_grid_that_is_still_on_the_page() -> None:
+    grid = _grid(_card("in-grid", "COTTON", "tank", "<span>$32</span>"))
+
+    products = _parse(grid + _feed(_item("in-feed", "COTTON TEE | ONYX", "31.0", "31.0")))
+
+    assert [p.item_link for p in products] == ["https://skims.com/products/in-feed"]
+
+
+class _FakePage:
+    url = "https://skims.com/collections/bras"
+
+    def __init__(self, result) -> None:
+        self.result = result
+
+    async def evaluate(self, script, arg):
+        if isinstance(self.result, Exception):
+            raise self.result
+        return self.result
+
+
+@pytest.mark.parametrize(
+    ("result", "more", "warned"),
+    [
+        ("ok", True, False),
+        ("end", False, False),
+        ("HTTP 429", False, True),
+        (PlaywrightError("closed"), False, True),
+    ],
+)
+def test_loading_more_stops_at_the_end_and_warns_on_a_failure(
+    monkeypatch, result, more: bool, warned: bool
+) -> None:
+    warnings: list[tuple] = []
+    monkeypatch.setattr(skims.logger, "warning", lambda *args: warnings.append(args))
+
+    scraper = get_scraper_for_store("Skims")
+
+    assert asyncio.run(scraper.load_more(_FakePage(result), 0)) is more
+    assert bool(warnings) is warned
 
 
 @pytest.mark.parametrize(
