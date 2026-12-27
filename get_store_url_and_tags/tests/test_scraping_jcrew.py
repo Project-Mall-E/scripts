@@ -106,6 +106,22 @@ def test_codes_of_one_style_stay_apart_and_shades_of_one_code_do_not() -> None:
     assert {scraper.style_group_id(p) for p in products} == {"JCrew:MQ315"}
 
 
+@pytest.mark.parametrize(
+    ("slug", "name"),
+    [
+        ("petite-soleil-pant", "Petite Soleil pant"),
+        ("us-ski-amp-snowboard-by-jcrew-jacket", "U.S. Ski &amp;amp; Snowboard by J.Crew jacket"),
+        ("83-rollnecktrade-sweater", "'83 Rollneck&amp;trade; sweater"),
+    ],
+)
+def test_a_name_in_the_path_is_left_out_of_the_link(slug: str, name: str) -> None:
+    card = _card("CX1", name, _price("currentPrice", "$98"), style=f"{slug}/ME988")
+
+    [product] = _parse(card)
+
+    assert product.item_link == f"{PRODUCT}/ME988?colorProductCode=CX1"
+
+
 def _listing(page: int, last: int, codes: list[str]) -> str:
     """A category page with its page buttons, and the button that changes the page size."""
     buttons = "".join(

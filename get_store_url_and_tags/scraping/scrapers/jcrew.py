@@ -2,7 +2,8 @@
 
 A category page holds up to 60 cards; later pages are the same address with `?Npge=N`, read from
 the page number buttons. A colour of a style that has its own product code gets its own card, and
-one code can appear on several cards (one per shade), so products are told apart by that code. The
+one code can appear on several cards (one per shade, or tall and petite), so products are told apart
+by that code. The
 code is in the link's `colorProductCode` query, which is kept: without it two codes of one style
 have the same link.
 
@@ -13,6 +14,7 @@ discount, so a discount is never shown larger than it is.
 
 import html
 import re
+import unicodedata
 from urllib.parse import parse_qs, urlencode, urlsplit, urlunsplit
 
 from bs4 import BeautifulSoup
@@ -51,6 +53,19 @@ def _page_tags(url: str, tags: list[str]) -> list[str]:
     elif INTIMATES_FOLDERS.intersection(folders[:-1]) and page not in UNDERWEAR_PAGES:
         unwanted = {"Underwear"}
     return [t for t in tags if t not in unwanted]
+
+
+def _letters(text: str) -> str:
+    """Only the letters and digits, so a name and its address form ("j-crew") compare equal."""
+    return re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFKD", text).lower())
+
+
+def _without_name(path: str, name: str) -> str:
+    """The product path without the segment that spells the product's name, if it has one."""
+    parts = path.rstrip("/").split("/")
+    if len(parts) > 2 and _letters(parts[-2]) == _letters(name):
+        del parts[-2]
+    return "/".join(parts)
 
 
 def _lowest(card: Tag, selector: str) -> str | None:
@@ -98,7 +113,12 @@ class JCrewScraper(CardScraper):
         return " ".join(p for p in (before, sale) if p) or None
 
     def extract_link(self, card: Tag) -> str | None:
-        """The product address with only the product code of its query."""
+        """The product address with only the product code of its query and no name in its path.
+
+        Some listings link a product with its name in the path and others without, and tall or
+        petite listings differ only in that name. The shorter address opens the same product, so
+        it gives each product code one link.
+        """
         link = super().extract_link(card)
         if not link:
             return None
@@ -106,7 +126,10 @@ class JCrewScraper(CardScraper):
         code = parse_qs(parts.query).get(LINK_PARAM)
         if not code:
             return None
-        return urlunsplit(parts._replace(query=urlencode({LINK_PARAM: code[0]}), fragment=""))
+        # The attribute still holds codes such as "&trade;", which the address spells out.
+        path = _without_name(parts.path, str(card.get("data-cnstrc-item-name") or ""))
+        query = urlencode({LINK_PARAM: code[0]})
+        return urlunsplit(parts._replace(path=path, query=query, fragment=""))
 
     def style_group_id(self, product: Product) -> str | None:
         """The style code that ends the product's path, shared by all its product codes."""
