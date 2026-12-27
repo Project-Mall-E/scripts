@@ -160,3 +160,23 @@ def test_shuffled_products_by_store_migration_and_rollback():
         timeout=300,
     )
     assert "SHUFFLED PRODUCTS BY STORE MIGRATION PASSED" in out.stdout, out.stdout + out.stderr
+
+
+def test_schema_file_has_the_tag_functions_of_the_migration():
+    migration = (SUPABASE / "migrations" / "20261226220000_remove_wrong_product_tags.sql").read_text()
+    schema = PRODUCTS.read_text()
+    for name in ("sync_product_tags(p_product_id bigint)", "upsert_product_from_json(p jsonb)"):
+        start = migration.index(f"create or replace function public.{name}")
+        end = migration.index("\nrevoke ", start)
+        assert migration[start:end] in schema
+
+
+@pytest.mark.skipif(shutil.which("docker") is None, reason="needs docker")
+def test_remove_wrong_product_tags_migration_and_rollback():
+    out = subprocess.run(
+        ["bash", str(SUPABASE / "tests" / "remove_wrong_product_tags.sh")],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert "REMOVE WRONG PRODUCT TAGS PASSED" in out.stdout, out.stdout + out.stderr

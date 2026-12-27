@@ -235,6 +235,8 @@ select
         cross join lateral unnest(pc.site_tags) as st(name)
         join public.tags t on t.name = st.name
         where pc.product_id = p.id
+          and pc.last_seen >= (select max(m.last_seen) from public.product_categories m where m.product_id = p.id)
+            - make_interval(days => public.catalog_stale_days())
       ) x
     ),
     '[]'::jsonb
@@ -242,6 +244,48 @@ select
 from public.products p
 left join public.product_enrichment e on e.product_id = p.id
 where p.last_seen_at >= public.catalog_cutoff();
+
+-- Makes product_tags equal to the tags of the category pages of one product. A page counts when its
+-- last_seen is at most catalog_stale_days() older than the newest page of the product, so a store that
+-- is not scraped for a long time loses nothing. A product whose pages give no tag keeps its tags.
+create or replace function public.sync_product_tags(p_product_id bigint)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $sync$
+declare
+  v_tags text[];
+begin
+  select coalesce(array_agg(distinct s.tag), array[]::text[])
+  into v_tags
+  from public.product_categories pc
+  cross join lateral unnest(pc.site_tags) as s (tag)
+  where pc.product_id = p_product_id
+    and pc.last_seen >= (select max(m.last_seen) from public.product_categories m where m.product_id = p_product_id)
+      - make_interval(days => public.catalog_stale_days());
+
+  if cardinality(v_tags) = 0 then
+    return;
+  end if;
+
+  insert into public.tags (name)
+  select t from unnest(v_tags) t
+  where not exists (select 1 from public.tags x where x.name = t)
+  on conflict (name) do nothing;
+
+  delete from public.product_tags pt
+  using public.tags t
+  where pt.product_id = p_product_id and t.id = pt.tag_id and t.name <> all (v_tags);
+
+  insert into public.product_tags (product_id, tag_id)
+  select p_product_id, t.id from public.tags t where t.name = any (v_tags)
+  on conflict (product_id, tag_id) do nothing;
+end;
+$sync$;
+
+revoke all on function public.sync_product_tags(bigint) from public, anon, authenticated;
+grant execute on function public.sync_product_tags(bigint) to service_role;
 
 -- 6) Upsert from JSON (matches Python Product asdict: item_image_links, item_descriptions, tags)
 create or replace function public.upsert_product_from_json(p jsonb)
@@ -307,6 +351,10 @@ begin
         where product_id = v_product_id
           and last_seen < now() - interval '7 days'
           and category_url in (select trim(c ->> 'url') from jsonb_array_elements(p -> 'categories') c);
+      -- A page that the store took the product off is not refreshed, so it can be old now.
+      if found then
+        perform public.sync_product_tags(v_product_id);
+      end if;
     end if;
     return v_product_id;
   end if;
@@ -486,8 +534,7 @@ begin
     end loop;
   end if;
 
-  -- Tags only accumulate: a product seen on several category pages, or in several runs,
-  -- keeps every tag. Nothing is deleted here.
+  -- The payload tags. They stay only for a product whose category pages give no tag (see below).
   if p ? 'tags' and jsonb_typeof(p -> 'tags') = 'array' then
     for v_tag in
       select jsonb_array_elements_text
@@ -533,6 +580,9 @@ begin
             last_seen = now();
     end loop;
   end if;
+
+  -- The category pages decide the tags: add the missing ones, remove the rest.
+  perform public.sync_product_tags(v_product_id);
 
   return v_product_id;
 end;

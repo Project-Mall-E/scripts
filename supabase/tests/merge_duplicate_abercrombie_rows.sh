@@ -103,6 +103,7 @@ psql_ -A -c "select upsert_product_from_json('{\"store\":\"Abercrombie\",\"item_
 quiet < "$down"
 want "select item_name || ' ' || price_amount || ' ' || item_link from products where id = 2" "tee rescraped 9.00 https://a/p/tee-1?categoryId=2&seq=01" "newer data kept, old link back"
 want "select count(*) from products" 8 "all rows back"
-want "select string_agg(t.name, ',' order by t.name) from product_tags pt join tags t on t.id = tag_id where product_id = 2" "t-both,t-later,t-new" "later tag kept"
+# The save took the tags from the category pages (men, tops, later); the rollback adds the old ones back.
+want "select string_agg(t.name, ',' order by t.name) from product_tags pt join tags t on t.id = tag_id where product_id = 2" "later,men,t-both,t-new,tops" "later tags kept"
 want "select string_agg(category_url || '=' || array_to_string(site_tags, '+'), ' ' order by category_url) from product_categories where product_id = 2" "c/all=tops c/sale=later" "later category kept"
 echo "MERGE DUPLICATE ABERCROMBIE ROWS MIGRATION PASSED"

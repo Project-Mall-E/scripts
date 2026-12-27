@@ -14,10 +14,10 @@ If you apply `products.sql` before `stores.sql`, creating `upsert_product_from_j
 
 | Object | Purpose |
 |--------|---------|
-| `products`, `tags`, `product_tags` | Normalized catalog; tags only accumulate (the RPC never deletes them) |
+| `products`, `tags`, `product_tags` | Normalized catalog; a save makes `product_tags` equal to the tags of the product's category pages |
 | `product_categories` | One row per product and category page it was seen on: `category_url`, `site_tags`, `first_seen`, `last_seen` |
 | `products.last_seen_at` | Set by every upsert. The view and search hide rows older than `catalog_stale_days()` (default 30, setting `app.catalog_stale_days`); `hidden_product_counts()` (service role) counts them per store. Rollback: `rollbacks/` |
-| `products_with_tags` | Read view (`security_invoker`); `tags` is the union of `product_tags` and `product_categories.site_tags` |
+| `products_with_tags` | Read view (`security_invoker`); `tags` is the union of `product_tags` and the `site_tags` of category pages that are not old |
 | `stores` | One row per supported store (`name` PK); same string as `products.store` / `config/stores.json` `name` |
 | `store_favorites` | `(user_id, store_name)` — authenticated users manage their own rows |
 
@@ -91,6 +91,12 @@ Migration: `migrations/20261226130000_shuffled_products_by_store.sql`. Rollback:
 `migrations/20261223150000_one_write_per_saved_product.sql` makes a save write each product row at most once. A save that brings nothing new (the payload equals `products.raw`, or only lacks some of its tags and category pages) changes only `last_seen_at`, `updated_at` and, once in 7 days, `product_categories.last_seen`. So a column changed by hand or by a migration stays until the store's payload changes (set `raw = '{}'` to force a rewrite). Rollback: `rollbacks/`. Check: `bash supabase/tests/batch_upsert.sh`.
 
 `migrations/20261223160000_drop_unused_indexes.sql` drops five indexes that no query needs, so a save writes less. Each drop locks its table for a moment: do not deploy during a scrape. Rollback: `rollbacks/`. Check: `bash supabase/tests/drop_unused_indexes.sh`.
+
+## Product tags follow the category pages
+
+`sync_product_tags(product_id)` sets `product_tags` to the `site_tags` of the product's `product_categories` rows. A row does not count when its `last_seen` is more than `catalog_stale_days()` older than the product's newest row. A product whose rows give no tag keeps its tags. The save calls it after a write, and when it refreshes a page date.
+
+`migrations/20261226220000_remove_wrong_product_tags.sql` adds this and repairs the saved rows. Run the scrape with the current tag rules first, then the dry-run query in the migration header, and do not deploy during a scrape. Removed and added tags are kept in `product_tags_repair_backup` (no API access; drop it once the repair is settled). Rollback: `rollbacks/20261226220000_remove_wrong_product_tags.down.sql`. Check: `bash supabase/tests/remove_wrong_product_tags.sh` (needs Docker).
 
 ## One-time price text cleanup
 

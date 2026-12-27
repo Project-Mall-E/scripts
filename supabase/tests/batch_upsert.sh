@@ -94,10 +94,10 @@ want "select search_doc @@ to_tsquery('english','olive') from products" t "searc
 # A payload without a style group keeps the old one.
 save "${D/\"style_group_id\":\"S3:olive\",/}"; writes UPDATE "payload without style group"
 want "select style_group_id from products" S3:olive "style group kept"
-# A new tag makes the payload different.
+# A new tag makes the payload different. No category page gives it, so it is not kept.
 E=${D/\[\"Womens\"\]/[\"Womens\",\"Outerwear\"]}
 save "$E"; writes UPDATE "new tag is one write"
-want "select string_agg(t.name,',' order by t.name) from product_tags pt join tags t on t.id=pt.tag_id" "Outerwear,Womens" "new tag stored"
+want "select string_agg(t.name,',' order by t.name) from product_tags pt join tags t on t.id=pt.tag_id" "Coats,Sale" "the category pages decide the tags"
 # Page facts: one write, kept by a later listing-only save.
 F=${E%\}}',"pdp_fetched_at":"2026-01-02T03:04:05+00:00","description":"warm wool","brand":"Acme","sku":"K9","color_name":"moss","material":"wool","list_price":45,"sale_price":31,"in_stock":false}'
 save "$F"; writes UPDATE "page read is one write"
