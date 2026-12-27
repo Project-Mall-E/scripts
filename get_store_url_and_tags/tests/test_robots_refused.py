@@ -95,5 +95,9 @@ def test_setting_is_loaded_saved_and_only_true_counts(tmp_path) -> None:
     assert load_config(str(path)).robots_read_by_hand == ["a.test"]
 
 
-def test_only_garage_has_the_setting() -> None:
-    assert load_config().robots_read_by_hand == ["garageclothing.com"]
+def test_the_stores_with_the_setting() -> None:
+    assert sorted(load_config().robots_read_by_hand) == [
+        "aritzia.com",
+        "carhartt.com",
+        "garageclothing.com",
+    ]

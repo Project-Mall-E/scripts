@@ -105,6 +105,7 @@
     },
     {
       "name": "Carhartt",
+      "robots_read_by_hand": true,
       "homepage": "https://www.carhartt.com/",
       "domain": "carhartt.com",
       "discovery_strategy": "links",
@@ -321,6 +322,7 @@
     },
     {
       "name": "Aritzia",
+      "robots_read_by_hand": true,
       "crawl_delay_min_seconds": 20,
       "crawl_delay_max_seconds": 40,
       "block_backoff_seconds": [120, 300],
