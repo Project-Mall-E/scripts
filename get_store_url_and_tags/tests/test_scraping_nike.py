@@ -14,6 +14,7 @@ from protego import Protego
 from get_store_url_and_tags.scraping.scrapers import get_scraper_for_store
 from get_store_url_and_tags.tagging import TagExtractor, TagNormalizer
 
+FIXTURE = Path(__file__).parent / "fixtures" / "nike" / "womens-shoes.html"
 STORES = Path(__file__).parent.parent / "config" / "stores.json"
 ROBOTS = Path(__file__).parent / "data" / "nike_robots.txt"
 IMAGE = "https://static.nike.com/a/images/t_web_pw_592_v2/f_auto/u_abc,c_scale,w_1.0"
@@ -92,8 +93,10 @@ class _Page:
 def test_load_more_scrolls_and_stops_when_no_new_product_appears(grows: bool) -> None:
     page = _Page(grows)
 
-    assert asyncio.run(get_scraper_for_store("Nike").load_more(page)) is grows
+    assert asyncio.run(get_scraper_for_store("Nike").load_more(page, 0)) is grows
     assert "scrollTo" in page.scripts[-1] and "- 1200" in page.scripts[-1]
+    # Without the step up, a page that already sits at that spot does not scroll and loads nothing.
+    assert "scrollTo(0, 0)" in page.scripts[-2]
     assert page.seen == ["https://www.nike.com/t/one/AB1234-001"]
 
 
@@ -121,13 +124,13 @@ def test_no_listed_page_breaks_robots_txt() -> None:
     assert [url for url in listed if _disallowed(url)] == []
 
 
-def test_listed_pages_are_us_clothing_for_all_four_groups_within_the_budget() -> None:
+def test_listed_pages_cover_all_four_groups_within_the_budget() -> None:
     store = _store()
     listed = store["category_allow_list"]
     slugs = [url.removeprefix("https://www.nike.com/w/") for url in listed]
 
     assert {slug.split("-")[0] for slug in slugs} == {"womens", "mens", "girls", "boys"}
-    assert [s for s in slugs if re.search(r"shoe|sneaker|equipment|bags|sale|gift", s)] == []
+    assert [s for s in slugs if re.search(r"equipment|bags|sale|gift", s)] == []
     assert len(listed) * store["max_pages"] <= 500
 
 
@@ -156,3 +159,32 @@ def test_vest_polo_jersey_and_tracksuit_pages_are_tagged(slug: str, expected: li
 
 def test_jersey_the_fabric_adds_no_tops_tag() -> None:
     assert _tags("https://example.com/womens/jersey-dresses") == ["Womens", "Dresses"]
+
+
+def _shoe_pages() -> list[str]:
+    return [u for u in _store()["category_allow_list"] if re.search(r"shoes|sandals", u)]
+
+
+def test_the_main_shoe_page_of_each_group_is_listed() -> None:
+    main = ["womens-shoes-5e1x6zy7ok", "mens-shoes-nik1zy7ok"]
+    main += ["girls-shoes-3aqegzy7ok", "boys-shoes-1onrazy7ok"]
+
+    assert {f"https://www.nike.com/w/{slug}" for slug in main} <= set(_shoe_pages())
+
+
+def test_every_listed_shoe_page_gets_the_shoes_tag() -> None:
+    assert len(_shoe_pages()) == 26
+    assert [u for u in _shoe_pages() if "Shoes" not in _tags(u)] == []
+
+
+def test_shoe_page_fixture_gives_every_card() -> None:
+    soup = BeautifulSoup(FIXTURE.read_text(encoding="utf-8"), "html.parser")
+    products = get_scraper_for_store("Nike").parse_html(soup, ["Womens", "Shoes"])
+
+    assert len({p.item_link for p in products}) == len(products) == 12
+    assert all(p.item_name and p.price_amount and p.item_image_links for p in products)
+    assert (products[1].item_name, products[1].price, products[1].item_link) == (
+        "Nike Zoom Vomero 5 Women's Shoes",
+        "$170",
+        "https://www.nike.com/t/zoom-vomero-5-womens-shoes-81TPKW/IR4327-101",
+    )

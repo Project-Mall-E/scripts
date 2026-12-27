@@ -4,7 +4,8 @@ A card's title alone is too short ("Nike Solo Fleece"), so the name is the title
 subtitle. A marked-down card shows the current price and the original (struck out) one.
 
 The grid adds 24 products each time the page is scrolled near its end, and it may then hold a
-card more than once: BaseScraper.scrape keeps one product per link.
+card more than once: BaseScraper.scrape keeps one product per link. The browser can hold the page at
+the spot it scrolled to while the grid grows, so load_more goes to the top first.
 
 Image links hold commas, so only the `src` of the card's main image is read: the shared reader
 splits `srcset` on commas and would save broken links. Gift cards sit in clothing grids and are
@@ -13,6 +14,8 @@ skipped.
 Launch products (links to `/launch/r/...` and not `/t/...`) stay in the list: Nike shows them
 in the clothing grid with a name, a price and a link that opens, like any other product.
 """
+
+import asyncio
 
 from bs4 import BeautifulSoup
 from bs4.element import Tag
@@ -79,6 +82,10 @@ class NikeScraper(CardScraper):
         Returns False when none appears in time, which is the end of the list.
         """
         seen = await page.evaluate(_LINKS_JS)
+        # The browser can keep the page at this spot while the grid grows, and a scroll to where
+        # it already is loads nothing. So go up first.
+        await page.evaluate("() => window.scrollTo(0, 0)")
+        await asyncio.sleep(scroll_delay_seconds)
         await page.evaluate(
             f"() => window.scrollTo(0, document.body.scrollHeight - {SCROLL_MARGIN})"
         )
