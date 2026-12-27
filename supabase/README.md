@@ -98,6 +98,12 @@ Migration: `migrations/20261226130000_shuffled_products_by_store.sql`. Rollback:
 
 `migrations/20261226220000_remove_wrong_product_tags.sql` adds this and repairs the saved rows. Run the scrape with the current tag rules first, then the dry-run query in the migration header, and do not deploy during a scrape. Removed and added tags are kept in `product_tags_repair_backup` (no API access; drop it once the repair is settled). Rollback: `rollbacks/20261226220000_remove_wrong_product_tags.down.sql`. Check: `bash supabase/tests/remove_wrong_product_tags.sh` (needs Docker).
 
+## Gender filter
+
+A product's `gender:` values in `products.facets` come from its store tags (`Womens`, `Mens`, `Kids`, `Unisex`). The local model's value is used only for a product with no such tag. A unisex product has `gender:womens`, `gender:mens` and `gender:unisex`, so it can have more than one value. `sync_product_tags` refreshes the values and writes the row only when they change.
+
+`migrations/20261227170000_gender_facet_from_store_tags.sql` adds this and backfills the saved rows. Run the dry-run query in its header first, and do not deploy during a scrape. Rollback: `rollbacks/20261227170000_gender_facet_from_store_tags.down.sql`. Check: `bash supabase/tests/gender_facet_from_store_tags.sh` (needs Docker).
+
 ## One-time price text cleanup
 
 `migrations/20261221190000_clean_price_text.sql` removes "Was" and "now" from `products.price_text`. It keeps the old and new text in `products_price_text_backup` (no API access; drop it once the cleanup is settled). Rollback: `rollbacks/20261221190000_clean_price_text.down.sql`. Check: `bash supabase/tests/clean_price_text.sh` (needs Docker).

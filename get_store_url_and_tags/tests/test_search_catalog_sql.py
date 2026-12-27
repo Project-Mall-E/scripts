@@ -163,14 +163,27 @@ def test_shuffled_products_by_store_migration_and_rollback():
 
 
 def test_schema_file_has_the_tag_functions_of_the_migration():
-    migration = (
-        SUPABASE / "migrations" / "20261226220000_remove_wrong_product_tags.sql"
-    ).read_text()
     schema = PRODUCTS.read_text()
-    for name in ("sync_product_tags(p_product_id bigint)", "upsert_product_from_json(p jsonb)"):
-        start = migration.index(f"create or replace function public.{name}")
-        end = migration.index("\nrevoke ", start)
+    for migration_name, start_of, end_of in (
+        ("20261226220000_remove_wrong_product_tags", "upsert_product_from_json(p jsonb)", "\nrevoke "),
+        ("20261227170000_gender_facet_from_store_tags", "sync_product_tags(p_product_id bigint)", "$sync$;"),
+        ("20261227170000_gender_facet_from_store_tags", "product_search_facets(p public.products)", "$f$;"),
+    ):
+        migration = (SUPABASE / "migrations" / f"{migration_name}.sql").read_text()
+        start = migration.index(f"create or replace function public.{start_of}")
+        end = migration.index(end_of, start)
         assert migration[start:end] in schema
+
+
+@pytest.mark.skipif(shutil.which("docker") is None, reason="needs docker")
+def test_gender_facet_from_store_tags_migration_and_rollback():
+    out = subprocess.run(
+        ["bash", str(SUPABASE / "tests" / "gender_facet_from_store_tags.sh")],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert "GENDER FACET FROM STORE TAGS PASSED" in out.stdout, out.stdout + out.stderr
 
 
 @pytest.mark.skipif(shutil.which("docker") is None, reason="needs docker")
