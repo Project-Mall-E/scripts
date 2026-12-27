@@ -25,6 +25,7 @@ from . import (  # noqa: F401
     jcrew,
     nike,
     princess_polly,
+    puma,
     skims,
     vuori,
 )

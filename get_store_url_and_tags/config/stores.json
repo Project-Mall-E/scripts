@@ -896,6 +896,39 @@
         "https://bananarepublic.gap.com/browse/men/pajamas?cid=3058285",
         "https://bananarepublic.gap.com/browse/men/underwear?cid=9437"
       ]
+    },
+    {
+      "name": "Puma",
+      "homepage": "https://us.puma.com/",
+      "domain": "us.puma.com",
+      "discovery_strategy": "seed",
+      "max_pages": 5,
+      "seed_urls": [
+        "https://us.puma.com/us/en/women/shoes",
+        "https://us.puma.com/us/en/women/shoes/basketball",
+        "https://us.puma.com/us/en/women/shoes/boots-and-mids",
+        "https://us.puma.com/us/en/women/shoes/lifestyle",
+        "https://us.puma.com/us/en/women/shoes/motorsport",
+        "https://us.puma.com/us/en/women/shoes/platform-shoes",
+        "https://us.puma.com/us/en/women/shoes/running",
+        "https://us.puma.com/us/en/women/shoes/slides-and-sandals",
+        "https://us.puma.com/us/en/women/shoes/soccer",
+        "https://us.puma.com/us/en/women/shoes/suede-womens-sneakers",
+        "https://us.puma.com/us/en/women/shoes/training-and-gym",
+        "https://us.puma.com/us/en/men/shoes",
+        "https://us.puma.com/us/en/men/shoes/basketball",
+        "https://us.puma.com/us/en/men/shoes/boots-and-mids",
+        "https://us.puma.com/us/en/men/shoes/lifestyle",
+        "https://us.puma.com/us/en/men/shoes/motorsport",
+        "https://us.puma.com/us/en/men/shoes/running",
+        "https://us.puma.com/us/en/men/shoes/slides-and-sandals",
+        "https://us.puma.com/us/en/men/shoes/soccer",
+        "https://us.puma.com/us/en/men/shoes/suede-mens-sneakers",
+        "https://us.puma.com/us/en/men/shoes/training-and-gym",
+        "https://us.puma.com/us/en/kids/shoes",
+        "https://us.puma.com/us/en/kids/shoes/kids-boots-and-mids",
+        "https://us.puma.com/us/en/kids/shoes/kids-lifestyle-shoes"
+      ]
     }
   ],
   "settings": {

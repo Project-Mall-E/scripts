@@ -184,6 +184,15 @@ EXPECTED = {
             "https://www.abercrombie.com/shop/us/p/wide-leg-jean-222",
         ),
     ),
+    "Puma": (
+        "platform-shoes.html",
+        34,
+        (
+            "Palermo Moda Women's Sneakers",
+            "$95.00 $57.99",
+            "https://us.puma.com/us/en/pd/palermo-moda-sneakers-women/397727",
+        ),
+    ),
 }
 
 

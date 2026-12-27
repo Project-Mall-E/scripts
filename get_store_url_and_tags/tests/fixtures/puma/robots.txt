@@ -1,0 +1,36 @@
+User-agent: *
+Disallow: *srule
+Disallow: *cgid
+Disallow: *demandware
+Disallow: *?*style=
+Disallow: *?*sport=
+Disallow: *?*color=
+Disallow: *team=
+Disallow: *pmax=
+Disallow: *wishlist=
+Disallow: *pmin=
+Disallow: /api/getUserLocation
+Disallow: /*/wishlist/
+Disallow: */_next/
+Disallow: */proxydirectory/
+Disallow: */tmsmetrics/
+Disallow: */tmsassets/
+Allow: /_next/static/assets/icons/
+
+Allow: *.js
+Allow: *.svg
+Allow: *graphql
+Allow: */regionredirect*
+
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+
+User-agent: GPTBot
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+
+Sitemap: https://us.puma.com/sitemaps/urls/us/sitemap_index.xml
+Sitemap: https://us.puma.com/sitemaps/images/us/sitemap_index.xml
+
