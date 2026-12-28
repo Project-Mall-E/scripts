@@ -12,6 +12,7 @@ from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 from get_store_url_and_tags.scraping.scrapers import get_scraper_for_store
 from get_store_url_and_tags.scraping.scrapers.gap import CARD, VIEW_MORE, VIEW_MORE_TEXT
 from get_store_url_and_tags.tagging import TagExtractor, TagNormalizer
+from get_store_url_and_tags.tagging.size_ranges import page_size_ranges
 
 STORES = Path(__file__).parent.parent / "config" / "stores.json"
 NAMES = ("Gap", "OldNavy", "BananaRepublic")
@@ -243,6 +244,10 @@ def test_listed_pages_are_the_stores_own_clothing_pages(name: str) -> None:
     assert store["domain"] == HOSTS[name]
     assert [u for u in listed if not u.startswith(f"https://{HOSTS[name]}/browse/")] == []
     assert [u for u in listed if any(word in u for word in left_out)] == []
+    # An umbrella size range page names no type: its products get them from their names.
     assert [
-        u for u in listed if not types & set(normalizer.normalize(extractor.extract(url=u)))
+        u
+        for u in listed
+        if not types & set(normalizer.normalize(extractor.extract(url=u)))
+        and not page_size_ranges(name, u)
     ] == []

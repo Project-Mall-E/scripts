@@ -15,7 +15,7 @@ from ..filters.robots_checker import RobotsChecker
 from ..models import Product, StoreLink
 from ..summary import ScrapeStats
 from ..tagging.gender import apply_gender
-from ..tagging.size_ranges import apply_size_ranges
+from ..tagging.size_ranges import add_name_types, apply_size_ranges
 from ..utils.browser import BrowserPool, DisplayError
 from ..utils.crawl_guard import DEFAULT_SUSPECT_BLOCK_BYTES, CrawlGuard
 from ..utils.logger import get_logger
@@ -446,6 +446,7 @@ class ScrapingOrchestrator:
                     suspect_block_bytes=suspect_limit,
                 )
                 logger.info("Found %d products at %s", len(batch), entry.url)
+                add_name_types(batch, store_name, entry.url, entry.tags)
                 if batch and saver is None:
                     self.guard.mark_category_fetched(entry.url)
                 elif batch:

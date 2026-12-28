@@ -210,9 +210,10 @@ def test_every_listed_page_gets_a_clothing_type_tag() -> None:
     listed = _store()["category_allow_list"]
 
     assert len(set(listed)) == len(listed)
+    # "maternity-wear" holds every type: its products get them from their names.
     assert [
         u for u in listed if not types & set(normalizer.normalize(extractor.extract(url=u)))
-    ] == []
+    ] == ["https://skims.com/collections/maternity-wear"]
 
 
 def test_listed_pages_leave_out_sale_gift_and_accessory_pages() -> None:

@@ -138,7 +138,9 @@ def normalized_sizes(product: Product) -> list[dict]:
     for size in product.sizes:
         label = size["label"]
         number = re.fullmatch(r"\s*(\d{2})\s*", label)
-        waist = number is not None and bool(tags & _BOTTOM_TAGS) and int(number[1]) >= _SMALLEST_WAIST
+        waist = (
+            number is not None and bool(tags & _BOTTOM_TAGS) and int(number[1]) >= _SMALLEST_WAIST
+        )
         known = normalize_size(label, gender, shoe="Shoes" in tags, waist=waist)
         system, value = known or (None, None)
         result.append({**size, "system": system, "value": value})

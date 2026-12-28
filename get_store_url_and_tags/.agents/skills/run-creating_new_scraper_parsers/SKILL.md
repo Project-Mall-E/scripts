@@ -102,6 +102,12 @@ Import the module in `scraping/scrapers/__init__.py`: `from . import loft`. The 
 
 ---
 
+## Size range pages
+
+Add the store's plus, petite, tall, big and tall, and maternity clothing pages with the first version of its page list. Check the site's menu as well as its sitemap. See "Size range pages" in `README.md`.
+
+---
+
 ## Step 5: Verify
 
 With venv activated, run the pipeline for the new store and check that parsed fields look correct:

@@ -344,6 +344,7 @@ class DiscoveryOrchestrator:
             self.robots_checker,
             self.tag_extractor,
             self.tag_normalizer,
+            {s.name: s.default_gender for s in stores_to_process if s.default_gender},
         )
 
         return entries

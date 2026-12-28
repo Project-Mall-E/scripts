@@ -8,7 +8,9 @@ import re
 from urllib.parse import unquote, urlsplit
 
 from ..models.product import Product
+from .normalizer import TagNormalizer
 from .sizes import normalized_sizes
+from .vocabulary import TAG_VOCABULARY
 
 SIZE_RANGES = ("standard", "plus", "petite", "tall", "big-tall", "maternity")
 
@@ -87,6 +89,13 @@ def _match(text: str, rules: dict[str, str], extra: dict[str, str]) -> set[str]:
     return found
 
 
+def is_range_only_page(store: str, url: str) -> bool:
+    """True for a page named for a size range and nothing else, such as /collections/petite or
+    /collections/princess-polly-curve. A trend page such as /collections/curve-halloween is not."""
+    name = urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1].lower().replace("-", "")
+    return name.replace(store.lower(), "") in {"curve", "petite", "tall", "maternitywear"}
+
+
 def page_size_ranges(store: str, url: str) -> list[str]:
     """The ranges that the address of a category page names."""
     path = unquote(urlsplit(url).path).lower().replace("-", " ").replace("_", " ").rstrip("/")
@@ -124,6 +133,62 @@ def sizes_size_ranges(sizes: list[dict], tags: list[str]) -> list[str]:
             ):
                 found.add(limit["range"])
     return ordered(found)
+
+
+# The garment words of a product name, by clothing type. The tag words for page addresses also
+# hold fabrics and cuts ("Denim Jacket", "Fleece Joggers", "Boot-Cut Jeans"), so they do not fit.
+_GARMENTS: dict[str, str] = {
+    "T-Shirts": r"t-shirts?|tees?",
+    "Tops": r"tops?|shirts?|blouses?|bodysuits?|corsets?|polos?|jerseys?|tanks?|camis?|tunics?"
+    r"|henleys?|singlets?",
+    "Bottoms": r"pants?|trousers?|leggings?|joggers?|sweatpants|tights|capris?|overalls?",
+    "Jeans": r"jeans?",
+    "Shorts": r"shorts?(?![- ]sleeve)|jorts",
+    "Skirts": r"skirts?|skorts?",
+    "Dresses": r"dress(?:es)?|gowns?|rompers?|jumpsuits?|playsuits?|catsuits?",
+    "Outerwear": r"jackets?|coats?|blazers?|parkas?|puffers?|vests?|trench",
+    "Sweaters": r"sweaters?|jumpers?|pullovers?|cardigans?|hoodies?|sweatshirts?",
+    "Swimwear": r"swimsuits?|bikinis?",
+    "Underwear": r"bras?|bralettes?|panty|panties|boxers?|briefs?|thongs?",
+    "Sleepwear": r"pajamas?",
+    "Sets": r"sets?",
+}
+_GARMENT = re.compile(
+    "|".join(rf"(?P<t{n}>\b(?:{words})\b)" for n, words in enumerate(_GARMENTS.values()))
+)
+
+
+def name_types(name: str) -> list[str]:
+    """The clothing types that a product name states: that of its last garment word, so that
+    "T-Shirt Mini Dress" is a dress. Swim and sports bra words add their own type."""
+    text = " ".join(name.lower().split())
+    # "Pant in wool flannel", "Pant Set for Women": the garment comes before these words.
+    matches = list(_GARMENT.finditer(re.split(r" (?:in|with|for) ", text)[0]))
+    if not matches:
+        return []
+    found = [list(_GARMENTS)[int(matches[-1].lastgroup[1:])]]
+    if re.search(r"\bswim\b", text):
+        found.append("Swimwear")
+    if re.search(r"\bsports? bras?\b", text):
+        found.append("Activewear")
+    return found
+
+
+def add_name_types(products: list[Product], store: str, url: str, page_tags: list[str]) -> None:
+    """On a size range page that names no clothing type, such as /collections/petite, give each
+    product the types that its name states. A name that states none gets none."""
+    if set(TAG_VOCABULARY["category"]) & set(page_tags) or not page_size_ranges(store, url):
+        return
+    normalizer = TagNormalizer()
+    for product in products:
+        found = name_types(product.item_name or "")
+        if not found:
+            continue
+        product.tags = normalizer.normalize([*product.tags, *found])
+        product.categories = [
+            {**c, "tags": normalizer.normalize([*(c.get("tags") or []), *found])}
+            for c in product.categories
+        ]
 
 
 def apply_size_ranges(products: list[Product]) -> None:

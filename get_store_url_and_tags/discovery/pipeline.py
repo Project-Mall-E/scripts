@@ -8,6 +8,7 @@ from ..filters.robots_checker import RobotsChecker
 from ..models import DiscoveredURL, StoreLink
 from ..tagging.normalizer import TagNormalizer
 from ..tagging.rules import TagExtractor
+from ..tagging.size_ranges import is_range_only_page
 from ..utils.logger import get_logger
 from ..utils.urls import normalize_url
 
@@ -50,8 +51,12 @@ def tag_urls(
     urls: list[DiscoveredURL],
     tag_extractor: TagExtractor,
     tag_normalizer: TagNormalizer,
+    default_genders: dict[str, str] | None = None,
 ) -> list[StoreLink]:
-    """Extract and normalize tags for discovered URLs."""
+    """Extract and normalize tags for discovered URLs.
+
+    A page such as /collections/petite names only a size range and no tag; it gets the store's
+    default gender, and its products get their clothing types from their names."""
     entries = []
 
     for url in urls:
@@ -63,6 +68,10 @@ def tag_urls(
         )
 
         normalized_tags = tag_normalizer.normalize(raw_tags)
+
+        gender = (default_genders or {}).get(url.store_name)
+        if not normalized_tags and gender and is_range_only_page(url.store_name, url.url):
+            normalized_tags = [gender]
 
         if normalized_tags:
             entries.append(
@@ -81,6 +90,7 @@ async def process(
     robots_checker: RobotsChecker,
     tag_extractor: TagExtractor,
     tag_normalizer: TagNormalizer,
+    default_genders: dict[str, str] | None = None,
 ) -> list[StoreLink]:
     """
     Filter by robots.txt, deduplicate, then tag.
@@ -95,7 +105,7 @@ async def process(
     unique_urls = deduplicate_urls(filtered)
     logger.info("Deduplicated to %d unique URLs", len(unique_urls))
 
-    entries = tag_urls(unique_urls, tag_extractor, tag_normalizer)
+    entries = tag_urls(unique_urls, tag_extractor, tag_normalizer, default_genders)
     logger.info("Tagged %d URLs", len(entries))
 
     return entries

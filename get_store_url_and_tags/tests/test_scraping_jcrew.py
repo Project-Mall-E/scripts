@@ -226,14 +226,17 @@ def test_every_listed_page_gets_a_clothing_type_tag() -> None:
     listed = _store()["category_allow_list"]
 
     assert len(set(listed)) == len(listed)
+    # The petite page holds every type: its products get them from their names.
     assert [
         u for u in listed if not types & set(normalizer.normalize(extractor.extract(url=u)))
-    ] == []
+    ] == ["https://www.jcrew.com/dplp/womens-petite-clothing"]
 
 
 def test_listed_pages_are_clothing_pages_that_robots_allows() -> None:
     listed = _store()["category_allow_list"]
     left_out = ("sale", "gift", "trend", "accessor", "slippers", "sunglasses", "necessities", ",")
 
-    assert [u for u in listed if "/categories/clothing/" not in u] == []
+    assert [u for u in listed if "/categories/clothing/" not in u] == [
+        "https://www.jcrew.com/dplp/womens-petite-clothing"
+    ]
     assert [u for u in listed if any(word in u for word in left_out)] == []

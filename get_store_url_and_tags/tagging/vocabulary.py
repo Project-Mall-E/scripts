@@ -20,6 +20,8 @@ TAG_VOCABULARY: dict[str, dict[str, list[str]]] = {
             "aerie",
             "aritzia",
             "ladies",
+            "maternity",
+            "petites",
             "lady",
             "female",
             "her",

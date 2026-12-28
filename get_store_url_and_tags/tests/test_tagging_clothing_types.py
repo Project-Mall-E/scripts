@@ -83,6 +83,20 @@ def test_phrases_and_words_that_must_not_match(slug: str, expected: set[str]) ->
     assert _types(slug) == expected
 
 
+# Size range pages with every type on them: their products get the types from their names.
+UMBRELLA_RANGE_PAGES = {
+    "https://bananarepublic.gap.com/browse/women/petites?cid=1178236",
+    "https://bananarepublic.gap.com/browse/women/tall?cid=1008735",
+    "https://edikted.com/collections/petite",
+    "https://edikted.com/collections/tall",
+    "https://oldnavy.gap.com/browse/women/petite?cid=3054307",
+    "https://oldnavy.gap.com/browse/women/tall?cid=3054308",
+    "https://skims.com/collections/maternity-wear",
+    "https://www.jcrew.com/dplp/womens-petite-clothing",
+    "https://www.nike.com/w/mens-big-tall-clothing-6ymx6zau499znik1",
+}
+
+
 def test_every_listed_page_of_every_store_gets_a_clothing_type() -> None:
     types = set(TagExtractor().rules["category"])
     stores = json.loads(STORES.read_text(encoding="utf-8"))["stores"]
@@ -96,4 +110,4 @@ def test_every_listed_page_of_every_store_gets_a_clothing_type() -> None:
     untyped = {url for _, url in listed if not types & set(_tags(url))}
 
     assert listed
-    assert untyped == ALL_PRODUCT_PAGES | TYPED_BY_PARSER
+    assert untyped == ALL_PRODUCT_PAGES | TYPED_BY_PARSER | UMBRELLA_RANGE_PAGES

@@ -72,7 +72,10 @@
         "https://www.abercrombie.com/shop/us/mens-jeans-bottoms",
         "https://www.abercrombie.com/shop/us/mens-pants-bottoms",
         "https://www.abercrombie.com/shop/us/mens-sweatpants-bottoms",
-        "https://www.abercrombie.com/shop/us/mens-shorts-bottoms"
+        "https://www.abercrombie.com/shop/us/mens-shorts-bottoms",
+        "https://www.abercrombie.com/shop/us/womens-petite-dresses-dresses-and-jumpsuits",
+        "https://www.abercrombie.com/shop/us/womens-bottoms-maternity-jeans-jeans",
+        "https://www.abercrombie.com/shop/us/mens-tall-tops-tops"
       ],
       "sitemap_urls": ["https://www.abercrombie.com/api/ecomm/util/sitemap/category?targetStoreId=10051&targetLangId=-1"]
     },
@@ -166,7 +169,9 @@
         "https://edikted.com/collections/sleepwear",
         "https://edikted.com/collections/loungewear",
         "https://edikted.com/collections/bralettes",
-        "https://edikted.com/collections/underwear"
+        "https://edikted.com/collections/underwear",
+        "https://edikted.com/collections/petite",
+        "https://edikted.com/collections/tall"
       ],
       "sitemap_urls": ["https://edikted.com/sitemap.xml"]
     },
@@ -369,8 +374,6 @@
       "max_pages": 5,
       "category_allow_list": [
         "https://www.nike.com/w/womens-tops-t-shirts-5e1x6z9om13",
-        "https://www.nike.com/w/womens-graphic-t-shirts-5e1x6z5shrv",
-        "https://www.nike.com/w/womens-long-sleeve-shirts-4cvaez5e1x6",
         "https://www.nike.com/w/womens-polos-5e1x6z9uaqm",
         "https://www.nike.com/w/womens-jerseys-5e1x6z5l6ka",
         "https://www.nike.com/w/womens-bodysuits-2a768z5e1x6",
@@ -378,9 +381,7 @@
         "https://www.nike.com/w/womens-sweatshirts-5e1x6zb43ua",
         "https://www.nike.com/w/womens-sweaters-164ijz5e1x6",
         "https://www.nike.com/w/womens-jackets-vests-50r7yz5e1x6",
-        "https://www.nike.com/w/womens-vests-5e1x6z5mq3h",
         "https://www.nike.com/w/womens-pants-and-tights-2kq19z5e1x6",
-        "https://www.nike.com/w/womens-tights-leggings-29sh2z5e1x6",
         "https://www.nike.com/w/womens-joggers-sweatpants-5e1x6zaepf0",
         "https://www.nike.com/w/womens-shorts-38fphz5e1x6",
         "https://www.nike.com/w/womens-skirts-and-dresses-5e1x6z8y3qp",
@@ -390,9 +391,6 @@
         "https://www.nike.com/w/womens-swimsuits-5e1x6z8c01c",
         "https://www.nike.com/w/womens-tracksuits-1ll2wz5e1x6",
         "https://www.nike.com/w/mens-tops-t-shirts-9om13znik1",
-        "https://www.nike.com/w/mens-graphic-t-shirts-5shrvznik1",
-        "https://www.nike.com/w/mens-long-sleeve-shirts-4cvaeznik1",
-        "https://www.nike.com/w/mens-short-sleeve-shirts-6cb3pznik1",
         "https://www.nike.com/w/mens-tank-tops-sleeveless-shirts-18iwiznik1",
         "https://www.nike.com/w/mens-polos-9uaqmznik1",
         "https://www.nike.com/w/mens-jerseys-3a41eznik1",
@@ -400,24 +398,19 @@
         "https://www.nike.com/w/mens-hoodies-and-pullovers-6riveznik1",
         "https://www.nike.com/w/mens-sweatshirts-b43uaznik1",
         "https://www.nike.com/w/mens-jackets-vests-50r7yznik1",
-        "https://www.nike.com/w/mens-vests-5mq3hznik1",
         "https://www.nike.com/w/mens-pants-and-tights-2kq19znik1",
-        "https://www.nike.com/w/mens-tights-leggings-29sh2znik1",
         "https://www.nike.com/w/mens-joggers-sweatpants-aepf0znik1",
         "https://www.nike.com/w/mens-shorts-38fphznik1",
         "https://www.nike.com/w/mens-underwear-9plciznik1",
         "https://www.nike.com/w/mens-swimsuits-8c01cznik1",
         "https://www.nike.com/w/mens-tracksuits-1ll2wznik1",
         "https://www.nike.com/w/girls-tops-t-shirts-3aqegz9om13",
-        "https://www.nike.com/w/girls-graphic-t-shirts-3aqegz5shrv",
-        "https://www.nike.com/w/girls-long-sleeve-shirts-3aqegz4cvae",
         "https://www.nike.com/w/girls-short-sleeve-shirts-3aqegz6cb3p",
         "https://www.nike.com/w/girls-polos-3aqegz9uaqm",
         "https://www.nike.com/w/girls-jerseys-3a41ez3aqeg",
         "https://www.nike.com/w/girls-bodysuits-2a768z3aqeg",
         "https://www.nike.com/w/girls-hoodies-and-pullovers-3aqegz6rive",
         "https://www.nike.com/w/girls-jackets-vests-3aqegz50r7y",
-        "https://www.nike.com/w/girls-vests-3aqegz5mq3h",
         "https://www.nike.com/w/girls-pants-and-tights-2kq19z3aqeg",
         "https://www.nike.com/w/girls-tights-leggings-29sh2z3aqeg",
         "https://www.nike.com/w/girls-joggers-sweatpants-3aqegzaepf0",
@@ -428,14 +421,12 @@
         "https://www.nike.com/w/girls-swimsuits-3aqegz8c01c",
         "https://www.nike.com/w/girls-tracksuits-1ll2wz3aqeg",
         "https://www.nike.com/w/boys-tops-t-shirts-1onraz9om13",
-        "https://www.nike.com/w/boys-graphic-t-shirts-1onraz5shrv",
         "https://www.nike.com/w/boys-long-sleeve-shirts-1onraz4cvae",
         "https://www.nike.com/w/boys-short-sleeve-shirts-1onraz6cb3p",
         "https://www.nike.com/w/boys-polos-1onraz9uaqm",
         "https://www.nike.com/w/boys-jerseys-1onraz3a41e",
         "https://www.nike.com/w/boys-hoodies-and-pullovers-1onraz6rive",
         "https://www.nike.com/w/boys-jackets-vests-1onraz50r7y",
-        "https://www.nike.com/w/boys-vests-1onraz5mq3h",
         "https://www.nike.com/w/boys-pants-and-tights-1onraz2kq19",
         "https://www.nike.com/w/boys-tights-leggings-1onraz29sh2",
         "https://www.nike.com/w/boys-joggers-sweatpants-1onrazaepf0",
@@ -467,7 +458,21 @@
         "https://www.nike.com/w/boys-lifestyle-shoes-13jrmz1onrazy7ok",
         "https://www.nike.com/w/boys-running-shoes-1onraz37v7jzy7ok",
         "https://www.nike.com/w/boys-basketball-shoes-1onraz3glsmzy7ok",
-        "https://www.nike.com/w/boys-sandals-slides-1onrazfl76"
+        "https://www.nike.com/w/boys-sandals-slides-1onrazfl76",
+        "https://www.nike.com/w/womens-plus-size-tops-t-shirts-5e1x6z8mjm2z9om13",
+        "https://www.nike.com/w/womens-plus-size-hoodies-and-pullovers-5e1x6z6rivez8mjm2",
+        "https://www.nike.com/w/womens-plus-size-pants-and-tights-2kq19z5e1x6z8mjm2",
+        "https://www.nike.com/w/womens-plus-size-tights-leggings-29sh2z5e1x6z8mjm2",
+        "https://www.nike.com/w/womens-plus-size-shorts-38fphz5e1x6z8mjm2",
+        "https://www.nike.com/w/womens-plus-size-sports-bras-40qgmz5e1x6z8mjm2",
+        "https://www.nike.com/w/womens-plus-size-jackets-vests-50r7yz5e1x6z8mjm2",
+        "https://www.nike.com/w/womens-plus-size-skirts-and-dresses-5e1x6z8mjm2z8y3qp",
+        "https://www.nike.com/w/womens-maternity-tops-t-shirts-5e1x6z9om13zfl9s",
+        "https://www.nike.com/w/womens-maternity-pants-and-tights-2kq19z5e1x6zfl9s",
+        "https://www.nike.com/w/womens-maternity-shorts-38fphz5e1x6zfl9s",
+        "https://www.nike.com/w/womens-maternity-sports-bras-40qgmz5e1x6zfl9s",
+        "https://www.nike.com/w/mens-big-tall-clothing-6ymx6zau499znik1",
+        "https://www.nike.com/w/mens-big-tall-pants-and-tights-2kq19zau499znik1"
       ]
     },
     {
@@ -514,7 +519,9 @@
         "https://www.gymshark.com/collections/underwear/mens",
         "https://www.gymshark.com/collections/loungewear/mens",
         "https://www.gymshark.com/collections/tracksuits/mens",
-        "https://www.gymshark.com/collections/matching-sets/mens"
+        "https://www.gymshark.com/collections/matching-sets/mens",
+        "https://www.gymshark.com/collections/petite-leggings/womens",
+        "https://www.gymshark.com/collections/tall-leggings/womens"
       ]
     },
     {
@@ -566,7 +573,9 @@
         "https://vuoriclothing.com/collections/joggers",
         "https://vuoriclothing.com/collections/boardshorts",
         "https://vuoriclothing.com/collections/mens-denim",
-        "https://vuoriclothing.com/collections/mens-underwear"
+        "https://vuoriclothing.com/collections/mens-underwear",
+        "https://vuoriclothing.com/collections/womens-petite-bottoms",
+        "https://vuoriclothing.com/collections/womens-tall-bottoms"
       ]
     },
     {
@@ -662,7 +671,8 @@
         "https://skims.com/collections/nikeskims-bodysuits",
         "https://skims.com/collections/nikeskims-tops",
         "https://skims.com/collections/nikeskims-jackets-outerwear",
-        "https://skims.com/collections/nikeskims-skirts"
+        "https://skims.com/collections/nikeskims-skirts",
+        "https://skims.com/collections/maternity-wear"
       ]
     },
     {
@@ -740,7 +750,8 @@
         "https://www.jcrew.com/plp/boys/categories/clothing/swim-and-rash-guards/trunks",
         "https://www.jcrew.com/plp/boys/categories/clothing/swim-and-rash-guards/board-shorts",
         "https://www.jcrew.com/plp/boys/categories/clothing/swim-and-rash-guards/pool-shorts",
-        "https://www.jcrew.com/plp/boys/categories/clothing/swim-and-rash-guards/rash-guards"
+        "https://www.jcrew.com/plp/boys/categories/clothing/swim-and-rash-guards/rash-guards",
+        "https://www.jcrew.com/dplp/womens-petite-clothing"
       ]
     },
     {
@@ -799,7 +810,14 @@
         "https://www.gap.com/browse/boys/sweatshirts-and-sweatpants?cid=1117991",
         "https://www.gap.com/browse/boys/coats-and-jackets?cid=6205",
         "https://www.gap.com/browse/boys/swimsuits?cid=1075793",
-        "https://www.gap.com/browse/boys/pajamas?cid=9470"
+        "https://www.gap.com/browse/boys/pajamas?cid=9470",
+        "https://www.gap.com/browse/maternity/dresses?cid=1008565",
+        "https://www.gap.com/browse/maternity/jeans?cid=6013",
+        "https://www.gap.com/browse/maternity/pants?cid=1014425",
+        "https://www.gap.com/browse/maternity/shorts?cid=1025764",
+        "https://www.gap.com/browse/maternity/skirts?cid=3026780",
+        "https://www.gap.com/browse/maternity/sweaters?cid=1019160",
+        "https://www.gap.com/browse/maternity/t-shirts-and-tanks?cid=6049"
       ]
     },
     {
@@ -860,7 +878,15 @@
         "https://oldnavy.gap.com/browse/boys/sweatshirts-and-sweatpants?cid=51197",
         "https://oldnavy.gap.com/browse/boys/coats-and-jackets?cid=60051",
         "https://oldnavy.gap.com/browse/boys/swimsuits?cid=5948",
-        "https://oldnavy.gap.com/browse/boys/pajamas?cid=36319"
+        "https://oldnavy.gap.com/browse/boys/pajamas?cid=36319",
+        "https://oldnavy.gap.com/browse/maternity/bottoms?cid=1126887",
+        "https://oldnavy.gap.com/browse/maternity/dresses-and-jumpsuits?cid=48687",
+        "https://oldnavy.gap.com/browse/maternity/jeans?cid=5848",
+        "https://oldnavy.gap.com/browse/maternity/pants?cid=5856",
+        "https://oldnavy.gap.com/browse/maternity/t-shirts?cid=5798",
+        "https://oldnavy.gap.com/browse/maternity/tops?cid=1090999",
+        "https://oldnavy.gap.com/browse/women/petite?cid=3054307",
+        "https://oldnavy.gap.com/browse/women/tall?cid=3054308"
       ]
     },
     {
@@ -899,7 +925,19 @@
         "https://bananarepublic.gap.com/browse/men/suits?cid=75310",
         "https://bananarepublic.gap.com/browse/men/swim?cid=1093753",
         "https://bananarepublic.gap.com/browse/men/pajamas?cid=3058285",
-        "https://bananarepublic.gap.com/browse/men/underwear?cid=9437"
+        "https://bananarepublic.gap.com/browse/men/underwear?cid=9437",
+        "https://bananarepublic.gap.com/browse/petites/jeans?cid=5170",
+        "https://bananarepublic.gap.com/browse/petites/pants?cid=24906",
+        "https://bananarepublic.gap.com/browse/petites/sweaters?cid=5176",
+        "https://bananarepublic.gap.com/browse/women/petites?cid=1178236",
+        "https://bananarepublic.gap.com/browse/women/tall?cid=1008735",
+        "https://bananarepublic.gap.com/browse/mens-tall/blazers?cid=1127361",
+        "https://bananarepublic.gap.com/browse/mens-tall/casual-shirts?cid=1126983",
+        "https://bananarepublic.gap.com/browse/mens-tall/coats-and-jackets?cid=1127084",
+        "https://bananarepublic.gap.com/browse/mens-tall/polos?cid=1126984",
+        "https://bananarepublic.gap.com/browse/mens-tall/suits?cid=1127089",
+        "https://bananarepublic.gap.com/browse/mens-tall/sweaters?cid=1127081",
+        "https://bananarepublic.gap.com/browse/mens-tall/tee-shop?cid=1126987"
       ]
     },
     {

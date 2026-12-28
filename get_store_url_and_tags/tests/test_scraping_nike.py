@@ -141,7 +141,10 @@ def _tags(url: str) -> list[str]:
 def test_every_listed_page_gets_a_clothing_type_tag() -> None:
     types = set(TagExtractor().rules["category"])
 
-    assert [u for u in _store()["category_allow_list"] if not types & set(_tags(u))] == []
+    untyped = [u for u in _store()["category_allow_list"] if not types & set(_tags(u))]
+
+    # "Big & Tall Clothing" holds every type: its products get them from their names.
+    assert untyped == ["https://www.nike.com/w/mens-big-tall-clothing-6ymx6zau499znik1"]
 
 
 @pytest.mark.parametrize(
