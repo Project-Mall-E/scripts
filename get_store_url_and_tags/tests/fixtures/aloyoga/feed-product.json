@@ -1,0 +1,37 @@
+{
+ "handle": "a0485w-womens-pulse-grip-sock-candy-heart-pink",
+ "title": "Women's Pulse Grip Sock - Candy Heart Pink",
+ "options": [
+  {
+   "name": "Color",
+   "position": 1,
+   "values": [
+    "Candy Heart Pink"
+   ]
+  },
+  {
+   "name": "Size",
+   "position": 2,
+   "values": [
+    "S/M",
+    "M/L"
+   ]
+  }
+ ],
+ "variants": [
+  {
+   "title": "Candy Heart Pink / S/M",
+   "option1": "Candy Heart Pink",
+   "option2": "S/M",
+   "option3": null,
+   "available": true
+  },
+  {
+   "title": "Candy Heart Pink / M/L",
+   "option1": "Candy Heart Pink",
+   "option2": "M/L",
+   "option3": null,
+   "available": false
+  }
+ ]
+}

@@ -83,6 +83,7 @@ def format_check(result: CheckResult) -> str:
         lines.append(f"Dropped:   {result.cards_dropped} incomplete cards")
     shares = missing_field_shares(result.products)
     if shares:
+        lines.append(f"With sizes: {sum(1 for p in result.products if p.sizes)}")
         lines.append("Missing fields:")
         lines.extend(f"  {name:<13}{share:>4.0%}" for name, share in shares.items())
         lines.append("Sample products:")

@@ -24,6 +24,7 @@ _AMOUNT_RE = re.compile(r"\$\s?\d[\d.,]*")
 class EdiktedScraper(CardScraper):
     STORE_NAME = STORE_NAME
     BASE_URL = "https://edikted.com"
+    shopify_size_feed = True
 
     card_selectors = [".collection__products-list product-card.product-card"]
     name_selectors = [".product-card__title"]

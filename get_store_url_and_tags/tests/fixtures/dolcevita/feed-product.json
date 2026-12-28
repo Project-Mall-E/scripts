@@ -1,0 +1,52 @@
+{
+ "handle": "crescent-buckle-belt-black",
+ "title": "CRESCENT BUCKLE MIXED METAL BELT BLACK",
+ "options": [
+  {
+   "name": "Color",
+   "position": 1,
+   "values": [
+    "BLACK"
+   ]
+  },
+  {
+   "name": "Size",
+   "position": 2,
+   "values": [
+    "XS/S",
+    "M/L",
+    "XL/XXL"
+   ]
+  },
+  {
+   "name": "Color Code",
+   "position": 3,
+   "values": [
+    "BLK"
+   ]
+  }
+ ],
+ "variants": [
+  {
+   "title": "BLACK / XS/S / BLK",
+   "option1": "BLACK",
+   "option2": "XS/S",
+   "option3": "BLK",
+   "available": false
+  },
+  {
+   "title": "BLACK / M/L / BLK",
+   "option1": "BLACK",
+   "option2": "M/L",
+   "option3": "BLK",
+   "available": false
+  },
+  {
+   "title": "BLACK / XL/XXL / BLK",
+   "option1": "BLACK",
+   "option2": "XL/XXL",
+   "option3": "BLK",
+   "available": true
+  }
+ ]
+}

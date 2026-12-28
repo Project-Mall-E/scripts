@@ -6,7 +6,15 @@ baby (months) and one-size. Values are never converted between systems.
 """
 
 import re
+from collections.abc import Iterable
 
+from ..models.product import Product
+
+_BOTTOM_TAGS = {"Jeans", "Bottoms", "Shorts", "Skirts"}
+# A bare number this large on a bottom is a waist in inches, not a dress size.
+_SMALLEST_WAIST = 23
+# "3.5M/5W": one shoe in its men's and its women's number.
+_UNISEX_SHOE = re.compile(r"\d{1,2}(?:\.5)? ?m ?/ ?\d{1,2}(?:\.5)? ?w")
 _ONE_SIZE = {"one size", "onesize", "os", "o/s", "osfa", "one size fits all"}
 _WORDS = {
     "extra extra small": "XXS",
@@ -44,6 +52,14 @@ def normalize_size(
     text = " ".join(label.strip().lower().split())
     if text in _ONE_SIZE:
         return ("one-size", "one-size")
+    if text.startswith("shoe "):
+        text, shoe = text.removeprefix("shoe "), True
+    if _UNISEX_SHOE.fullmatch(text):
+        marked = dict((mark, number) for number, mark in re.findall(r"([\d.]+) ?([mw])", text))
+        wanted = {"womens": "w", "mens": "m"}.get(gender or "")
+        if wanted is None:
+            return None
+        return ("shoe-women" if wanted == "w" else "shoe-men", marked[wanted])
     if shoe:
         return _shoe(text, gender)
     if re.fullmatch(r"[2-5]t", text):
@@ -65,7 +81,7 @@ def normalize_size(
     inches = re.fullmatch(r"w ?(\d{2})", text)
     if inches:
         return ("waist", inches[1])
-    number = re.fullmatch(r"(?:size )?(00|\d{1,2})(w?)", text)
+    number = re.fullmatch(r"(?:size |us )?(00|\d{1,2})(w?)", text)
     if number and int(number[1]) <= 40:
         value, wide = number[1], number[2].upper()
         if waist and not wide:
@@ -95,3 +111,35 @@ def _shoe(text: str, gender: str | None) -> tuple[str, str] | None:
     number = re.fullmatch(r"(?:us )?(\d{1,2}(?:\.5)?)", text)
     system = {"womens": "shoe-women", "mens": "shoe-men", "kids": "shoe-kids"}.get(gender or "")
     return (system, number[1]) if number and system else None
+
+
+def merge_sizes(pairs: Iterable[tuple[str, bool | None]]) -> list[dict]:
+    """One {"label", "in_stock"} per label, in first-seen order. A label is in stock when any of
+    its entries is, sold out when all are, and not known (None) otherwise."""
+    states: dict[str, list[bool | None]] = {}
+    for label, in_stock in pairs:
+        clean = " ".join(label.split())
+        if clean:
+            states.setdefault(clean, []).append(in_stock)
+    return [
+        {"label": label, "in_stock": True if True in seen else None if None in seen else False}
+        for label, seen in states.items()
+    ]
+
+
+def normalized_sizes(product: Product) -> list[dict]:
+    """The product's sizes with "system" and "value" read from each label (None when the label is
+    not known). The product's gender and category tags say what a bare number means."""
+    tags = set(product.tags)
+    gender = "kids" if "Kids" in tags else None
+    if gender is None and len(tags & {"Womens", "Mens"}) == 1:
+        gender = "womens" if "Womens" in tags else "mens"
+    result = []
+    for size in product.sizes:
+        label = size["label"]
+        number = re.fullmatch(r"\s*(\d{2})\s*", label)
+        waist = number is not None and bool(tags & _BOTTOM_TAGS) and int(number[1]) >= _SMALLEST_WAIST
+        known = normalize_size(label, gender, shoe="Shoes" in tags, waist=waist)
+        system, value = known or (None, None)
+        result.append({**size, "system": system, "value": value})
+    return result

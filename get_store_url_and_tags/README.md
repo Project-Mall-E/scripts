@@ -67,6 +67,19 @@ Hollister (same platform as Abercrombie) needs `--headless=false`: a headless se
 
 A store whose JSON-LD lists only one photo can give the stage its own gallery reader: override `gallery_images(soup)` on the store's scraper. Abercrombie does: it reads every photo in the page's image section (`model1`, `prod1`, `life1` ...), dedupes by image id, and saves each at `policy=product-large` with its view name. Its image host ignores the Scene7 `req=exists` check, so the page is the only source. Run it with `--headless=false`: headless gets the bot check on the first page, and even headed Abercrombie answers "Client Challenge" after a few pages in one session. The crawl guard then backs off and stops the store for the run; the other stores go on.
 
+### Sizes and stock
+
+Each product has `sizes`: a list of `{"label", "system", "value", "in_stock"}`. `in_stock` is `null` when the store does not say, and `system` and `value` are `null` for a label the normalizer (`tagging/sizes.py`) does not know. The log names each unknown label once per store, and the run summary column `With sizes` counts the products that have sizes.
+
+| Store | Where the sizes come from | Extra page loads |
+|---|---|---|
+| Alo Yoga, Brandy Melville, Dolce Vita, Edikted | the public Shopify feed `/products.json` (`shopify_size_feed` on the scraper), read once per run | about one per 250 products |
+| Altar'd State | the size swatches on the listing card | none |
+| Gymshark | the listing page's own data (first 60 products of a category) | none |
+| Other stores | the product page's JSON-LD, only with `--enrich-pdp` and only when the page gives sizes | one per product |
+
+The feed pages count against the daily page budget. Princess Polly's `robots.txt` disallows the feed with `?limit`, so it has no listing sizes.
+
 ### Robots.txt Crawl-delay
 If a store's robots.txt has a `Crawl-delay` for `robots_agent` (or for `*`), that many seconds is the minimum delay for the store. The crawl guard (product pages) and the link crawler use the larger of this and their own delay; a larger own delay wins. The log says once per store which delay is used. Navigation discovery loads one page per store, so it has no delay to raise. `Request-rate` is not read.
 

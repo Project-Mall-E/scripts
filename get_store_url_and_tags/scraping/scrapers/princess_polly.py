@@ -17,6 +17,7 @@ STORE_NAME = "PrincessPolly"
 class PrincessPollyScraper(CardScraper):
     STORE_NAME = STORE_NAME
     BASE_URL = "https://us.princesspolly.com"
+    # No size feed: robots.txt disallows "?limit", and 30 products a page is over the daily budget.
 
     card_selectors = ["div.product-tile"]
     name_selectors = ["a.product-tile__name"]

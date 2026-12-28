@@ -1,0 +1,29 @@
+{
+ "handle": "basic-underwear-2",
+ "title": "Basic Underwear",
+ "options": [
+  {
+   "name": "Color",
+   "position": 1,
+   "values": [
+    "Wisteria"
+   ]
+  },
+  {
+   "name": "Size",
+   "position": 2,
+   "values": [
+    "XS/S"
+   ]
+  }
+ ],
+ "variants": [
+  {
+   "title": "Wisteria / XS/S",
+   "option1": "Wisteria",
+   "option2": "XS/S",
+   "option3": null,
+   "available": true
+  }
+ ]
+}

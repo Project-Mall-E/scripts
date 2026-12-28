@@ -29,6 +29,7 @@ class ScrapeStats:
 
     urls_scraped: int = 0
     products: int = 0
+    products_with_sizes: int = 0
     cards_dropped: int = 0
     refused_products: int = 0  # not saved: the link is not https on the store's host
     refused_photos: int = 0  # photo links removed because they are not https
@@ -74,6 +75,7 @@ class StoreSummary:
     refused_photos: int | None = None
     distinct_links: int | None = None
     distinct_links_no_query: int | None = None
+    products_with_sizes: int | None = None
 
 
 def build_summaries(
@@ -131,6 +133,7 @@ def build_summaries(
                 urls_scraped=(s.urls_scraped if s else 0) if ran else None,
                 products=(s.products if s else 0) if ran else None,
                 cards_dropped=(s.cards_dropped if s else 0) if ran else None,
+                products_with_sizes=(s.products_with_sizes if s else 0) if ran else None,
                 refused_products=(s.refused_products if s else 0) if ran else None,
                 refused_photos=(s.refused_photos if s else 0) if ran else None,
                 status=status,
@@ -174,6 +177,7 @@ def format_summary(summaries: list[StoreSummary]) -> str:
         "URLs found",
         "URLs scraped",
         "Products",
+        "With sizes",
         "Saved",
         "Save failed",
         "Dropped",
@@ -194,6 +198,7 @@ def format_summary(summaries: list[StoreSummary]) -> str:
             _cell(s.urls_found),
             _cell(s.urls_scraped),
             _cell(s.products),
+            _cell(s.products_with_sizes),
             _cell(s.saved),
             _cell(s.save_failed),
             _cell(s.cards_dropped),

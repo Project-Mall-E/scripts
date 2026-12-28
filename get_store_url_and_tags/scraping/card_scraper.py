@@ -79,6 +79,10 @@ class CardScraper(BaseScraper):
     def extract_images(self, card: Tag) -> list[str]:
         return collect_image_urls(card, self.base_url, attrs=self.image_attrs, keep=self.image_keep)
 
+    def extract_sizes(self, card: Tag) -> list[dict]:
+        """{"label", "in_stock"} per size the card shows (see tagging/sizes.py). Default: none."""
+        return []
+
     def extract_descriptions(self, card: Tag, name: str) -> list[str]:
         words = collect_item_descriptions_from_card(card, name)
         title_words = [
@@ -106,6 +110,7 @@ class CardScraper(BaseScraper):
                     currency=parsed.currency,
                     tags=tags,
                     item_descriptions=self.extract_descriptions(card, name),
+                    sizes=self.extract_sizes(card),
                 )
             )
         return products

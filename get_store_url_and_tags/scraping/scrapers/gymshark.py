@@ -6,6 +6,9 @@ button scrolls into view, so paging is done by `load_more`.
 Only the cards that sit directly in the grid are read: the grid also holds an advert card and a
 carousel of picked products. Each colour is its own card.
 
+Sizes and their stock come from the page's `__NEXT_DATA__`, which holds the first 60 products
+only; products added by "Load more" get no sizes.
+
 Class names end in a random part that changes with each release of the site, so selectors match
 the start of a class name only.
 """
@@ -18,7 +21,11 @@ from bs4 import BeautifulSoup
 from bs4.element import Tag
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
+from ...models import Product
+from ...tagging.sizes import merge_sizes
 from ..card_scraper import CardScraper
+from ..shopify_sizes import product_handle
+from ..structured import extract_embedded_json
 
 STORE_NAME = "Gymshark"
 GRID_CARD = '[data-product-grid] > article[data-testid^="plp-productCard"]'
@@ -42,6 +49,23 @@ def _amount(card: Tag, selector: str) -> str | None:
     return found.group() if found else None
 
 
+def _page_sizes(soup: BeautifulSoup) -> dict[str, list[dict]]:
+    """Product handle -> sizes, from the products the page's own data lists."""
+    node = extract_embedded_json(soup, "__NEXT_DATA__")
+    for key in ("props", "pageProps", "ssrQuery", "hits"):
+        node = node.get(key) if isinstance(node, dict) else None
+    sizes = {}
+    for hit in node if isinstance(node, list) else []:
+        pairs = [
+            (str(size["size"]), size["inStock"] if isinstance(size.get("inStock"), bool) else None)
+            for size in hit.get("availableSizes") or []
+            if size.get("size")
+        ]
+        if hit.get("handle") and pairs:
+            sizes[str(hit["handle"]).lower()] = merge_sizes(pairs)
+    return sizes
+
+
 class GymsharkScraper(CardScraper):
     STORE_NAME = STORE_NAME
     BASE_URL = "https://www.gymshark.com"
@@ -51,6 +75,13 @@ class GymsharkScraper(CardScraper):
     link_selectors = ['a[href*="/products/"]']
     ready_selector = f"{GRID_CARD} h4, {NO_RESULTS}"
     image_attrs = ("src",)  # srcset repeats the same photo at some twenty widths
+
+    def parse_html(self, soup: BeautifulSoup, tags: list[str]) -> list[Product]:
+        products = super().parse_html(soup, tags)
+        sizes = _page_sizes(soup)
+        for product in products:
+            product.sizes = list(sizes.get(product_handle(product.item_link) or "", []))
+        return products
 
     def is_normal_end(self, soup: BeautifulSoup) -> bool:
         """The site keeps pages for categories that have no products now."""

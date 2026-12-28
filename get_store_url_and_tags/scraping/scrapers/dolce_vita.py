@@ -38,6 +38,7 @@ def _page(url: str) -> int:
 class DolceVitaScraper(CardScraper):
     STORE_NAME = STORE_NAME
     BASE_URL = "https://www.dolcevita.com"
+    shopify_size_feed = True
 
     card_selectors = [CARD]
     link_selectors = [LINK]

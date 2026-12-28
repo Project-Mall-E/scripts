@@ -50,6 +50,7 @@ def _feed_json(soup: BeautifulSoup) -> dict | None:
 class AloYogaScraper(BaseScraper):
     STORE_NAME = STORE_NAME
     BASE_URL = "https://www.aloyoga.com"
+    shopify_size_feed = True
 
     def parse_html(self, soup: BeautifulSoup, tags: list[str]) -> list[Product]:
         feed = _feed_json(soup)

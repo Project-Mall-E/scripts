@@ -55,6 +55,7 @@ class BaseScraper:
 
     STORE_NAME: str | None = None
     BASE_URL: str = ""
+    shopify_size_feed = False  # read sizes from BASE_URL/products.json (see shopify_sizes.py)
     cards_dropped = 0  # incomplete cards dropped by this instance (read by the run summary)
     suspected_blocks = 0  # small pages with 0 products (read by the run summary)
     _suspect_saved = False  # the first suspected page of this run is saved to debug/

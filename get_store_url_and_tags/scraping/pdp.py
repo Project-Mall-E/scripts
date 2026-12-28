@@ -6,16 +6,19 @@ timeout, no JSON-LD) leaves the product without `pdp_fetched_at`, so a later run
 """
 
 import asyncio
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
+from urllib.parse import unquote, urlsplit
 
 from bs4 import BeautifulSoup
 from playwright.async_api import Error as PlaywrightError
 
 from ..models import Product
+from ..tagging.sizes import merge_sizes
 from ..utils.crawl_guard import (
     DEFAULT_SUSPECT_BLOCK_BYTES,
     CrawlGuard,
@@ -87,22 +90,94 @@ def _prices(product: dict) -> tuple[Decimal | None, Decimal | None, str | None]:
     return sale, list_price, currency
 
 
+def _availability(offer: dict) -> bool | None:
+    availability = offer.get("availability")
+    if isinstance(availability, dict):
+        availability = availability.get("@id")
+    if not isinstance(availability, str):
+        return None
+    tail = availability.rsplit("/", 1)[-1].lower()
+    if tail in IN_STOCK:
+        return True
+    return False if tail in OUT_OF_STOCK else None
+
+
 def _in_stock(product: dict) -> bool | None:
-    seen: list[bool] = []
-    for offer in _offers(product):
-        availability = offer.get("availability")
-        if isinstance(availability, dict):
-            availability = availability.get("@id")
-        if not isinstance(availability, str):
-            continue
-        tail = availability.rsplit("/", 1)[-1].lower()
-        if tail in IN_STOCK:
-            seen.append(True)
-        elif tail in OUT_OF_STOCK:
-            seen.append(False)
+    seen = [state for offer in _offers(product) if (state := _availability(offer)) is not None]
     if not seen:
         return None
     return any(seen)
+
+
+def _size_labels(value: Any) -> list[str]:
+    """The labels of a JSON-LD `size`: a string, a number, a SizeSpecification or a list."""
+    if isinstance(value, list):
+        return [label for item in value for label in _size_labels(item)]
+    if isinstance(value, dict):
+        value = value.get("name") or value.get("value")
+    if isinstance(value, str | int | float) and not isinstance(value, bool):
+        return [str(value)]
+    return []
+
+
+def _sizes(products: list[dict]) -> list[dict]:
+    """Sizes and stock of a product or of its variants. A product that names its size takes the
+    stock of its offers; otherwise each offer may name the size itself."""
+    pairs: list[tuple[str, bool | None]] = []
+    for product in products:
+        labels = _size_labels(product.get("size"))
+        if labels:
+            pairs += [(label, _in_stock(product)) for label in labels]
+            continue
+        for offer in _offers(product):
+            item = offer.get("itemOffered")
+            size = offer.get("size") or (item.get("size") if isinstance(item, dict) else None)
+            pairs += [(label, _availability(offer)) for label in _size_labels(size)]
+    return merge_sizes(pairs)
+
+
+def _product_groups(node: Any) -> list[dict]:
+    """ProductGroup nodes at the top of a JSON-LD value: lists, @graph and mainEntity."""
+    if isinstance(node, list):
+        return [group for item in node for group in _product_groups(item)]
+    if not isinstance(node, dict):
+        return []
+    kind = node.get("@type")
+    if "ProductGroup" in (kind if isinstance(kind, list) else [kind]):
+        return [node]
+    return _product_groups(node.get("@graph")) + _product_groups(node.get("mainEntity"))
+
+
+def _variants(group: dict) -> list[dict]:
+    value = group.get("hasVariant")
+    items = value if isinstance(value, list) else [value]
+    return [item for item in items if isinstance(item, dict)]
+
+
+def _slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+def _own_colour(variants: list[dict], page_url: str) -> list[dict] | None:
+    """The variants of the colour that this page shows. A group can list every colour of a style,
+    each at its own address, and the address ends with the colour. None when it does not say."""
+    colours = {_slug(_text(v.get("color")) or "") for v in variants}
+    if len(colours) <= 1:
+        return variants
+    path = _slug(unquote(urlsplit(page_url).path))
+    found = max((c for c in colours if c and path.endswith(f"-{c}")), key=len, default=None)
+    if found is None:
+        return None
+    return [v for v in variants if _slug(_text(v.get("color")) or "") == found]
+
+
+def _group_as_product(group: dict, variants: list[dict]) -> dict:
+    """A ProductGroup read as one product: the offers of the variants, and the first variant's
+    value for a field the group does not give."""
+    first = variants[0] if variants else {}
+    every = variants or _variants(group)
+    offers = [offer for variant in every for offer in _offers(variant)]
+    return {**first, **group, "offers": offers or group.get("offers")}
 
 
 def _width(item: dict) -> int | None:
@@ -140,18 +215,29 @@ def parse_jsonld_product(html: str, base_url: str = "") -> dict[str, Any]:
     """Facts from the first schema.org Product in the page's `application/ld+json` blocks.
 
     Looks inside lists and `@graph`. Returns a dict with name, description, sku, brand,
-    color_name, material, images, sale_price, list_price, currency and in_stock; a field the
-    page does not give is None (images: empty list). Returns {} when there is no Product.
+    color_name, material, images, sale_price, list_price, currency, in_stock and sizes; a field
+    the page does not give is None (images and sizes: empty list). A ProductGroup gives the sizes
+    of its variants of the page's colour (stock not known when the colour cannot be told).
+    Returns {} when there is no Product and no ProductGroup.
     """
     soup = BeautifulSoup(html or "", "html.parser")
     nodes: list[dict] = []
+    groups: list[dict] = []
     for tag in soup.find_all("script", type="application/ld+json"):
-        _walk(_load_json(tag.string or tag.get_text()), nodes)
-    if not nodes:
+        data = _load_json(tag.string or tag.get_text())
+        _walk(data, nodes)
+        groups += _product_groups(data)
+    if not nodes and not groups:
         return {}
-    node = nodes[0]
+    variants = _variants(groups[0]) if groups else []
+    own = _own_colour(variants, base_url)
+    node = nodes[0] if nodes else _group_as_product(groups[0], own or [])
     sale, listed, currency = _prices(node)
     sku = node.get("sku")
+    if own is None:  # several colours and no way to tell which: the sizes, but not their stock
+        sizes = [{**size, "in_stock": None} for size in _sizes(variants)]
+    else:
+        sizes = _sizes(own or [node])
     return {
         "name": _text(node.get("name")),
         "description": _text(node.get("description")),
@@ -164,6 +250,7 @@ def parse_jsonld_product(html: str, base_url: str = "") -> dict[str, Any]:
         "list_price": listed,
         "currency": currency,
         "in_stock": _in_stock(node),
+        "sizes": sizes,
     }
 
 
@@ -186,6 +273,8 @@ def apply_pdp(product: Product, facts: dict[str, Any], fetched_at: datetime | No
     if facts.get("images"):
         product.product_images = list(facts["images"])
         product.item_image_links = [i["url"] for i in facts["images"]]
+    if facts.get("sizes"):  # a page with no sizes keeps those from the listing
+        product.sizes = list(facts["sizes"])
     if product.currency is None:
         product.currency = facts.get("currency")
     product.pdp_fetched_at = (fetched_at or datetime.now(UTC)).isoformat()

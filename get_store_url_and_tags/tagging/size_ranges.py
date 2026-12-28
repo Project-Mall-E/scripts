@@ -8,6 +8,7 @@ import re
 from urllib.parse import unquote, urlsplit
 
 from ..models.product import Product
+from .sizes import normalized_sizes
 
 SIZE_RANGES = ("standard", "plus", "petite", "tall", "big-tall", "maternity")
 
@@ -126,9 +127,10 @@ def sizes_size_ranges(sizes: list[dict], tags: list[str]) -> list[str]:
 
 
 def apply_size_ranges(products: list[Product]) -> None:
-    """Set the ranges of each product from its name and sizes, and of each of its category pages
-    from the page address. A second call gives the same result."""
+    """Normalize the sizes of each product, then set its ranges from its name and sizes, and those
+    of each of its category pages from the page address. A second call gives the same result."""
     for product in products:
+        product.sizes = normalized_sizes(product)
         product.size_ranges = name_size_ranges(product.store, product.item_name or "")
         product.sized_ranges = sizes_size_ranges(product.sizes, product.tags)
         # New dicts: a merged product shares its category entries with the products as scraped.

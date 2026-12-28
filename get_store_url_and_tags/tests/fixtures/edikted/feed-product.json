@@ -1,0 +1,61 @@
+{
+ "handle": "s16208_black",
+ "title": "Kaylie Sheer Lace Mini Skirt",
+ "options": [
+  {
+   "name": "Color",
+   "position": 1,
+   "values": [
+    "BLACK"
+   ]
+  },
+  {
+   "name": "Size",
+   "position": 2,
+   "values": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL"
+   ]
+  }
+ ],
+ "variants": [
+  {
+   "title": "BLACK / XS",
+   "option1": "BLACK",
+   "option2": "XS",
+   "option3": null,
+   "available": false
+  },
+  {
+   "title": "BLACK / S",
+   "option1": "BLACK",
+   "option2": "S",
+   "option3": null,
+   "available": true
+  },
+  {
+   "title": "BLACK / M",
+   "option1": "BLACK",
+   "option2": "M",
+   "option3": null,
+   "available": true
+  },
+  {
+   "title": "BLACK / L",
+   "option1": "BLACK",
+   "option2": "L",
+   "option3": null,
+   "available": false
+  },
+  {
+   "title": "BLACK / XL",
+   "option1": "BLACK",
+   "option2": "XL",
+   "option3": null,
+   "available": false
+  }
+ ]
+}

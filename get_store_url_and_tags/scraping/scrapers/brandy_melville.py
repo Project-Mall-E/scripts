@@ -15,6 +15,7 @@ STORE_NAME = "BrandyMelville"
 class BrandyMelvilleScraper(CardScraper):
     STORE_NAME = STORE_NAME
     BASE_URL = "https://us.brandymelville.com"
+    shopify_size_feed = True
 
     card_selectors = ["li.grid__item"]
     name_selectors = [".card-information__text"]

@@ -1,7 +1,7 @@
 import asyncio
 import random
 import time
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable
 from copy import deepcopy
 from dataclasses import replace
@@ -23,6 +23,7 @@ from .link_check import LinkCheck
 from .pdp import PdpEnricher
 from .scene7 import GalleryConfig, Scene7Gallery
 from .scrapers import get_scraper_for_store
+from .shopify_sizes import add_feed_sizes, read_size_feed
 from .structured import StructuredScraper
 
 if TYPE_CHECKING:
@@ -103,6 +104,18 @@ def merge_duplicate_products(products: list[Product]) -> tuple[list[Product], in
         _extend_unique(first.categories, product.categories)
         _extend_unique(first.sizes, product.sizes)
     return merged, duplicates
+
+
+def _log_unknown_sizes(store_name: str, products: list[Product]) -> None:
+    """One line per run with each label the normalizer does not know, and its product count."""
+    unknown = Counter(s["label"] for p in products for s in p.sizes if s.get("system") is None)
+    if unknown:
+        logger.warning(
+            "[%s] %d size labels are not known: %s",
+            store_name,
+            len(unknown),
+            ", ".join(f"{label!r} ({count})" for label, count in unknown.most_common()),
+        )
 
 
 def _prepare(
@@ -366,6 +379,7 @@ class ScrapingOrchestrator:
             self._savers.append(saver)
         empty_in_a_row = 0
         stopped_skips = 0
+        feed_sizes: dict[str, list[dict]] | None = None  # read once, when products first need it
         try:
             if store_name in self.structured_stores:
                 scraper = StructuredScraper(store_name)
@@ -439,6 +453,19 @@ class ScrapingOrchestrator:
                 elif not self.guard.is_stopped(store_name):
                     # Read and empty. A page a block or the budget stopped is not marked.
                     self.guard.mark_category_tried(entry.url)
+                if batch and getattr(scraper, "shopify_size_feed", False) is True:
+                    if feed_sizes is None:
+                        feed_sizes = await read_size_feed(
+                            page,
+                            store_name,
+                            scraper.base_url,
+                            self.guard,
+                            self.robots_checker,
+                            page_wait,
+                            timeout_s * 1000,
+                            suspect_limit,
+                        )
+                    add_feed_sizes(batch, feed_sizes)
                 products.extend(batch)
                 stats.urls_scraped += 1
                 if saver is not None and stats.urls_scraped % save_every == 0:
@@ -505,6 +532,8 @@ class ScrapingOrchestrator:
         products = check.apply(products)
         apply_size_ranges(products)  # a product page can add sizes
         stats.products = len(products)
+        stats.products_with_sizes = sum(1 for p in products if p.sizes)
+        _log_unknown_sizes(store_name, products)
         stats.refused_products = len(check.refused_products)
         stats.refused_photos = len(check.refused_photos)
         if stats.refused_products or stats.refused_photos:
@@ -535,6 +564,7 @@ class ScrapingOrchestrator:
     ) -> None:
         """Product page stage: same page (browser context) and same guard as the listings."""
         due = await asyncio.to_thread(self.pdp_select, products) if self.pdp_select else products
+        due = sorted(due, key=lambda p: bool(p.sizes))  # no sizes first: the budget may run out
         if not due:
             logger.info("[%s] No product pages are due", store_name)
             return
