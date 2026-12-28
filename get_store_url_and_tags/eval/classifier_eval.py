@@ -108,7 +108,7 @@ def classify(rows: list[dict], client: OllamaClient) -> dict[str, dict]:
         try:
             tags = tag_one(client, facts, fetch_image_b64)
             answer = {name: tags.get(name) for name in FIELDS}
-        except Exception as exc:  # noqa: BLE001 - one bad product must not stop the measurement
+        except (ValueError, OSError) as exc:  # a bad answer or a timeout: count it, go on
             answer = {"error": str(exc)}
         answer["seconds"] = time.monotonic() - start
         answer["store_gender"] = any(

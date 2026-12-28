@@ -139,7 +139,7 @@ def _gender(value: str | None, facts: SiteFacts) -> str | None:
     """The gender to keep, from the model's answer and what the store says."""
     if facts.gender:
         return facts.gender if facts.gender in SINGLE_FIELDS["gender"] else None
-    if {"womens", "mens"} <= set(facts.genders):
+    if {"womens", "mens"} <= set(facts.genders) and "kids" not in facts.genders:
         # The store sells it to both: the model may not narrow that. A name may.
         named = [g.lower() for g, pattern in ADULT_NAMES.items() if pattern.search(facts.name)]
         return named[0] if len(named) == 1 else "unisex"

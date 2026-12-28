@@ -88,9 +88,16 @@ def test_a_product_sold_to_both_is_not_narrowed_by_the_model(name, kept):
     assert validate({"gender": "kids"}, stated)["gender"] == kept
 
 
-@pytest.mark.parametrize(("model", "kept"), [("kids", "kids"), ("mens", None)])
-def test_two_other_store_genders_limit_the_model(model, kept):
-    assert validate({"gender": model}, facts(genders=["kids", "womens"]))["gender"] == kept
+@pytest.mark.parametrize(
+    ("genders", "model", "kept"),
+    [
+        (["kids", "womens"], "kids", "kids"),
+        (["kids", "womens"], "mens", None),
+        (["kids", "mens", "womens"], "kids", "kids"),
+    ],
+)
+def test_other_store_genders_limit_the_model(genders, model, kept):
+    assert validate({"gender": model}, facts(genders=genders))["gender"] == kept
 
 
 @pytest.mark.parametrize(
