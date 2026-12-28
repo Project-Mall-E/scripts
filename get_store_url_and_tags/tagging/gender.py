@@ -29,7 +29,7 @@ _CHILD_NAME = _any(
     r"\((?:child|youth|baby)[/)]",
     r"\bfor (?:kids|boys|girls|baby)(?: & (?:baby|toddler))?\s*$",
 )
-_ADULT_NAMES = {
+ADULT_NAMES = {
     "Womens": _any(r"\bwomen['’]?s\b", r"\bfor women\b"),
     "Mens": _any(r"\bmen['’]?s\b", r"\bfor men\b"),
     "Unisex": _any(r"\bunisex\b"),
@@ -67,7 +67,7 @@ def apply_gender(product: Product, default_gender: str | None = None) -> None:
         drop.update(ADULT_GENDERS)
         add.append("Kids")
     elif not GENDERS & tags:
-        add += [g for g, pattern in _ADULT_NAMES.items() if pattern.search(name)]
+        add += [g for g, pattern in ADULT_NAMES.items() if pattern.search(name)]
         if not add and default_gender:
             add.append(default_gender)
     if "Kids" in tags or "Kids" in add:

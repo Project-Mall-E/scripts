@@ -133,9 +133,10 @@ does. With `--force` no product is skipped. Reading stops once N products are fo
 
 **Gender, kids section and size range** (`gender`, `kids_section`, `size_range`) are asked first.
 The model also sees the store name, the category pages, and the store's gender, kids section and
-size ranges. When the store gives two or more values, the model may only pick one of them. A size
-range from the model is kept only when the name, a category page or the description says it; the
-model is told never to judge a body in a photo. When the gender is still empty, one short second
+size ranges. When the store gives two or more values, the model may only pick one of them, and a
+product sold to both women and men is `unisex` unless its name says one. A range in the name or a
+page address is a store fact. A size range or kids section from the model is kept only when the
+text says it, and so is `unisex`; the model is told never to judge a body in a photo. When the gender is still empty, one short second
 question asks for the empty fields, inside the same `--max-seconds`. Products with no store gender
 are tagged first. A new `ENRICHMENT_VERSION` alone does not make a tagged product due.
 

@@ -37,8 +37,28 @@ def test_priority_fields_come_first():
 
 
 def test_no_store_facts_keeps_the_models_labels_from_the_lists():
-    out = validate({"gender": "Kids", "kids_section": "boys"}, facts())
+    out = validate({"gender": "Kids", "kids_section": "boys"}, facts(name="Boys' Shirt"))
     assert (out["gender"], out["kids_section"], out["size_range"]) == ("kids", "boys", None)
+
+
+@pytest.mark.parametrize(
+    ("product", "kept"),
+    [
+        ({"name": "Kids Fleece Pant"}, None),
+        ({"name": "Baby Tee for Kids"}, None),
+        ({"category_pages": ["http://s/plp/boys/tops"]}, "boys"),
+        ({"description": "Made for boys who climb."}, "boys"),
+    ],
+)
+def test_kids_section_needs_words_that_name_it(product, kept):
+    section = "baby" if "Baby" in product.get("name", "") else "boys"
+    out = validate({"gender": "kids", "kids_section": section}, facts(**product))
+    assert out["kids_section"] == kept
+
+
+def test_a_range_in_the_name_is_a_store_fact_before_the_store_is_read_again():
+    out = validate({"size_range": None}, facts(name="Swim Short (Big & Tall)", store="Nike"))
+    assert out["size_range"] == "big-tall"
 
 
 def test_values_outside_the_lists_are_dropped_and_counted():
@@ -61,10 +81,23 @@ def test_one_store_value_wins_over_the_model():
 
 
 @pytest.mark.parametrize(
-    ("model", "kept"), [("mens", "mens"), ("unisex", "unisex"), ("kids", None), (None, None)]
+    ("name", "kept"), [("Tee", "unisex"), ("Women's Tee", "womens"), ("Men's Tee", "mens")]
 )
-def test_two_store_genders_limit_the_model(model, kept):
-    assert validate({"gender": model}, facts(genders=["mens", "womens"]))["gender"] == kept
+def test_a_product_sold_to_both_is_not_narrowed_by_the_model(name, kept):
+    stated = facts(name=name, genders=["mens", "womens"])
+    assert validate({"gender": "kids"}, stated)["gender"] == kept
+
+
+@pytest.mark.parametrize(("model", "kept"), [("kids", "kids"), ("mens", None)])
+def test_two_other_store_genders_limit_the_model(model, kept):
+    assert validate({"gender": model}, facts(genders=["kids", "womens"]))["gender"] == kept
+
+
+@pytest.mark.parametrize(
+    ("name", "kept"), [("Linen Shirt", None), ("Unisex Linen Shirt", "unisex")]
+)
+def test_unisex_from_the_model_needs_words(name, kept):
+    assert validate({"gender": "unisex"}, facts(name=name))["gender"] == kept
 
 
 @pytest.mark.parametrize(("model", "kept"), [("petite", "petite"), ("tall", None)])

@@ -5,7 +5,9 @@ import json
 import re
 from urllib.parse import unquote, urlsplit
 
-from ..tagging.size_ranges import name_size_ranges, page_size_ranges
+from ..tagging.gender import ADULT_NAMES
+from ..tagging.rules import NOT_A_CHILD_RE
+from ..tagging.size_ranges import name_size_ranges, ordered, page_size_ranges
 from .vocab import (
     CATEGORIES,
     LIST_FIELDS,
@@ -32,10 +34,18 @@ _RANGE_TEXT: dict[str, str] = {
     "maternity": r"\bmaternity\b|\bpregnan(?:t|cy)\b",
 }
 
+# The words that show a kids section, in the name, a page address or the description.
+_SECTION_TEXT: dict[str, str] = {
+    "girls": r"\bgirls?\b",
+    "boys": r"\bboys?\b",
+    "toddler": r"\btoddlers?\b",
+    "baby": r"\b(?:baby|babies|infants?|newborn)\b",
+}
+
 _RULES = (
     "gender, kids_section and size_range matter most: answer them first. Use null when the text "
     "and the photo do not show the answer; a wrong label is worse than no label. kids_section is "
-    "only for children's products.\n"
+    "only for children's products: use it only when the text names girls, boys, toddler or baby.\n"
     "Never judge the body of a person in the photo. size_range comes only from the text: use it "
     "only when the name, the description, a category page or the store says it, else null.\n"
 )
@@ -94,37 +104,66 @@ def build_priority_prompt(facts: SiteFacts, fields: list[str]) -> str:
     )
 
 
-def _range_in_text(size_range: str, facts: SiteFacts) -> bool:
-    """True when the store's words for this product name the size range."""
+def _named_ranges(facts: SiteFacts) -> list[str]:
+    """The ranges that the store states in the product name or a category page address. The saved
+    ranges of a product lag behind these until the store is read again."""
     store = facts.store or ""
-    if size_range in name_size_ranges(store, facts.name):
-        return True
-    if any(size_range in page_size_ranges(store, url) for url in facts.category_pages):
-        return True
+    found = set(name_size_ranges(store, facts.name))
+    for url in facts.category_pages:
+        found.update(page_size_ranges(store, url))
+    return ordered(found)
+
+
+def _range_in_description(size_range: str, facts: SiteFacts) -> bool:
     return bool(re.search(_RANGE_TEXT[size_range], (facts.description or "").lower()))
 
 
-def _store_wins(value: str | None, stated: list[str], also: tuple[str, ...] = ()) -> str | None:
+def _all_text(facts: SiteFacts) -> str:
+    pages = " ".join(_page_path(u) for u in facts.category_pages)
+    return f"{facts.name} {pages} {facts.description or ''}".lower()
+
+
+def _section_in_text(section: str, facts: SiteFacts) -> bool:
+    text = _all_text(facts)
+    return bool(re.search(_SECTION_TEXT[section], NOT_A_CHILD_RE.sub("", text)))
+
+
+def _store_wins(value: str | None, stated: list[str]) -> str | None:
     """One store value replaces the model's; with several, the model may only pick one of them."""
     if len(stated) == 1:
         return stated[0]
-    return value if value in stated or value in also else None
+    return value if value in stated else None
+
+
+def _gender(value: str | None, facts: SiteFacts) -> str | None:
+    """The gender to keep, from the model's answer and what the store says."""
+    if facts.gender:
+        return facts.gender if facts.gender in SINGLE_FIELDS["gender"] else None
+    if {"womens", "mens"} <= set(facts.genders):
+        # The store sells it to both: the model may not narrow that. A name may.
+        named = [g.lower() for g, pattern in ADULT_NAMES.items() if pattern.search(facts.name)]
+        return named[0] if len(named) == 1 else "unisex"
+    if facts.genders:
+        return _store_wins(value, facts.genders)
+    # "unisex" is what the model answers when it cannot tell, so it needs words.
+    if value == "unisex" and not re.search(r"\bunisex\b|gender[- ]neutral", _all_text(facts)):
+        return None
+    return value
 
 
 def apply_store_facts(tags: dict, facts: SiteFacts) -> dict:
     """Make the priority fields agree with what the store says. Changes and returns `tags`."""
-    if facts.gender:
-        tags["gender"] = facts.gender if facts.gender in SINGLE_FIELDS["gender"] else None
-    elif facts.genders:
-        both = {"womens", "mens"} <= set(facts.genders)
-        tags["gender"] = _store_wins(tags["gender"], facts.genders, ("unisex",) if both else ())
+    tags["gender"] = _gender(tags["gender"], facts)
     if facts.kids_sections:
         tags["kids_section"] = _store_wins(tags["kids_section"], facts.kids_sections)
-    elif tags["gender"] != "kids":
+    elif tags["gender"] != "kids" or (
+        tags["kids_section"] and not _section_in_text(tags["kids_section"], facts)
+    ):
         tags["kids_section"] = None
-    if facts.size_ranges:
-        tags["size_range"] = _store_wins(tags["size_range"], facts.size_ranges)
-    elif tags["size_range"] and not _range_in_text(tags["size_range"], facts):
+    stated = facts.size_ranges or _named_ranges(facts)
+    if stated:
+        tags["size_range"] = _store_wins(tags["size_range"], stated)
+    elif tags["size_range"] and not _range_in_description(tags["size_range"], facts):
         tags["size_range"] = None
     return tags
 
