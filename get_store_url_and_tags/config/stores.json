@@ -1240,12 +1240,13 @@
       ],
       "category_allow_list": [
         "https://www.chubbiesshorts.com/collections/all-casual-shorts",
-        "https://www.chubbiesshorts.com/collections/all-shorts",
-        "https://www.chubbiesshorts.com/collections/nfl-by-chubbies",
         "https://www.chubbiesshorts.com/collections/casual-shorts-mens",
         "https://www.chubbiesshorts.com/collections/the-sport-shorts",
         "https://www.chubbiesshorts.com/collections/the-sweat-shorts-loungers",
         "https://www.chubbiesshorts.com/collections/the-swim-trunks",
+        "https://www.chubbiesshorts.com/collections/7-inch-swim-trunks",
+        "https://www.chubbiesshorts.com/collections/nfl-swim-trunks",
+        "https://www.chubbiesshorts.com/collections/nfl-clearance",
         "https://www.chubbiesshorts.com/collections/short-sleeve-shirts",
         "https://www.chubbiesshorts.com/collections/long-sleeve-shirts",
         "https://www.chubbiesshorts.com/collections/t-shirts",
@@ -1260,9 +1261,7 @@
         "https://www.chubbiesshorts.com/collections/boys-atheltic-shorts",
         "https://www.chubbiesshorts.com/collections/clearance",
         "https://www.chubbiesshorts.com/collections/final-sale-collared-shirts",
-        "https://www.chubbiesshorts.com/collections/final-sale-sport",
-        "https://www.chubbiesshorts.com/collections/final-sale-lounge",
-        "https://www.chubbiesshorts.com/collections/kids-clearance-sale"
+        "https://www.chubbiesshorts.com/collections/final-sale-sport"
       ]
     }
   ],
