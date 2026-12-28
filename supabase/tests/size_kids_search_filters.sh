@@ -11,8 +11,10 @@ until docker exec "$name" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; d
 psql_() { docker exec -i "$name" psql -U postgres -v ON_ERROR_STOP=1 -q -t "$@"; }
 psql_ < "$here/stub_supabase.sql"
 for f in users stores products; do psql_ < "$sup/schemas/$f.sql" 2>&1 | grep -v NOTICE || true; done
-migrate() { psql_ -1 < "$sup/migrations/$m.sql" 2>&1 | grep -v NOTICE || true; }
-rollback() { psql_ -1 < "$sup/rollbacks/$m.down.sql" 2>&1 | grep -v NOTICE || true; }
+# A failed migration or rollback must fail the test.
+apply() { local out; out="$(psql_ -1 < "$1" 2>&1)" || { echo "FAILED: $1"; echo "$out"; exit 1; }; }
+migrate() { apply "$sup/migrations/$m.sql"; }
+rollback() { apply "$sup/rollbacks/$m.down.sql"; }
 rollback
 
 psql_ <<'DATA' >/dev/null
