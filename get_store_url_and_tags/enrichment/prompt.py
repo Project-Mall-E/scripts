@@ -2,10 +2,14 @@
 
 import hashlib
 import json
+import re
+from urllib.parse import unquote, urlsplit
 
+from ..tagging.size_ranges import name_size_ranges, page_size_ranges
 from .vocab import (
     CATEGORIES,
     LIST_FIELDS,
+    PRIORITY_FIELDS,
     SINGLE_FIELDS,
     SUBCATEGORIES,
     SiteFacts,
@@ -15,6 +19,26 @@ from .vocab import (
 
 _MAX_TERMS = 12
 _MAX_DROPPED_CHARS = 60
+_MAX_PAGES = 8
+
+# What a description must say before a size range of the model is kept. A name and a page address
+# are read with the stricter rules of tagging/size_ranges.py.
+_RANGE_TEXT: dict[str, str] = {
+    "standard": r"\b(?:regular|standard|straight)[- ]sizes?\b",
+    "plus": r"\bplus[- ]sizes?\b|\bcurve (?:fit|sizes?|collection)\b",
+    "petite": r"\bpetite (?:sizes?|sizing|fit|lengths?|collection)\b|\b(?:for|our) petites?\b",
+    "tall": r"\btall (?:sizes?|sizing|fit|lengths?|collection)\b",
+    "big-tall": r"\bbig\s*(?:&|and|\+)\s*tall\b",
+    "maternity": r"\bmaternity\b|\bpregnan(?:t|cy)\b",
+}
+
+_RULES = (
+    "gender, kids_section and size_range matter most: answer them first. Use null when the text "
+    "and the photo do not show the answer; a wrong label is worse than no label. kids_section is "
+    "only for children's products.\n"
+    "Never judge the body of a person in the photo. size_range comes only from the text: use it "
+    "only when the name, the description, a category page or the store says it, else null.\n"
+)
 
 
 def content_hash(facts: SiteFacts) -> str:
@@ -25,6 +49,23 @@ def content_hash(facts: SiteFacts) -> str:
     return hashlib.sha256(blob.encode()).hexdigest()
 
 
+def _page_path(url: str) -> str:
+    return unquote(urlsplit(url).path).rstrip("/")
+
+
+def _facts_text(facts: SiteFacts, description_chars: int) -> str:
+    pages = ", ".join(_page_path(u) for u in facts.category_pages[:_MAX_PAGES])
+    return (
+        f"Name: {facts.name}\n"
+        f"Description: {(facts.description or '')[:description_chars]}\n"
+        f"Store: {facts.store or 'unknown'}\n"
+        f"Category pages: {pages or 'unknown'}\n"
+        f"Store gender: {', '.join(facts.genders or filter(None, [facts.gender])) or 'unknown'}\n"
+        f"Store kids section: {', '.join(facts.kids_sections) or 'unknown'}\n"
+        f"Store size range: {', '.join(facts.size_ranges) or 'unknown'}\n"
+    )
+
+
 def build_prompt(facts: SiteFacts) -> str:
     schema = {k: f"one of {v}" for k, v in SINGLE_FIELDS.items()}
     schema.update({k: f"list, each one of {v}" for k, v in LIST_FIELDS.items()})
@@ -33,12 +74,59 @@ def build_prompt(facts: SiteFacts) -> str:
         "You tag clothing products for a shopping search. Look at the text and the photo. "
         "Answer with one JSON object only, with exactly these keys and allowed values. "
         "Use null when you cannot tell.\n"
+        f"{_RULES}"
         f"{json.dumps(schema, indent=1)}\n\n"
-        f"Name: {facts.name}\n"
-        f"Description: {(facts.description or '')[:1500]}\n"
+        f"{_facts_text(facts, 1500)}"
         f"Store colour: {facts.colour_name or 'unknown'}\n"
         f"Store material: {facts.material or 'unknown'}\n"
     )
+
+
+def build_priority_prompt(facts: SiteFacts, fields: list[str]) -> str:
+    """The short second question, for the priority fields that are still empty."""
+    schema = {k: f"one of {SINGLE_FIELDS[k]}" for k in fields}
+    return (
+        "Who is this clothing product for? Look at the text and the photo. Answer with one JSON "
+        "object only, with exactly these keys and allowed values.\n"
+        f"{_RULES}"
+        f"{json.dumps(schema)}\n\n"
+        f"{_facts_text(facts, 600)}"
+    )
+
+
+def _range_in_text(size_range: str, facts: SiteFacts) -> bool:
+    """True when the store's words for this product name the size range."""
+    store = facts.store or ""
+    if size_range in name_size_ranges(store, facts.name):
+        return True
+    if any(size_range in page_size_ranges(store, url) for url in facts.category_pages):
+        return True
+    return bool(re.search(_RANGE_TEXT[size_range], (facts.description or "").lower()))
+
+
+def _store_wins(value: str | None, stated: list[str], also: tuple[str, ...] = ()) -> str | None:
+    """One store value replaces the model's; with several, the model may only pick one of them."""
+    if len(stated) == 1:
+        return stated[0]
+    return value if value in stated or value in also else None
+
+
+def apply_store_facts(tags: dict, facts: SiteFacts) -> dict:
+    """Make the priority fields agree with what the store says. Changes and returns `tags`."""
+    if facts.gender:
+        tags["gender"] = facts.gender if facts.gender in SINGLE_FIELDS["gender"] else None
+    elif facts.genders:
+        both = {"womens", "mens"} <= set(facts.genders)
+        tags["gender"] = _store_wins(tags["gender"], facts.genders, ("unisex",) if both else ())
+    if facts.kids_sections:
+        tags["kids_section"] = _store_wins(tags["kids_section"], facts.kids_sections)
+    elif tags["gender"] != "kids":
+        tags["kids_section"] = None
+    if facts.size_ranges:
+        tags["size_range"] = _store_wins(tags["size_range"], facts.size_ranges)
+    elif tags["size_range"] and not _range_in_text(tags["size_range"], facts):
+        tags["size_range"] = None
+    return tags
 
 
 def _note_dropped(dropped: list[tuple[str, str]] | None, name: str, value: object) -> None:
@@ -98,8 +186,7 @@ def validate(raw: object, facts: SiteFacts, dropped: list[tuple[str, str]] | Non
         out["colour_family"] = colour_family(facts.colour_name)
     if facts.material:
         out["material"] = material_family(facts.material)
-    if facts.gender:
-        out["gender"] = facts.gender if facts.gender in SINGLE_FIELDS["gender"] else None
+    apply_store_facts(out, facts)
     terms = raw.get("search_terms")
     terms = terms if isinstance(terms, list) else []
     seen: list[str] = []
@@ -108,6 +195,25 @@ def validate(raw: object, facts: SiteFacts, dropped: list[tuple[str, str]] | Non
             seen.append(t.strip().lower())
     out["search_terms"] = seen[:_MAX_TERMS]
     return out
+
+
+def merge_priority(
+    tags: dict, raw: object, facts: SiteFacts, dropped: list[tuple[str, str]] | None = None
+) -> dict:
+    """Fill the empty priority fields of `tags` from the answer to the second question."""
+    if not isinstance(raw, dict):
+        return tags
+    merged = dict(tags)
+    for name in PRIORITY_FIELDS:
+        if merged[name] is not None:
+            continue
+        value = raw.get(name)
+        word = value.strip().lower() if isinstance(value, str) else None
+        if word in SINGLE_FIELDS[name]:
+            merged[name] = word
+        else:
+            _note_dropped(dropped, name, value)
+    return apply_store_facts(merged, facts)
 
 
 def missing_fields(tags: dict) -> list[str]:

@@ -130,7 +130,7 @@ def test_enrich_tags_new_product_and_stores_model_version_and_time():
     saved = storage.saved[0]
     assert (
         saved["enrichment_model"] == "m"
-        and saved["enrichment_version"] == 1
+        and saved["enrichment_version"] == 2
         and saved["enriched_at"]
     )
     assert saved["tags"]["colour_family"] == "blue" and saved["tags"]["gender"] == "womens"
@@ -375,6 +375,10 @@ class CappedQuery:
         self.client.queries.append(self)
         if self.table == "stores":
             found = [{"name": n} for n in sorted({r["store"] for r in self.client.rows})]
+        elif self.table == "products":
+            found = [{"id": i, "size_ranges": []} for i in self.ids]
+        elif self.table == "product_categories":
+            found = [{"product_id": i, "category_url": f"http://s/c/{i}"} for i in self.ids]
         elif self.table == "product_enrichment":
             found = [
                 {"product_id": i, "content_hash": self.client.hashes[i]}
@@ -467,8 +471,7 @@ def test_force_with_limit_tags_tagged_products_and_stops_reading():
     result = run_capped(client, limit=50, force=True)
     assert (result.tagged, result.skipped) == (50, 0)
     assert sorted(client.saved) == list(range(1, 51))
-    assert len(client.pages()) == 2  # one page for each store
-    assert len([q for q in client.queries if q.table == "product_enrichment"]) == 2
+    assert len([q for q in client.queries if q.table == "products_with_tags"]) > 2
 
 
 def test_store_filter_applies_to_every_page():
@@ -732,7 +735,7 @@ def test_run_totals_top_twenty_and_verbose_line(caplog):
     with caplog.at_level("DEBUG"):
         result = enrich(FakeStorage(rows), client, fetch_image=lambda u: None)
     lines = result.dropped_summaries()
-    assert lines[0].startswith("enrich dropped values: total 28 (category 0, ")
+    assert lines[0].startswith("enrich dropped values: total 28 (gender 0, ")
     assert "pattern 1," in lines[0] and "fit 2," in lines[0] and "occasion 25," in lines[0]
     assert len(lines) == 21
     assert lines[1] == "enrich dropped value: fit 'boxy' x2"

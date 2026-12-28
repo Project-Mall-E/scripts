@@ -115,7 +115,7 @@ Needs Ollama running on this machine (default `http://localhost:11434`, model `q
 description or image URLs changed (content hash), and writes `product_enrichment` (apply
 `supabase/migrations/20261220100000_product_enrichment.sql` first). The model sees the text and the
 first photo and answers JSON; values outside the word lists in `enrichment/vocab.py` are dropped.
-Store colour, material and gender win over the model. Thinking is off (about 3 s a product); a
+Store colour, material, gender, kids section and size range win over the model. Thinking is off (about 3 s a product); a
 product whose output fails validation is tried once more with thinking on. The two calls together get
 at most 60 s of model time (`--max-seconds` changes it; with `--workers` it includes the wait for
 Ollama). A failed product's log line shows each attempt, its time and Ollama's `done_reason`,
@@ -130,6 +130,17 @@ inside a store. When a store has no more, the others go on. The run ends with th
 failed counts for each store (skipped counts only the products read). `--limit N` tries to
 tag at most N products: products skipped as already tagged do not count, and a product that fails
 does. With `--force` no product is skipped. Reading stops once N products are found.
+
+**Gender, kids section and size range** (`gender`, `kids_section`, `size_range`) are asked first.
+The model also sees the store name, the category pages, and the store's gender, kids section and
+size ranges. When the store gives two or more values, the model may only pick one of them. A size
+range from the model is kept only when the name, a category page or the description says it; the
+model is told never to judge a body in a photo. When the gender is still empty, one short second
+question asks for the empty fields, inside the same `--max-seconds`. Products with no store gender
+are tagged first. A new `ENRICHMENT_VERSION` alone does not make a tagged product due.
+
+`python -m get_store_url_and_tags.eval.classifier_eval` measures precision and coverage of the
+three labels on the hand-labelled products in `eval/classifier_set.json` (read only; needs Ollama).
 
 **Dropped values.** The run ends with the number of model values that were not in the word lists,
 in total and for each field, then the 20 most frequent ones with their field and count. With

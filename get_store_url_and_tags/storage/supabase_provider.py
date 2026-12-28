@@ -187,7 +187,22 @@ class SupabaseStorageProvider(StorageProvider):
             .execute()
         )
         hashes = {r["product_id"]: r["content_hash"] for r in resp.data or []}
+        ids = [r["id"] for r in rows]
+        resp = self._client.from_("products").select("id,size_ranges").in_("id", ids).execute()
+        ranges = {r["id"]: r.get("size_ranges") for r in resp.data or []}
+        pages: dict[int, list[str]] = {}
+        resp = (
+            self._client.from_("product_categories")
+            .select("product_id,category_url")
+            .in_("product_id", ids)
+            .order("category_url")
+            .execute()
+        )
+        for r in resp.data or []:
+            pages.setdefault(r["product_id"], []).append(r["category_url"])
         for r in rows:
+            r["size_ranges"] = ranges.get(r["id"]) or []
+            r["category_pages"] = pages.get(r["id"], [])
             r["content_hash"] = hashes.get(r["id"])
             r["tags"] = [t["name"] for t in r.get("tags") or []]
         return rows

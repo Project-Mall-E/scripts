@@ -5,7 +5,9 @@ A value the model returns that is not in its list is dropped. Add a word here on
 
 from dataclasses import dataclass, field
 
-ENRICHMENT_VERSION = 1
+from ..tagging.size_ranges import SIZE_RANGES
+
+ENRICHMENT_VERSION = 2  # saved with each result; a change does not make a product due again
 
 CATEGORIES: dict[str, list[str]] = {
     "tops": [
@@ -31,6 +33,9 @@ CATEGORIES: dict[str, list[str]] = {
 }
 SUBCATEGORIES = sorted({s for subs in CATEGORIES.values() for s in subs})
 GENDERS = ["womens", "mens", "kids", "unisex"]
+KIDS_SECTIONS = ["girls", "boys", "toddler", "baby"]
+# The labels that decide if a person can wear the product: asked first, and asked again.
+PRIORITY_FIELDS = ("gender", "kids_section", "size_range")
 COLOUR_FAMILIES = [
     "black", "white", "grey", "beige", "brown", "red", "orange", "yellow", "green",
     "blue", "purple", "pink", "multi",
@@ -92,9 +97,11 @@ SEASONS = ["spring", "summer", "fall", "winter", "all-season"]
 
 # Fields with one value / fields with a list of values, each checked against its word list.
 SINGLE_FIELDS: dict[str, list[str]] = {
+    "gender": GENDERS,
+    "kids_section": KIDS_SECTIONS,
+    "size_range": list(SIZE_RANGES),
     "category": list(CATEGORIES),
     "subcategory": SUBCATEGORIES,
-    "gender": GENDERS,
     "colour_family": COLOUR_FAMILIES,
     "pattern": PATTERNS,
     "material": MATERIALS,
@@ -154,5 +161,10 @@ class SiteFacts:
     description: str | None = None
     colour_name: str | None = None
     material: str | None = None
-    gender: str | None = None
+    gender: str | None = None  # set only when the store gives exactly one
     image_urls: list[str] = field(default_factory=list)
+    store: str | None = None
+    category_pages: list[str] = field(default_factory=list)
+    genders: list[str] = field(default_factory=list)
+    kids_sections: list[str] = field(default_factory=list)
+    size_ranges: list[str] = field(default_factory=list)
