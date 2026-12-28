@@ -87,6 +87,12 @@ def test_a_gift_card_and_a_card_outside_the_search_grid_are_not_read() -> None:
     ]
 
 
+def test_a_card_with_only_placeholder_images_is_not_read() -> None:
+    bare = _card("dd", "Dd Shirt", "$5").replace(f"{PHOTO}dd.jpg", "data:image/gif;base64,AA")
+
+    assert [p.item_name for p in _parse(bare + _card("ee", "Ee Shirt", "$6"))] == ["Ee Shirt"]
+
+
 def test_the_saved_grid_gives_its_products() -> None:
     soup = _soup((FIXTURES / "casual-shirts.html").read_text(encoding="utf-8"))
     products = get_scraper_for_store("Bonobos").parse_html(soup, ["Tops", "Mens"])

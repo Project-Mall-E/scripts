@@ -69,7 +69,9 @@ class BonobosScraper(CardScraper):
         products = []
         for card in cards:
             name = self.extract_name(card)
-            if not name:
+            images = self.extract_images(card)
+            # The site has no photo at all for some products; those are not listed.
+            if not name or not images:
                 continue
             price = self.extract_price(card)
             parsed = parse_price(price)
@@ -79,7 +81,7 @@ class BonobosScraper(CardScraper):
                 Product(
                     store=self.store_name,
                     item_name=name,
-                    item_image_links=self.extract_images(card),
+                    item_image_links=images,
                     item_link=self.extract_link(card),
                     price=price,
                     price_amount=parsed.current,
