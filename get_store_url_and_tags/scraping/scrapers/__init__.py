@@ -17,6 +17,7 @@ from . import (  # noqa: F401
     birkenstock,
     brandy_melville,
     carhartt,
+    dolce_vita,
     dr_martens,
     edikted,
     express,

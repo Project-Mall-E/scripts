@@ -76,6 +76,15 @@ EXPECTED = {
             "https://www.saucony.com/en/endorphin-speed-6/62368W.html",
         ),
     ),
+    "DolceVita": (
+        "shoes-sneakers.html",
+        6,
+        (
+            "Merit Velcro Sneakers White Gold Leather",
+            "$139 $89.90",
+            "https://www.dolcevita.com/products/merit-velcro-sneakers-white-gold-leather",
+        ),
+    ),
     "DrMartens": (
         "womens-boots.html",
         9,

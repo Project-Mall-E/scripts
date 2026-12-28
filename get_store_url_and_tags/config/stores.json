@@ -1065,6 +1065,25 @@
         "https://www.saucony.com/en/boys-running-shoes/",
         "https://www.saucony.com/en/girls-running-shoes/"
       ]
+    },
+    {
+      "name": "DolceVita",
+      "homepage": "https://www.dolcevita.com/",
+      "domain": "dolcevita.com",
+      "discovery_strategy": "sitemap",
+      "max_pages": 5,
+      "sitemap_urls": [
+        "https://www.dolcevita.com/sitemap.xml"
+      ],
+      "category_allow_list": [
+        "https://www.dolcevita.com/collections/shoes-heels",
+        "https://www.dolcevita.com/collections/shoes-boots-booties",
+        "https://www.dolcevita.com/collections/shoes-sandals",
+        "https://www.dolcevita.com/collections/shoes-sneakers",
+        "https://www.dolcevita.com/collections/shoes-flats",
+        "https://www.dolcevita.com/collections/shoes-mules",
+        "https://www.dolcevita.com/collections/shoes-wedges"
+      ]
     }
   ],
   "settings": {
