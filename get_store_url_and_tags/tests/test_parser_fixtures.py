@@ -76,6 +76,15 @@ EXPECTED = {
             "https://www.saucony.com/en/endorphin-speed-6/62368W.html",
         ),
     ),
+    "UNTUCKit": (
+        "polos.html",
+        19,
+        (
+            "Classic Cotton Pique Long-Sleeve Polo",
+            "$79.50",
+            "https://www.untuckit.com/products/wadsworth-navy-blazer",
+        ),
+    ),
     "Bonobos": (
         "casual-shirts.html",
         6,

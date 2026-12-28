@@ -22,6 +22,10 @@ TYPED_BY_PARSER = {
     "https://www.stevemadden.com/collections/womens-wedges",
     "https://www.stevemadden.com/collections/mens-casual",
     "https://www.stevemadden.com/collections/kids-slippers",
+    "https://www.untuckit.com/collections/womens-collection",
+    "https://www.untuckit.com/collections/sale",
+    "https://www.untuckit.com/collections/womens-sale",
+    "https://www.untuckit.com/collections/shop-all-mens",
 }
 
 WORDS = {

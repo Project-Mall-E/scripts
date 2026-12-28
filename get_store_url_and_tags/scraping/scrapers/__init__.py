@@ -34,6 +34,7 @@ from . import (  # noqa: F401
     saucony,
     skims,
     steve_madden,
+    untuckit,
     vuori,
 )
 

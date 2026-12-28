@@ -1199,6 +1199,35 @@
         "https://bonobos.com/collections/sale-accessories",
         "https://bonobos.com/collections/final-sale"
       ]
+    },
+    {
+      "name": "UNTUCKit",
+      "homepage": "https://www.untuckit.com/",
+      "domain": "untuckit.com",
+      "discovery_strategy": "sitemap",
+      "max_pages": 8,
+      "sitemap_urls": [
+        "https://www.untuckit.com/sitemap.xml"
+      ],
+      "category_allow_list": [
+        "https://www.untuckit.com/collections/long-sleeve-shirts",
+        "https://www.untuckit.com/collections/mens-short-sleeve-shirts",
+        "https://www.untuckit.com/collections/polos",
+        "https://www.untuckit.com/collections/tees-henleys",
+        "https://www.untuckit.com/collections/sweaters",
+        "https://www.untuckit.com/collections/sweatshirts",
+        "https://www.untuckit.com/collections/pants",
+        "https://www.untuckit.com/collections/shorts",
+        "https://www.untuckit.com/collections/outerwear",
+        "https://www.untuckit.com/collections/mens-vests",
+        "https://www.untuckit.com/collections/mens-blazers",
+        "https://www.untuckit.com/collections/shoes-accessories",
+        "https://www.untuckit.com/collections/womens-shirts",
+        "https://www.untuckit.com/collections/womens-collection",
+        "https://www.untuckit.com/collections/sale",
+        "https://www.untuckit.com/collections/womens-sale",
+        "https://www.untuckit.com/collections/shop-all-mens"
+      ]
     }
   ],
   "settings": {
