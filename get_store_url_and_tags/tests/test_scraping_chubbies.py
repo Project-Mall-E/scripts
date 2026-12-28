@@ -115,7 +115,12 @@ def _scrape(monkeypatch, slug: str, handle: str, style: str) -> list[str]:
 @pytest.mark.parametrize(
     ("slug", "handle", "style", "expected"),
     [
-        ("all-casual-shorts", "the-a", "Comfort Open Hem Sweatpants", ["Bottoms", "Casual", "Mens"]),
+        (
+            "all-casual-shorts",
+            "the-a",
+            "Comfort Open Hem Sweatpants",
+            ["Bottoms", "Casual", "Mens"],
+        ),
         ("the-sport-shorts", "the-a", "Mesh Court Short", ["Activewear", "Mens", "Shorts"]),
         ("clearance", "the-a", "Clearance Short Sleeve T-Shirt", ["Mens", "Sale", "T-Shirts"]),
         ("the-swim-trunks", "the-a", "Classic Swim Trunk", ["Mens", "Swimwear"]),

@@ -144,7 +144,9 @@ def test_newest_products_by_store_migration_and_rollback():
 
 
 def test_schema_file_has_the_list_filter_functions_of_the_migration():
-    migration = (SUPABASE / "migrations" / "20261228120000_size_kids_search_filters.sql").read_text()
+    migration = (
+        SUPABASE / "migrations" / "20261228120000_size_kids_search_filters.sql"
+    ).read_text()
     schema = PRODUCTS.read_text()
     for name, end_of in (
         ("catalog_filter(", "$filter$;"),

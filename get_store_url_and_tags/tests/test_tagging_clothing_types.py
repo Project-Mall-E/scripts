@@ -15,6 +15,7 @@ ALL_PRODUCT_PAGES = {
 }
 # Pages whose address names no clothing type; the store's parser adds it.
 TYPED_BY_PARSER = {
+    "https://www.chubbiesshorts.com/collections/nfl-by-chubbies",
     "https://www.chubbiesshorts.com/collections/clearance",
     "https://www.chubbiesshorts.com/collections/kids-clearance-sale",
     "https://bonobos.com/collections/final-sale",
