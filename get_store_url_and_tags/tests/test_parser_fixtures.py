@@ -76,6 +76,15 @@ EXPECTED = {
             "https://www.saucony.com/en/endorphin-speed-6/62368W.html",
         ),
     ),
+    "Bonobos": (
+        "casual-shirts.html",
+        6,
+        (
+            "Waffle Button Down Shirt",
+            "$89 $70",
+            "https://bonobos.com/products/waffle-button-down-shirt-forest-green-0",
+        ),
+    ),
     "SteveMadden": (
         "womens-booties.html",
         6,

@@ -109,9 +109,8 @@ def test_without_a_default_nothing_is_guessed() -> None:
 def test_only_stores_with_one_adult_section_have_a_default() -> None:
     defaults = {s.name: s.default_gender for s in load_config().stores if s.default_gender}
 
-    assert defaults == dict.fromkeys(
-        ["BrandyMelville", "PrincessPolly", "Edikted", "Garage", "Skims"], "Womens"
-    )
+    womens = ["BrandyMelville", "PrincessPolly", "Edikted", "Garage", "Skims"]
+    assert defaults == dict.fromkeys(womens, "Womens") | {"Bonobos": "Mens"}
 
 
 def test_the_default_waits_for_the_gender_of_every_page_of_a_product(monkeypatch) -> None:

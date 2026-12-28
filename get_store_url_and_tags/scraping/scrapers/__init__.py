@@ -15,6 +15,7 @@ from . import (  # noqa: F401
     altardstate,
     american_eagle,
     birkenstock,
+    bonobos,
     brandy_melville,
     carhartt,
     dolce_vita,

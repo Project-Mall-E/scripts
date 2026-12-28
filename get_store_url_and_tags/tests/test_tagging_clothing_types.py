@@ -13,8 +13,9 @@ ALL_PRODUCT_PAGES = {
     "https://www.abercrombie.com/shop/us/womens",
     "https://www.abercrombie.com/shop/us/mens",
 }
-# Shoe pages whose address names no clothing type; the store's parser adds "Shoes".
+# Pages whose address names no clothing type; the store's parser adds it.
 TYPED_BY_PARSER = {
+    "https://bonobos.com/collections/final-sale",
     "https://www.birkenstock.com/us/little-kids/back-strap/",
     "https://www.drmartens.com/us/en/kids/junior/c/03240000",
     "https://www.stevemadden.com/collections/womens-booties",
@@ -28,7 +29,7 @@ WORDS = {
         "polo", "polos", "jersey", "jerseys", "tank", "tanks", "cami", "camis", "tunic", "tunics",
         "henley", "henleys", "flannel", "flannels", "thermal", "thermals",
     ],
-    "Bottoms": ["jogger", "joggers", "tights", "capri", "capris", "overall", "overalls"],
+    "Bottoms": ["chinos", "jogger", "joggers", "tights", "capri", "capris", "overall", "overalls"],
     "Skirts": ["skort", "skorts"],
     "Outerwear": ["vest", "vests", "trench", "trenches", "fleece", "fleeces"],
     "Sweaters": ["knitwear", "sweats"],

@@ -1153,6 +1153,52 @@
         "https://www.stevemadden.com/collections/kids-heels",
         "https://www.stevemadden.com/collections/kids-slippers"
       ]
+    },
+    {
+      "name": "Bonobos",
+      "default_gender": "Mens",
+      "homepage": "https://bonobos.com/",
+      "domain": "bonobos.com",
+      "discovery_strategy": "sitemap",
+      "max_pages": 20,
+      "sitemap_urls": [
+        "https://bonobos.com/sitemap.xml"
+      ],
+      "category_allow_list": [
+        "https://bonobos.com/collections/casual-shirts",
+        "https://bonobos.com/collections/dress-shirts",
+        "https://bonobos.com/collections/polos",
+        "https://bonobos.com/collections/sweater-polos",
+        "https://bonobos.com/collections/tees",
+        "https://bonobos.com/collections/henleys",
+        "https://bonobos.com/collections/sweaters",
+        "https://bonobos.com/collections/sweatshirts",
+        "https://bonobos.com/collections/chinos",
+        "https://bonobos.com/collections/jeans",
+        "https://bonobos.com/collections/dress-pants",
+        "https://bonobos.com/collections/casual-pants",
+        "https://bonobos.com/collections/joggers",
+        "https://bonobos.com/collections/golf-pants",
+        "https://bonobos.com/collections/golf-shorts",
+        "https://bonobos.com/collections/shorts",
+        "https://bonobos.com/collections/swim",
+        "https://bonobos.com/collections/coats",
+        "https://bonobos.com/collections/jackets",
+        "https://bonobos.com/collections/blazers",
+        "https://bonobos.com/collections/suits",
+        "https://bonobos.com/collections/suit-separates",
+        "https://bonobos.com/collections/accessories",
+        "https://bonobos.com/collections/socks-and-underwear",
+        "https://bonobos.com/collections/tech-pants",
+        "https://bonobos.com/collections/bottoms",
+        "https://bonobos.com/collections/sale-shirts",
+        "https://bonobos.com/collections/sale-suits-and-blazers",
+        "https://bonobos.com/collections/sale-sweaters",
+        "https://bonobos.com/collections/sale-shorts-swim",
+        "https://bonobos.com/collections/sale-outerwear",
+        "https://bonobos.com/collections/sale-accessories",
+        "https://bonobos.com/collections/final-sale"
+      ]
     }
   ],
   "settings": {

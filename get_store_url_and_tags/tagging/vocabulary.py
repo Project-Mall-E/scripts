@@ -92,6 +92,7 @@ TAG_VOCABULARY: dict[str, dict[str, list[str]]] = {
             "pant",
             "trousers",
             "trouser",
+            "chinos",
             "sweatpants",
             "leggings",
             "jogger",
