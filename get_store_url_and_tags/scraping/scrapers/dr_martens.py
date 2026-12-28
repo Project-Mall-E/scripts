@@ -68,9 +68,7 @@ class DrMartensScraper(CardScraper):
         """The shown colour's photos at 1080 pixels, a width the site's own `srcset` offers."""
         photos = (str(img.get("src") or "") for img in card.select('[class$="_imageWrapper"] img'))
         return list(
-            dict.fromkeys(
-                _WIDTH_RE.sub("?w=1080&", p) for p in photos if p.startswith("https://")
-            )
+            dict.fromkeys(_WIDTH_RE.sub("?w=1080&", p) for p in photos if p.startswith("https://"))
         )
 
     def next_page_url(self, soup: BeautifulSoup, current_url: str) -> str | None:

@@ -103,9 +103,7 @@ class _Page:
 
 async def test_paging_opens_each_next_address_adds_shoes_and_stops_at_the_end() -> None:
     more = '<a aria-label="Next page" href="?page=2"></a>'
-    page = _Page(
-        {BOOTS: _card("60", "$110.00") + more, f"{BOOTS}?page=2": _card("61", "$150.00")}
-    )
+    page = _Page({BOOTS: _card("60", "$110.00") + more, f"{BOOTS}?page=2": _card("61", "$150.00")})
 
     products = await get_scraper_for_store("DrMartens").scrape(
         page, BOOTS, ["Kids"], page_wait_seconds=0, scroll_delay_seconds=0, max_pages=5
