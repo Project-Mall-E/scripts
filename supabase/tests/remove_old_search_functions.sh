@@ -12,6 +12,8 @@ sleep 2
 psql_() { docker exec -i "$name" psql -U postgres -v ON_ERROR_STOP=1 -q -t "$@"; }
 psql_ < "$here/stub_supabase.sql"
 for f in users stores products; do psql_ < "$sup/schemas/$f.sql" 2>&1 | grep -v NOTICE || true; done
+# Older migrations are checked on the state before the list filters.
+psql_ -1 < "$sup/rollbacks/20261228120000_size_kids_search_filters.down.sql" 2>&1 | grep -v NOTICE || true
 run() { psql_ < "$sup/$1" 2>&1 | grep -v NOTICE || true; }
 get() { psql_ -A -c "$1"; }
 want() { [ "$(get "$2")" = "$3" ] || { echo "FAILED: $1 (got: $(get "$2"))"; exit 1; }; }

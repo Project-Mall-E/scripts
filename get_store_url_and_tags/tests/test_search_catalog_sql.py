@@ -143,12 +143,21 @@ def test_newest_products_by_store_migration_and_rollback():
     assert "NEWEST PRODUCTS BY STORE MIGRATION PASSED" in out.stdout, out.stdout + out.stderr
 
 
-def test_schema_file_has_the_shuffled_products_function_of_the_migration():
-    migration = (
-        SUPABASE / "migrations" / "20261226130000_shuffled_products_by_store.sql"
-    ).read_text()
-    function = migration[migration.index("create or replace function") :]
-    assert function in PRODUCTS.read_text()
+def test_schema_file_has_the_list_filter_functions_of_the_migration():
+    migration = (SUPABASE / "migrations" / "20261228120000_size_kids_search_filters.sql").read_text()
+    schema = PRODUCTS.read_text()
+    for name, end_of in (
+        ("catalog_filter(", "$filter$;"),
+        ("catalog_who_level(", "$lvl$;"),
+        ("catalog_range_level(", "$lvl$;"),
+        ("catalog_size_level(", "$lvl$;"),
+        ("catalog_match_level(", "$lvl$;"),
+        ("search_catalog(\n", "$func$;"),
+        ("search_catalog_facets(", "$func$;"),
+        ("shuffled_products_by_store(", "$func$;"),
+    ):
+        start = migration.index(f"create or replace function public.{name}")
+        assert migration[start : migration.index(end_of, start)] in schema
 
 
 @pytest.mark.skipif(shutil.which("docker") is None, reason="needs docker")
@@ -176,7 +185,7 @@ def test_schema_file_has_the_tag_functions_of_the_migration():
             "$sync$;",
         ),
         (
-            "20261227170000_gender_facet_from_store_tags",
+            "20261228120000_size_kids_search_filters",
             "product_search_facets(p public.products)",
             "$f$;",
         ),
@@ -224,3 +233,14 @@ def test_product_size_ranges_migration_and_rollback():
         timeout=300,
     )
     assert "PRODUCT SIZE RANGES PASSED" in out.stdout, out.stdout + out.stderr
+
+
+@pytest.mark.skipif(shutil.which("docker") is None, reason="needs docker")
+def test_size_and_kids_search_filters_migration_and_rollback():
+    out = subprocess.run(
+        ["bash", str(SUPABASE / "tests" / "size_kids_search_filters.sh")],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert "SIZE AND KIDS SEARCH FILTERS PASSED" in out.stdout, out.stdout + out.stderr

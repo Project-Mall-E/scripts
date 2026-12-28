@@ -152,9 +152,9 @@ end $$;
 -- Roles: signed-in users may call both functions; anon may not.
 do $$
 begin
-  perform pg_temp.check_that(has_function_privilege('authenticated', 'public.search_catalog(text,text[],text,text,text[],numeric,numeric,boolean,int,real,bigint)', 'execute'), 'authenticated may search');
-  perform pg_temp.check_that(not has_function_privilege('anon', 'public.search_catalog(text,text[],text,text,text[],numeric,numeric,boolean,int,real,bigint)', 'execute'), 'anon may not search');
-  perform pg_temp.check_that(has_function_privilege('authenticated', 'public.search_catalog_facets(text,text[],text,text,text[],numeric,numeric,boolean)', 'execute'), 'authenticated may read facets');
+  perform pg_temp.check_that(has_function_privilege('authenticated', (select oid from pg_proc where proname = 'search_catalog'), 'execute'), 'authenticated may search');
+  perform pg_temp.check_that(not has_function_privilege('anon', (select oid from pg_proc where proname = 'search_catalog'), 'execute'), 'anon may not search');
+  perform pg_temp.check_that(has_function_privilege('authenticated', (select oid from pg_proc where proname = 'search_catalog_facets'), 'execute'), 'authenticated may read facets');
 end $$;
 
 select 'ALL SEARCH CHECKS PASSED';

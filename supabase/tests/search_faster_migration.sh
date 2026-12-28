@@ -12,6 +12,8 @@ sleep 2
 psql_() { docker exec -i "$name" psql -U postgres -v ON_ERROR_STOP=1 -q -t "$@"; }
 psql_ < "$here/stub_supabase.sql"
 for f in users stores products; do psql_ < "$sup/schemas/$f.sql" 2>&1 | grep -v NOTICE || true; done
+# Older migrations are checked on the state before the list filters.
+psql_ -1 < "$sup/rollbacks/20261228120000_size_kids_search_filters.down.sql" 2>&1 | grep -v NOTICE || true
 want() { [ "$(psql_ -A -c "$1" | tr -d '[:space:]')" = "$2" ] || { echo "FAILED: $3"; exit 1; }; }
 indexes="select string_agg(indexname, ',' order by indexname) from pg_indexes where indexname in ('idx_products_created_at','idx_products_last_seen_at','idx_products_listing')"
 psql_ < "$sup/rollbacks/$file.down.sql" 2>&1 | grep -v NOTICE || true

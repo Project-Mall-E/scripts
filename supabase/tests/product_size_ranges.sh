@@ -14,6 +14,8 @@ get() { psql_ -A -c "$1" | tr -d '[:space:]'; }
 want() { [ "$(get "$1")" = "$2" ] || { echo "FAILED: $3 (got $(psql_ -A -c "$1"))"; exit 1; }; }
 psql_ < "$here/stub_supabase.sql"
 for f in users stores products; do psql_ < "$sup/schemas/$f.sql" 2>&1 | grep -v NOTICE || true; done
+# Older migrations are checked on the state before the list filters.
+psql_ -1 < "$sup/rollbacks/20261228120000_size_kids_search_filters.down.sql" 2>&1 | grep -v NOTICE || true
 migrate() { psql_ -1 < "$sup/migrations/$m.sql" 2>&1 | grep -v NOTICE || true; }
 rollback() { psql_ -1 < "$sup/rollbacks/$m.down.sql" 2>&1 | grep -v NOTICE || true; }
 

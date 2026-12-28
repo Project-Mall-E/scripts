@@ -57,6 +57,36 @@ select * from public.products_with_tags
 where store = any (:favorite_store_names);
 ```
 
+## Size, size range, kids section and gender lists
+
+`search_catalog`, `search_catalog_facets` and `shuffled_products_by_store` also take these arguments. All have defaults, so a call without them behaves as before (`newest_products_by_store` does not have them).
+
+| Argument | Type | Values |
+|---|---|---|
+| `genders` | `text[]` | `womens`, `mens`, `kids`, `unisex` |
+| `kids_sections` | `text[]` | `girls`, `boys`, `toddler`, `baby` |
+| `size_ranges` | `text[]` | `standard`, `plus`, `petite`, `tall`, `big-tall`, `maternity` |
+| `sizes` | `jsonb` | `[{"section": "womens", "sizes": ["letter:m", "numeric:16"]}, {"section": "boys", "sizes": ["kids:8"]}]` |
+| `match_mode` | `text` | `only` (default): a filter the user picks. `prefer`: a saved preference |
+
+- A size is `system:value`, lower or upper case. Systems: `letter`, `numeric`, `waist` (`32` or `32x34`), `shoe-women`, `shoe-men`, `shoe-kids`, `kids`, `toddler`, `baby`, `one-size`. The facet counts give the values that exist. Sizes are not converted between systems.
+- `section` is `womens`, `mens`, `girls`, `boys`, `toddler`, `baby` or `kids` (every child). Leave it out to match any product. A size counts only for a product of its section. Another section name is an error.
+- `genders` and `kids_sections` are one filter: a product in any of them matches. So for a parent who shops for herself and a son, send `genders: ["womens"]`, `kids_sections: ["boys"]`, and leave `kids` out of `genders` (it means every child). The old `gender` argument is added to the lists when one is given.
+- The three filters (who, size range, size) must all accept the product. An empty list is off. The first 50 entries of each list are used.
+- `only`: only products known to match.
+- `prefer`: products known to match come first, then products with no data; products known not to match are left out. `match_level` in each row is 0 (known) or 1 (no data).
+  - Who: no data is a product with no gender, or a kids product with no section when a kids section is asked.
+  - Size range: no data is a product with no range. A product with other ranges only is left out.
+  - Size: a product is left out only if it is in an asked section, has a size in an asked system and none matches (sold out counts as no match). A bag, a one-size item, a shoe when only clothing sizes are sent, or a product of another section is "no data". Use `genders` to leave out other sections.
+- Paging with `prefer`:
+  - `search_catalog`: send `cursor_rank`, `cursor_id` and also `cursor_match` (the `match_level` of the last row).
+  - `shuffled_products_by_store`: each cursor is `{"id", "floor", "match"}`. With `recent_pool`, known matches still come before products with no data.
+  - A cursor without the match level is an error.
+- `search_catalog_facets` also returns `size_range`, `size` (value `letter:m`) and `kids_section` rows. Each group is counted without its own filter; `gender` and `kids_section` are both counted without `genders` and `kids_sections`. In `prefer` mode the counts include the products with no data.
+- `products.facets` holds `range:plus`, `size:letter:xl` (in stock or not known), `size:known`, `size:known:letter` (also when sold out) and `kids:girls` (from store tags).
+
+`migrations/20261228120000_size_kids_search_filters.sql` adds this. Run the dry-run query in its header first, and do not deploy during a scrape. Rollback: `rollbacks/20261228120000_size_kids_search_filters.down.sql` (run it before the rollback of `20261227200000_product_size_ranges`). Check: `bash supabase/tests/size_kids_search_filters.sh` (needs Docker).
+
 ## Search
 
 `search_catalog(q, stores, gender, category, colours, price_min, price_max, only_on_sale, page_size, cursor_rank, cursor_id)` returns one page, best match first. All words must match (`websearch_to_tsquery`), ranked by `ts_rank_cd` over `products.search_doc` (A: name, category; B: colours, material, pattern, search terms; C: description; D: store, brand). When fewer than 5 rows match, rows whose name is close to the query (trigram, typos like "hoody") are added after them. Next page: pass `rank` and `id` of the last row as `cursor_rank` and `cursor_id`. An empty query browses with the filters.

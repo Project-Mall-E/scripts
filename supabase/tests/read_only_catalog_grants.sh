@@ -29,8 +29,8 @@ tables="products product_tags product_categories product_images product_enrichme
 internal="products_search_vector_from_row(text,text[]) product_search_doc(products) product_search_facets(products)
   products_refresh_search() product_enrichment_refresh_search() set_updated_at() rls_auto_enable() handle_new_user()"
 helpers="search_catalog_tsquery(text) catalog_cutoff() catalog_stale_days()
-  search_catalog(text,text[],text,text,text[],numeric,numeric,boolean,int,real,bigint)
-  search_catalog_facets(text,text[],text,text,text[],numeric,numeric,boolean)"
+  search_catalog(text,text[],text,text,text[],numeric,numeric,boolean,int,real,bigint,text[],text[],text[],jsonb,text,int)
+  search_catalog_facets(text,text[],text,text,text[],numeric,numeric,boolean,text[],text[],text[],jsonb,text)"
 
 # Runs one statement as a role, inside a transaction that is undone. Prints "ok" or "denied".
 try() {
@@ -102,6 +102,11 @@ load
 check_grants "schema"
 check_app_and_scrape schema
 
+# Older migrations are checked on the state before the list filters.
+run "rollbacks/20261228120000_size_kids_search_filters.down.sql"
+helpers="search_catalog_tsquery(text) catalog_cutoff() catalog_stale_days()
+  search_catalog(text,text[],text,text,text[],numeric,numeric,boolean,int,real,bigint)
+  search_catalog_facets(text,text[],text,text,text[],numeric,numeric,boolean)"
 run "rollbacks/$file.down.sql"
 want "before: authenticated may truncate products" "select has_table_privilege('authenticated', 'public.products', 'TRUNCATE')" "t"
 want "before: anon may truncate tags" "select has_table_privilege('anon', 'public.tags', 'TRUNCATE')" "t"

@@ -11,6 +11,8 @@ sleep 2
 psql_() { docker exec -i "$name" psql -U postgres -v ON_ERROR_STOP=1 -q -t "$@"; }
 psql_ < "$here/stub_supabase.sql"
 for f in users stores products; do psql_ < "$sup/schemas/$f.sql" 2>&1 | grep -v NOTICE || true; done
+# Older migrations are checked on the state before the list filters.
+psql_ -1 < "$sup/rollbacks/20261228120000_size_kids_search_filters.down.sql" 2>&1 | grep -v NOTICE || true
 psql_ < "$sup/rollbacks/20261220130000_products_last_seen_at.down.sql" 2>&1 | grep -v NOTICE | tee /dev/stderr | grep -q ERROR && exit 1 || true
 want() { [ "$(psql_ -A -c "$1" | tr -d '[:space:]')" = "$2" ] || { echo "FAILED: $3"; exit 1; }; }
 want "select count(*) from information_schema.columns where table_name='products' and column_name='last_seen_at'" 0 "rollback drops the column"
