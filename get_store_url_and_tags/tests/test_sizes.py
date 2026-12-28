@@ -284,6 +284,10 @@ FIXTURES = Path(__file__).parent / "fixtures"
         ("edikted", {"XS": False, "S": True, "M": True, "L": False, "XL": False}),
         ("brandymelville", {"XS/S": True}),
         ("dolcevita", {"XS/S": False, "M/L": False, "XL/XXL": True}),
+        (
+            "stevemadden",
+            {n: n == "6.5" for n in "5 5.5 6 6.5 7 7.5 8 8.5 9 9.5 10 11 12".split()},
+        ),
     ],
 )
 def test_sizes_of_a_saved_feed_product(store, expected):
@@ -292,7 +296,7 @@ def test_sizes_of_a_saved_feed_product(store, expected):
 
 
 @pytest.mark.parametrize(
-    "store", ["AloYoga", "BrandyMelville", "Edikted", "DolceVita", "PrincessPolly"]
+    "store", ["AloYoga", "BrandyMelville", "Edikted", "DolceVita", "SteveMadden", "PrincessPolly"]
 )
 def test_which_stores_read_the_feed(store):
     # Princess Polly's robots.txt disallows the feed with "?limit".

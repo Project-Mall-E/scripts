@@ -32,6 +32,7 @@ from . import (  # noqa: F401
     puma,
     saucony,
     skims,
+    steve_madden,
     vuori,
 )
 

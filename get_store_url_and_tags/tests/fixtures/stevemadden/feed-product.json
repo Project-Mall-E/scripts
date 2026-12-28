@@ -1,0 +1,132 @@
+{
+ "handle": "luanne-black-leather",
+ "title": "LUANNE BLACK LEATHER",
+ "options": [
+  {
+   "name": "Color",
+   "position": 1,
+   "values": [
+    "BLACK LEATHER"
+   ]
+  },
+  {
+   "name": "Size",
+   "position": 2,
+   "values": [
+    "5",
+    "5.5",
+    "6",
+    "6.5",
+    "7",
+    "7.5",
+    "8",
+    "8.5",
+    "9",
+    "9.5",
+    "10",
+    "11",
+    "12"
+   ]
+  },
+  {
+   "name": "Color Code",
+   "position": 3,
+   "values": [
+    "017"
+   ]
+  }
+ ],
+ "variants": [
+  {
+   "title": "BLACK LEATHER / 5 / 017",
+   "option1": "BLACK LEATHER",
+   "option2": "5",
+   "option3": "017",
+   "available": false
+  },
+  {
+   "title": "BLACK LEATHER / 5.5 / 017",
+   "option1": "BLACK LEATHER",
+   "option2": "5.5",
+   "option3": "017",
+   "available": false
+  },
+  {
+   "title": "BLACK LEATHER / 6 / 017",
+   "option1": "BLACK LEATHER",
+   "option2": "6",
+   "option3": "017",
+   "available": false
+  },
+  {
+   "title": "BLACK LEATHER / 6.5 / 017",
+   "option1": "BLACK LEATHER",
+   "option2": "6.5",
+   "option3": "017",
+   "available": true
+  },
+  {
+   "title": "BLACK LEATHER / 7 / 017",
+   "option1": "BLACK LEATHER",
+   "option2": "7",
+   "option3": "017",
+   "available": false
+  },
+  {
+   "title": "BLACK LEATHER / 7.5 / 017",
+   "option1": "BLACK LEATHER",
+   "option2": "7.5",
+   "option3": "017",
+   "available": false
+  },
+  {
+   "title": "BLACK LEATHER / 8 / 017",
+   "option1": "BLACK LEATHER",
+   "option2": "8",
+   "option3": "017",
+   "available": false
+  },
+  {
+   "title": "BLACK LEATHER / 8.5 / 017",
+   "option1": "BLACK LEATHER",
+   "option2": "8.5",
+   "option3": "017",
+   "available": false
+  },
+  {
+   "title": "BLACK LEATHER / 9 / 017",
+   "option1": "BLACK LEATHER",
+   "option2": "9",
+   "option3": "017",
+   "available": false
+  },
+  {
+   "title": "BLACK LEATHER / 9.5 / 017",
+   "option1": "BLACK LEATHER",
+   "option2": "9.5",
+   "option3": "017",
+   "available": false
+  },
+  {
+   "title": "BLACK LEATHER / 10 / 017",
+   "option1": "BLACK LEATHER",
+   "option2": "10",
+   "option3": "017",
+   "available": false
+  },
+  {
+   "title": "BLACK LEATHER / 11 / 017",
+   "option1": "BLACK LEATHER",
+   "option2": "11",
+   "option3": "017",
+   "available": false
+  },
+  {
+   "title": "BLACK LEATHER / 12 / 017",
+   "option1": "BLACK LEATHER",
+   "option2": "12",
+   "option3": "017",
+   "available": false
+  }
+ ]
+}

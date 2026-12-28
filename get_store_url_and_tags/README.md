@@ -73,7 +73,7 @@ Each product has `sizes`: a list of `{"label", "system", "value", "in_stock"}`. 
 
 | Store | Where the sizes come from | Extra page loads |
 |---|---|---|
-| Alo Yoga, Brandy Melville, Dolce Vita, Edikted | the public Shopify feed `/products.json` (`shopify_size_feed` on the scraper), read once per run | about one per 250 products |
+| Alo Yoga, Brandy Melville, Dolce Vita, Edikted, Steve Madden | the public Shopify feed `/products.json` (`shopify_size_feed` on the scraper), read once per run | about one per 250 products |
 | Altar'd State | the size swatches on the listing card | none |
 | Gymshark | the listing page's own data (first 60 products of a category) | none |
 | Other stores | the product page's JSON-LD, only with `--enrich-pdp` and only when the page gives sizes | one per product |

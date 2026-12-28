@@ -17,6 +17,10 @@ ALL_PRODUCT_PAGES = {
 TYPED_BY_PARSER = {
     "https://www.birkenstock.com/us/little-kids/back-strap/",
     "https://www.drmartens.com/us/en/kids/junior/c/03240000",
+    "https://www.stevemadden.com/collections/womens-booties",
+    "https://www.stevemadden.com/collections/womens-wedges",
+    "https://www.stevemadden.com/collections/mens-casual",
+    "https://www.stevemadden.com/collections/kids-slippers",
 }
 
 WORDS = {

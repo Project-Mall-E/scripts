@@ -76,6 +76,15 @@ EXPECTED = {
             "https://www.saucony.com/en/endorphin-speed-6/62368W.html",
         ),
     ),
+    "SteveMadden": (
+        "womens-booties.html",
+        6,
+        (
+            "Morals Wheat Nubuck",
+            "$169.95 $129.97",
+            "https://www.stevemadden.com/products/morals-wheat-nubuck",
+        ),
+    ),
     "DolceVita": (
         "shoes-sneakers.html",
         6,

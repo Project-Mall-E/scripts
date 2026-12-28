@@ -1122,6 +1122,37 @@
         "https://www.dolcevita.com/collections/shoes-mules",
         "https://www.dolcevita.com/collections/shoes-wedges"
       ]
+    },
+    {
+      "name": "SteveMadden",
+      "homepage": "https://www.stevemadden.com/",
+      "domain": "stevemadden.com",
+      "discovery_strategy": "sitemap",
+      "max_pages": 5,
+      "sitemap_urls": [
+        "https://www.stevemadden.com/sitemap.xml"
+      ],
+      "category_allow_list": [
+        "https://www.stevemadden.com/collections/womens-heels",
+        "https://www.stevemadden.com/collections/womens-boots",
+        "https://www.stevemadden.com/collections/womens-booties",
+        "https://www.stevemadden.com/collections/womens-sneakers",
+        "https://www.stevemadden.com/collections/womens-sandals",
+        "https://www.stevemadden.com/collections/womens-flats",
+        "https://www.stevemadden.com/collections/womens-loafers",
+        "https://www.stevemadden.com/collections/womens-wedges",
+        "https://www.stevemadden.com/collections/mens-sneakers",
+        "https://www.stevemadden.com/collections/mens-boots",
+        "https://www.stevemadden.com/collections/mens-dress-shoes",
+        "https://www.stevemadden.com/collections/mens-casual",
+        "https://www.stevemadden.com/collections/mens-slip-on-shoes",
+        "https://www.stevemadden.com/collections/mens-loafers",
+        "https://www.stevemadden.com/collections/mens-sandals",
+        "https://www.stevemadden.com/collections/kids-shoes",
+        "https://www.stevemadden.com/collections/kids-sandals",
+        "https://www.stevemadden.com/collections/kids-heels",
+        "https://www.stevemadden.com/collections/kids-slippers"
+      ]
     }
   ],
   "settings": {
