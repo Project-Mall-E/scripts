@@ -42,7 +42,7 @@ _STYLE_TYPES = (
     ),
     # Not the "short" of "Short Sleeve".
     (re.compile(r"\bshorts?\b(?![- ]sleeve)", re.IGNORECASE), "Shorts"),
-    (re.compile(r"\b(?:hoodies?|quarter[- ]zip|crew ?neck)\b", re.IGNORECASE), "Sweaters"),
+    (re.compile(r"\b(?:hoodies?\b|quarter[- ]zip\b|crew ?neck$)", re.IGNORECASE), "Sweaters"),
     (re.compile(r"\bchino\b", re.IGNORECASE), "Bottoms"),
     (re.compile(r"\b(?:overshirt|flannel|rugby)\b$", re.IGNORECASE), "Tops"),
 )
@@ -61,7 +61,8 @@ def _types(style: str) -> list[str]:
     """The clothing type that a style name states, or none."""
     for pattern, clothing_type in _STYLE_TYPES:
         if pattern.search(style):
-            return [clothing_type]
+            swim = clothing_type == "Shorts" and "swim" in style.lower()
+            return [clothing_type, "Swimwear"] if swim else [clothing_type]
     return name_types(style)
 
 
