@@ -18,6 +18,7 @@ from . import (  # noqa: F401
     bonobos,
     brandy_melville,
     carhartt,
+    chubbies,
     dolce_vita,
     dr_martens,
     edikted,

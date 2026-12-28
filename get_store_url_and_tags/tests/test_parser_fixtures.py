@@ -76,6 +76,15 @@ EXPECTED = {
             "https://www.saucony.com/en/endorphin-speed-6/62368W.html",
         ),
     ),
+    "Chubbies": (
+        "short-sleeve-shirts.html",
+        20,
+        (
+            "Resort Weave Friday Shirt - The Great Grand Poppy",
+            "$64.50",
+            "https://www.chubbiesshorts.com/products/the-great-grand-poppy-resort-weave-friday-shirt",
+        ),
+    ),
     "UNTUCKit": (
         "polos.html",
         19,

@@ -1228,6 +1228,40 @@
         "https://www.untuckit.com/collections/womens-sale",
         "https://www.untuckit.com/collections/shop-all-mens"
       ]
+    },
+    {
+      "name": "Chubbies",
+      "homepage": "https://www.chubbiesshorts.com/",
+      "domain": "chubbiesshorts.com",
+      "discovery_strategy": "sitemap",
+      "max_pages": 30,
+      "sitemap_urls": [
+        "https://www.chubbiesshorts.com/sitemap.xml"
+      ],
+      "category_allow_list": [
+        "https://www.chubbiesshorts.com/collections/all-casual-shorts",
+        "https://www.chubbiesshorts.com/collections/casual-shorts-mens",
+        "https://www.chubbiesshorts.com/collections/the-sport-shorts",
+        "https://www.chubbiesshorts.com/collections/the-sweat-shorts-loungers",
+        "https://www.chubbiesshorts.com/collections/the-swim-trunks",
+        "https://www.chubbiesshorts.com/collections/short-sleeve-shirts",
+        "https://www.chubbiesshorts.com/collections/long-sleeve-shirts",
+        "https://www.chubbiesshorts.com/collections/t-shirts",
+        "https://www.chubbiesshorts.com/collections/the-outerwear",
+        "https://www.chubbiesshorts.com/collections/accessories-extras",
+        "https://www.chubbiesshorts.com/collections/all-day-sock",
+        "https://www.chubbiesshorts.com/collections/youth-swim-trunks",
+        "https://www.chubbiesshorts.com/collections/kids-swim",
+        "https://www.chubbiesshorts.com/collections/kids-polos",
+        "https://www.chubbiesshorts.com/collections/boys-comfort-hoodies",
+        "https://www.chubbiesshorts.com/collections/boys-short-sleeve-shirts",
+        "https://www.chubbiesshorts.com/collections/boys-atheltic-shorts",
+        "https://www.chubbiesshorts.com/collections/clearance",
+        "https://www.chubbiesshorts.com/collections/final-sale-collared-shirts",
+        "https://www.chubbiesshorts.com/collections/final-sale-sport",
+        "https://www.chubbiesshorts.com/collections/final-sale-lounge",
+        "https://www.chubbiesshorts.com/collections/kids-clearance-sale"
+      ]
     }
   ],
   "settings": {
