@@ -29,6 +29,7 @@ from . import (  # noqa: F401
     on,
     princess_polly,
     puma,
+    saucony,
     skims,
     vuori,
 )

@@ -67,6 +67,15 @@ EXPECTED = {
             "https://www.hollisterco.com/shop/us/p/eyelash-cardigan-64137344?seq=03",
         ),
     ),
+    "Saucony": (
+        "womens-shoes.html",
+        7,
+        (
+            "Women's Endorphin Speed 6",
+            "$180.00",
+            "https://www.saucony.com/en/endorphin-speed-6/62368W.html",
+        ),
+    ),
     "DrMartens": (
         "womens-boots.html",
         9,

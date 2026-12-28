@@ -1045,6 +1045,26 @@
         "https://www.drmartens.com/us/en/unisex/winter-boots/c/04300000",
         "https://www.drmartens.com/us/en/unisex/dress-shoes/c/02021500"
       ]
+    },
+    {
+      "name": "Saucony",
+      "homepage": "https://www.saucony.com/en/",
+      "domain": "saucony.com",
+      "discovery_strategy": "sitemap",
+      "max_pages": 5,
+      "sitemap_urls": [
+        "https://www.saucony.com/sitemap_0.xml"
+      ],
+      "category_allow_list": [
+        "https://www.saucony.com/en/all-womens-shoes/",
+        "https://www.saucony.com/en/all-mens-shoes/",
+        "https://www.saucony.com/en/kids-shoes-view-all/",
+        "https://www.saucony.com/en/kids-shoes-little-kid/",
+        "https://www.saucony.com/en/kids-shoes-big-kid/",
+        "https://www.saucony.com/en/kids-shoes-unisex/",
+        "https://www.saucony.com/en/boys-running-shoes/",
+        "https://www.saucony.com/en/girls-running-shoes/"
+      ]
     }
   ],
   "settings": {
