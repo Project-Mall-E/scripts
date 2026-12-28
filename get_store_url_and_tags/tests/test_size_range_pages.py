@@ -270,6 +270,7 @@ def test_page_without_tags_is_dropped_unless_it_names_only_a_range() -> None:
         ("FITS EVERYBODY maternity high-waisted brief 5-pack", ["Underwear"]),
         ("Yumiko Scoop Playsuit Black Tall", ["Dresses"]),
         ("Swim Breaker Boxer Volley Shorts", ["Shorts", "Swimwear"]),
+        ("Triangle Bikini Top Black Petite", ["Tops", "Swimwear"]),
         ("Longline Open-Front Wrap", []),
     ],
 )

@@ -166,8 +166,8 @@ def name_types(name: str) -> list[str]:
     matches = list(_GARMENT.finditer(re.split(r" (?:in|with|for) ", text)[0]))
     if not matches:
         return []
-    found = [list(_GARMENTS)[int(matches[-1].lastgroup[1:])]]
-    if re.search(r"\bswim\b", text):
+    found = [list(_GARMENTS)[int(str(matches[-1].lastgroup)[1:])]]
+    if re.search(r"\b(?:swim|bikinis?)\b", text):
         found.append("Swimwear")
     if re.search(r"\bsports? bras?\b", text):
         found.append("Activewear")
