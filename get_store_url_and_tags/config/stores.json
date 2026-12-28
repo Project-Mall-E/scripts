@@ -1019,6 +1019,32 @@
         "https://www.on.com/en-us/shop/mens/shoes/waterproof",
         "https://www.on.com/en-us/shop/kids/shoes"
       ]
+    },
+    {
+      "name": "DrMartens",
+      "homepage": "https://www.drmartens.com/us/en/",
+      "domain": "drmartens.com",
+      "discovery_strategy": "seed",
+      "max_pages": 5,
+      "seed_urls": [
+        "https://www.drmartens.com/us/en/womens/boots/c/01010000",
+        "https://www.drmartens.com/us/en/womens/shoes/c/01020000",
+        "https://www.drmartens.com/us/en/womens/sandals/c/01030000",
+        "https://www.drmartens.com/us/en/mens/boots/c/02010000",
+        "https://www.drmartens.com/us/en/mens/shoes/c/02020000",
+        "https://www.drmartens.com/us/en/mens/sandals/c/02030000",
+        "https://www.drmartens.com/us/en/kids/boots/c/03010000",
+        "https://www.drmartens.com/us/en/kids/shoes/c/03020000",
+        "https://www.drmartens.com/us/en/kids/kids-sandals/c/03b30000",
+        "https://www.drmartens.com/us/en/kids/junior/c/03240000",
+        "https://www.drmartens.com/us/en/kids/toddler-shoes-and-boots/c/03230000",
+        "https://www.drmartens.com/us/en/kids/baby-and-infant-boots-and-shoes/c/03220000",
+        "https://www.drmartens.com/us/en/unisex/boots/c/04010000",
+        "https://www.drmartens.com/us/en/unisex/shoes/c/04020000",
+        "https://www.drmartens.com/us/en/unisex/sandals/c/04030000",
+        "https://www.drmartens.com/us/en/unisex/winter-boots/c/04300000",
+        "https://www.drmartens.com/us/en/unisex/dress-shoes/c/02021500"
+      ]
     }
   ],
   "settings": {

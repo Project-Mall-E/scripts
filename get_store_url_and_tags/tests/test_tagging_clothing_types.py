@@ -14,7 +14,10 @@ ALL_PRODUCT_PAGES = {
     "https://www.abercrombie.com/shop/us/mens",
 }
 # Shoe pages whose address names no clothing type; the store's parser adds "Shoes".
-TYPED_BY_PARSER = {"https://www.birkenstock.com/us/little-kids/back-strap/"}
+TYPED_BY_PARSER = {
+    "https://www.birkenstock.com/us/little-kids/back-strap/",
+    "https://www.drmartens.com/us/en/kids/junior/c/03240000",
+}
 
 WORDS = {
     "Tops": [

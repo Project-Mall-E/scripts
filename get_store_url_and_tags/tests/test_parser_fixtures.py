@@ -67,6 +67,15 @@ EXPECTED = {
             "https://www.hollisterco.com/shop/us/p/eyelash-cardigan-64137344?seq=03",
         ),
     ),
+    "DrMartens": (
+        "womens-boots.html",
+        9,
+        (
+            "Jadon III Boot Pisa Leather Platforms",
+            "$210.00",
+            "https://www.drmartens.com/us/en/jadon-pisa-leather-platform-boots-black/p/26378001",
+        ),
+    ),
     "Edikted": (
         "collections-tops.html",
         96,

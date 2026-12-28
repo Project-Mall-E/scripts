@@ -1,0 +1,43 @@
+User-Agent: *
+Allow: /*/store-finder?store=
+Disallow: /api/
+Disallow: /*/cart$
+Disallow: /*/cart/
+Disallow: /*/cart?
+Disallow: /*/checkout$
+Disallow: /*/checkout/
+Disallow: /*/checkout?
+Disallow: /*/my-account$
+Disallow: /*/my-account/
+Disallow: /*/my-account?
+Disallow: /*/search$
+Disallow: /*/search/
+Disallow: /*/search?
+Disallow: /*/store-finder?
+Disallow: /*/p/*yoReviews
+
+User-Agent: CazoodleBot
+Disallow: /
+
+User-Agent: MJ12bot
+Disallow: /
+
+User-Agent: dotbot/1.0
+Disallow: /
+
+User-Agent: Gigabot
+Disallow: /
+
+Sitemap: https://www.drmartens.com/eu/en_eu/sitemap.xml
+Sitemap: https://www.drmartens.com/nl/nl/sitemap.xml
+Sitemap: https://www.drmartens.com/us/en/sitemap.xml
+Sitemap: https://www.drmartens.com/de/de/sitemap.xml
+Sitemap: https://www.drmartens.com/uk/en_gb/sitemap.xml
+Sitemap: https://www.drmartens.com/fr/fr/sitemap.xml
+Sitemap: https://www.drmartens.com/it/it/sitemap.xml
+Sitemap: https://www.drmartens.com/es/es/sitemap.xml
+Sitemap: https://www.drmartens.com/ca/en_ca/sitemap.xml
+Sitemap: https://www.drmartens.com/ca/fr_ca/sitemap.xml
+Sitemap: https://www.drmartens.com/dk/da/sitemap.xml
+Sitemap: https://www.drmartens.com/fi/fi/sitemap.xml
+Sitemap: https://www.drmartens.com/se/se/sitemap.xml
