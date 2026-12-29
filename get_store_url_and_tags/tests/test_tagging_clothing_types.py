@@ -29,6 +29,8 @@ TYPED_BY_PARSER = {
     "https://www.untuckit.com/collections/womens-sale",
     "https://www.untuckit.com/collections/shop-all-mens",
     "https://mackweldon.com/collections/sale",
+    "https://www.buckmason.com/collections/mens-all",
+    "https://www.buckmason.com/collections/womens-all",
     "https://mackweldon.com/collections/everything-but-markdowns",
     "https://www.psychobunny.com/collections/sale",
     "https://www.psychobunny.com/collections/big-and-tall",

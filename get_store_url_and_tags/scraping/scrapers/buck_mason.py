@@ -111,7 +111,7 @@ class BuckMasonScraper(CardScraper):
     def extract_sizes(self, card: Tag) -> list[dict]:
         buttons = card.select(SIZE_BUTTON)
         sizes = [
-            {"label": b.get_text(strip=True), "in_stock": IN_STOCK in b.get("class", [])}
+            {"label": b.get_text(strip=True), "in_stock": IN_STOCK in (b.get("class") or [])}
             for b in buttons
         ]
         return sizes if any(s["in_stock"] for s in sizes) else []
