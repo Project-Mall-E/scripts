@@ -8,6 +8,8 @@ from pathlib import Path
 import pytest
 
 SUPABASE = Path(__file__).resolve().parents[2] / "supabase"
+# The schema files hold the result of the unlisted migrations up to here. List every later one.
+LAST_HISTORIC_MIGRATION = "migrations/20261228180000_profiles_shopping_for_and_sizes.sql"
 
 
 def test_readme_and_build_script_give_the_same_order():
@@ -28,9 +30,8 @@ def test_build_order_has_every_setup_file_and_every_new_migration():
     order = _build_order()
     setup = [f"schemas/{path.name}" for path in (SUPABASE / "schemas").glob("*.sql")]
     assert set(setup) <= set(order)
-    last = max(name for name in order if name.startswith("migrations/"))
     new = [f"migrations/{path.name}" for path in (SUPABASE / "migrations").glob("*.sql")]
-    assert [name for name in new if name > last] == []
+    assert [name for name in new if name > LAST_HISTORIC_MIGRATION and name not in order] == []
 
 
 def test_every_sql_test_file_is_run_by_a_script():
