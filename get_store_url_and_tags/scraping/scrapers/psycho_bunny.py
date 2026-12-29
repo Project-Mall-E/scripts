@@ -133,7 +133,8 @@ class PsychoBunnyScraper(CardScraper):
     card_selectors = [CARD]
     name_selectors = ["h3"]
     link_selectors = ['h3 a[href*="/products/"]']
-    ready_selector = f"{CARD} h3"
+    # No ready_selector: the grid comes with the page but is hidden behind the other one, so a
+    # wait for it to show only runs out.
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
