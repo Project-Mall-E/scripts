@@ -57,6 +57,8 @@ TAG_VOCABULARY: dict[str, dict[str, list[str]]] = {
     "category": {
         "Tops": [
             "button downs",
+            "button ups",
+            "undershirts",
             "tops",
             "top",
             "shirts",
@@ -213,6 +215,7 @@ TAG_VOCABULARY: dict[str, dict[str, list[str]]] = {
         "Suits": ["suits", "suit", "suiting"],
         # "set" alone is too broad (gift sets, "set of 3").
         "Sets": [
+            "apparel packs",
             "tracksuits",
             "tracksuit",
             "matching sets",

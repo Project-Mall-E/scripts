@@ -1,0 +1,4721 @@
+<html><body>
+<div :class="{ '--hydrated': !!product }" @view-toggle.window="handleViewToggle($event.detail.view)" class="product-card --hydrated" x-data="ProductCard('heavyweight-slub-long-sleeve-henley', plpImageView, '', true)">
+<template x-if="product">
+<div>
+<div class="product-card__inner">
+<div class="product-card__info">
+<h3 class="product-card__title"></h3><div class="product-card__colors" x-show="showColorSwatch">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout"></p>
+</div>
+<fieldset class="product-card__swatch-wrapper">
+<legend class="visually-hidden"></legend>
+<template>
+<div class="product-card__swatchItem">
+<input class="hidden"/>
+<label class="product-card__swatchLabel">
+<img/>
+</label>
+</div>
+</template>
+<div class="product-card__swatchCount body-2" x-show="extraSwatchCount &gt; 0">
+<a></a>
+</div>
+</fieldset>
+</div>
+</div><div class="product-card__media"><template x-if="activeNewBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="!activeNewBadge">
+<div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div>
+</template><div class="product-card__wishlist">
+<rivo-favorite-button></rivo-favorite-button>
+</div>
+<template x-if="!isAllColorsOOS &amp;&amp; !isPackProduct">
+<div class="product-card__quickAdd-wrapper">
+<button aria-label="Quick View Product" class="product-card__quickAdd product-card__quickAdd--view" x-show="isQuickAdd !== 'current'">
+<p class="product-card__quickAddTitle">Quick View</p>
+</button>
+<div class="product-card__quickAddBar" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div aria-label="Select product size" class="product-card__quickAdd" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle"></p>
+<template>
+<div class="product-card__quickAddOptionGroup">
+<div class="product-card__quickAddLabel" x-show="sizes.length &gt; 1"></div>
+<ul aria-label="Select product sizes" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<input class="hidden"/>
+<label class="product-card__quickAddListBtn"></label>
+</li>
+</template>
+</ul>
+</div>
+</template>
+</div>
+</div>
+</template><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<div class="product-card__quickAdd-wrapper">
+<div class="product-card__quickAddBar">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div class="product-card__quickAdd"><p class="product-card__quickAddTitle"></p>
+<div class="product-card__quickAddOptionGroup" x-show="packQuickAddReady">
+<ul aria-label="Select a size to add this pack" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<button class="product-card__quickAddListBtn product-card__packSizeBtn"></button>
+</li>
+</template>
+</ul>
+</div>
+</div>
+</div>
+</template>
+<div class="product-card__mediaLink">
+<div class="product-card__imageContainer desktop-only">
+<a>
+<img class="transition-opacity product-card__productImage"/>
+<img class="transition-opacity product-card__lifestyleImage" x-show="lifestyleImages.length &gt; 0"/>
+<img class="transition-opacity product-card__desktopGalleryImage" x-show="desktopPlpGalleryHovered &amp;&amp; desktopPlpGalleryStarted &amp;&amp; activeDesktopPlpGalleryImage"/></a>
+<button class="product-card__desktopGalleryButton product-card__navigation prev" x-show="desktopPlpGalleryHovered &amp;&amp; canUseDesktopPlpGallery &amp;&amp; desktopPlpGalleryStarted">
+</button>
+<button class="product-card__desktopGalleryButton product-card__navigation next" x-show="desktopPlpGalleryHovered &amp;&amp; canUseDesktopPlpGallery">
+</button>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+<div class="swiper-wrapper">
+<template>
+<div class="swiper-slide">
+<a>
+<img/>
+</a>
+</div>
+</template>
+</div>
+<div class="product-card__navigation-wrapper">
+<button aria-label="Previous image" class="product-card__navigation prev">
+</button>
+<button aria-label="Next image" class="product-card__navigation next">
+</button>
+</div>
+</div>
+</div>
+<span class="product-card__secondary-badge product-card__secondary-badge--default"></span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div>
+<div class="product-card__reviewStars-custom --has-rating">
+<span class="junip-product-summary"></span>
+</div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price"></span>
+<span class="sr-only"></span>
+<template x-if="price.compareAt">
+<span>
+<s class="product-card__priceBox__price --compare-at text-small"></s>
+<span class="sr-only"></span>
+</span>
+</template>
+</div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default"></span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span>
+<div class="product-card__attributesWrapper">
+<template>
+<div class="product-card__attribute">
+<span></span>
+</div>
+</template>
+</div>
+<button class="product-card__mobileQuickView" x-show="!isPackProduct">
+<span>+ Quick Add</span>
+</button><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<button class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</button>
+</template>
+</div>
+</div>
+</div>
+</template><div>
+<div class="product-card__inner">
+<div class="product-card__info">
+<h3 class="product-card__title">Heavyweight Slub Long Sleeve Henley</h3><div class="product-card__colors" x-show="showColorSwatch">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout">Night Sky</p>
+</div>
+</div>
+</div><div class="product-card__media"><template x-if="activeNewBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="!activeNewBadge">
+<div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div>
+</template><div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template><div class="product-card__productBadge">
+<span class="product-card__productBadge__text"> NEW</span>
+</div>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div><div class="product-card__wishlist">
+</div>
+<template x-if="!isAllColorsOOS &amp;&amp; !isPackProduct">
+<div class="product-card__quickAdd-wrapper">
+<button aria-label="Quick View Product" class="product-card__quickAdd product-card__quickAdd--view" x-show="isQuickAdd !== 'current'">
+<p class="product-card__quickAddTitle">Quick View</p>
+</button>
+<div class="product-card__quickAddBar" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div aria-label="Select product size" class="product-card__quickAdd" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle"></p>
+<template>
+<div class="product-card__quickAddOptionGroup">
+<div class="product-card__quickAddLabel" x-show="sizes.length &gt; 1"></div>
+<ul aria-label="Select product sizes" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<input class="hidden"/>
+<label class="product-card__quickAddListBtn"></label>
+</li>
+</template>
+</ul>
+</div>
+</template>
+</div>
+</div>
+</template><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<div class="product-card__quickAdd-wrapper">
+<div class="product-card__quickAddBar">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div class="product-card__quickAdd"><p class="product-card__quickAddTitle"></p>
+<div class="product-card__quickAddOptionGroup" x-show="packQuickAddReady">
+<ul aria-label="Select a size to add this pack" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<button class="product-card__quickAddListBtn product-card__packSizeBtn"></button>
+</li>
+</template>
+</ul>
+</div>
+</div>
+</div>
+</template>
+<div class="product-card__mediaLink">
+<div class="product-card__imageContainer desktop-only">
+<a aria-label="View Heavyweight Slub Long Sleeve Henley product details" href="https://mackweldon.com/products/heavyweight-slub-long-sleeve-henley?color=Night+Sky">
+<img class="transition-opacity product-card__productImage product-card__productImage--hover" src="//mackweldon.com/cdn/shop/files/Heavyweight-Slub-LS-Henley_Night-Sky_M01T39-NSK.png?v=1796834303&amp;width=650"/>
+<img class="transition-opacity product-card__lifestyleImage" src="https://mackweldon.com/cdn/shop/files/HeavyweightSlubLSHenley_Q4_2026_PDP_FULL_1.jpg?v=1796834300&amp;width=650" x-show="lifestyleImages.length &gt; 0"/>
+<img class="transition-opacity product-card__desktopGalleryImage" src="https://mackweldon.com/cdn/shop/files/HeavyweightSlubLSHenley_Q4_2026_PDP_FRONT_1.jpg?v=1796834300&amp;width=650" x-show="desktopPlpGalleryHovered &amp;&amp; desktopPlpGalleryStarted &amp;&amp; activeDesktopPlpGalleryImage"/></a>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+<div class="swiper-wrapper">
+<template>
+<div class="swiper-slide">
+<a>
+<img/>
+</a>
+</div>
+</template><div class="swiper-slide">
+<a aria-label="View Heavyweight Slub Long Sleeve Henley product details" href="https://mackweldon.com/products/heavyweight-slub-long-sleeve-henley?color=Night+Sky">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Heavyweight Slub Long Sleeve Henley product details" href="https://mackweldon.com/products/heavyweight-slub-long-sleeve-henley?color=Night+Sky">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Heavyweight Slub Long Sleeve Henley product details" href="https://mackweldon.com/products/heavyweight-slub-long-sleeve-henley?color=Night+Sky">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Heavyweight Slub Long Sleeve Henley product details" href="https://mackweldon.com/products/heavyweight-slub-long-sleeve-henley?color=Night+Sky">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Heavyweight Slub Long Sleeve Henley product details" href="https://mackweldon.com/products/heavyweight-slub-long-sleeve-henley?color=Night+Sky">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Heavyweight Slub Long Sleeve Henley product details" href="https://mackweldon.com/products/heavyweight-slub-long-sleeve-henley?color=Night+Sky">
+</a>
+</div>
+</div>
+<div class="product-card__navigation-wrapper">
+</div>
+</div>
+</div>
+<span class="product-card__secondary-badge product-card__secondary-badge--default"></span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div>
+<div class="product-card__reviewStars-custom --has-rating">
+<span class="junip-product-summary">
+<div class="junip-product-summary-stars-wrapper">
+<div aria-label="5 stars, 1 reviews" class="junip-product-summary-star-ratings-container">
+<div class="junip-stars-container">
+<div class="junip-stars-outline">
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+</div>
+<div class="junip-stars-filled">
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+</div>
+</div>
+<div class="junip-product-summary-review-count">
+ (1)
+ </div>
+</div>
+</div>
+</span>
+</div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price">$92</span>
+<span class="sr-only">Price $92</span>
+<template x-if="price.compareAt">
+<span>
+<s class="product-card__priceBox__price --compare-at text-small"></s>
+<span class="sr-only"></span>
+</span>
+</template>
+</div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default"></span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span>
+<div class="product-card__attributesWrapper">
+<template>
+<div class="product-card__attribute">
+<span></span>
+</div>
+</template>
+</div>
+<template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<button class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</button>
+</template>
+</div>
+</div>
+</div>
+<div class="product-card__inner" x-show="!product">
+<div class="product-card__info">
+<h3 class="product-card__title">Heavyweight Slub Long Sleeve Henley</h3><div class="product-card__colors">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout">Night Sky</p>
+</div>
+<div class="product-card__swatch-wrapper"><div class="product-card__swatchItem product-card__swatchItem--selected">
+<a aria-label="Night Sky" class="product-card__swatchLabel js-ssr-swatch" href="/products/heavyweight-slub-long-sleeve-henley?color=Night+Sky">
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="Froth" class="product-card__swatchLabel js-ssr-swatch" href="/products/heavyweight-slub-long-sleeve-henley?color=Froth">
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="Eventide" class="product-card__swatchLabel js-ssr-swatch" href="/products/heavyweight-slub-long-sleeve-henley?color=Eventide">
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="Charcoal Heather" class="product-card__swatchLabel js-ssr-swatch" href="/products/heavyweight-slub-long-sleeve-henley?color=Charcoal+Heather">
+</a>
+</div></div>
+</div>
+</div><div class="product-card__media"><div class="product-card__productBadge">
+<span class="product-card__productBadge__text"> NEW</span>
+</div><a class="product-card__mediaLink" href="/products/heavyweight-slub-long-sleeve-henley">
+<div class="product-card__imageContainer desktop-only">
+<img class="product-card__productImage" src="//mackweldon.com/cdn/shop/files/Heavyweight-Slub-LS-Henley_Night-Sky_M01T39-NSK.png?v=1796834303&amp;width=650"/></div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only"></div>
+</a>
+<span class="product-card__secondary-badge product-card__secondary-badge--default"></span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div><div class="product-card__reviewStars-custom js-ssr-stars --has-rating">
+<span class="junip-product-summary junip-product-summary-rendered">
+<div class="junip-product-summary-stars-wrapper">
+<div aria-label="5 stars, 1 reviews" class="junip-product-summary-star-ratings-container">
+<div class="junip-stars-container">
+<div class="junip-stars-outline">
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+</div>
+<div class="junip-stars-filled">
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+</div>
+</div>
+<div class="junip-product-summary-review-count">
+ (1)
+ </div>
+</div>
+</div>
+</span></div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price">$92</span></div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default"></span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span><div class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</div></div>
+</div></div>
+<div :class="{ '--hydrated': !!product }" @view-toggle.window="handleViewToggle($event.detail.view)" class="product-card --hydrated" x-data="ProductCard('silver-crew-neck-t-shirt', plpImageView, '', true)">
+<template x-if="product">
+<div>
+<div class="product-card__inner">
+<div class="product-card__info">
+<h3 class="product-card__title"></h3><div class="product-card__colors" x-show="showColorSwatch">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout"></p>
+</div>
+<fieldset class="product-card__swatch-wrapper">
+<legend class="visually-hidden"></legend>
+<template>
+<div class="product-card__swatchItem">
+<input class="hidden"/>
+<label class="product-card__swatchLabel">
+<img/>
+</label>
+</div>
+</template>
+<div class="product-card__swatchCount body-2" x-show="extraSwatchCount &gt; 0">
+<a></a>
+</div>
+</fieldset>
+</div>
+</div><div class="product-card__media"><template x-if="activeNewBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="!activeNewBadge">
+<div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div>
+</template><div class="product-card__wishlist">
+<rivo-favorite-button></rivo-favorite-button>
+</div>
+<template x-if="!isAllColorsOOS &amp;&amp; !isPackProduct">
+<div class="product-card__quickAdd-wrapper">
+<button aria-label="Quick View Product" class="product-card__quickAdd product-card__quickAdd--view" x-show="isQuickAdd !== 'current'">
+<p class="product-card__quickAddTitle">Quick View</p>
+</button>
+<div class="product-card__quickAddBar" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div aria-label="Select product size" class="product-card__quickAdd" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle"></p>
+<template>
+<div class="product-card__quickAddOptionGroup">
+<div class="product-card__quickAddLabel" x-show="sizes.length &gt; 1"></div>
+<ul aria-label="Select product sizes" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<input class="hidden"/>
+<label class="product-card__quickAddListBtn"></label>
+</li>
+</template>
+</ul>
+</div>
+</template>
+</div>
+</div>
+</template><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<div class="product-card__quickAdd-wrapper">
+<div class="product-card__quickAddBar">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div class="product-card__quickAdd"><p class="product-card__quickAddTitle"></p>
+<div class="product-card__quickAddOptionGroup" x-show="packQuickAddReady">
+<ul aria-label="Select a size to add this pack" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<button class="product-card__quickAddListBtn product-card__packSizeBtn"></button>
+</li>
+</template>
+</ul>
+</div>
+</div>
+</div>
+</template>
+<div class="product-card__mediaLink">
+<div class="product-card__imageContainer desktop-only">
+<a>
+<img class="transition-opacity product-card__productImage"/>
+<img class="transition-opacity product-card__lifestyleImage" x-show="lifestyleImages.length &gt; 0"/>
+<img class="transition-opacity product-card__desktopGalleryImage" x-show="desktopPlpGalleryHovered &amp;&amp; desktopPlpGalleryStarted &amp;&amp; activeDesktopPlpGalleryImage"/></a>
+<button class="product-card__desktopGalleryButton product-card__navigation prev" x-show="desktopPlpGalleryHovered &amp;&amp; canUseDesktopPlpGallery &amp;&amp; desktopPlpGalleryStarted">
+</button>
+<button class="product-card__desktopGalleryButton product-card__navigation next" x-show="desktopPlpGalleryHovered &amp;&amp; canUseDesktopPlpGallery">
+</button>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+<div class="swiper-wrapper">
+<template>
+<div class="swiper-slide">
+<a>
+<img/>
+</a>
+</div>
+</template>
+</div>
+<div class="product-card__navigation-wrapper">
+<button aria-label="Previous image" class="product-card__navigation prev">
+</button>
+<button aria-label="Next image" class="product-card__navigation next">
+</button>
+</div>
+</div>
+</div>
+<span class="product-card__secondary-badge product-card__secondary-badge--default"></span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div>
+<div class="product-card__reviewStars-custom --has-rating">
+<span class="junip-product-summary"></span>
+</div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price"></span>
+<span class="sr-only"></span>
+<template x-if="price.compareAt">
+<span>
+<s class="product-card__priceBox__price --compare-at text-small"></s>
+<span class="sr-only"></span>
+</span>
+</template>
+</div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default"></span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span>
+<div class="product-card__attributesWrapper">
+<template>
+<div class="product-card__attribute">
+<span></span>
+</div>
+</template>
+</div>
+<button class="product-card__mobileQuickView" x-show="!isPackProduct">
+<span>+ Quick Add</span>
+</button><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<button class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</button>
+</template>
+</div>
+</div>
+</div>
+</template><div>
+<div class="product-card__inner">
+<div class="product-card__info">
+<h3 class="product-card__title">SILVER Crew Neck T-Shirt</h3><div class="product-card__colors" x-show="showColorSwatch">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout">Pebble Heather</p>
+</div>
+</div>
+</div><div class="product-card__media"><template x-if="activeNewBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="!activeNewBadge">
+<div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div>
+</template><div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template><div class="product-card__productBadge">
+<span class="product-card__productBadge__text">New Colors</span>
+</div>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div><div class="product-card__wishlist">
+</div>
+<template x-if="!isAllColorsOOS &amp;&amp; !isPackProduct">
+<div class="product-card__quickAdd-wrapper">
+<button aria-label="Quick View Product" class="product-card__quickAdd product-card__quickAdd--view" x-show="isQuickAdd !== 'current'">
+<p class="product-card__quickAddTitle">Quick View</p>
+</button>
+<div class="product-card__quickAddBar" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div aria-label="Select product size" class="product-card__quickAdd" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle"></p>
+<template>
+<div class="product-card__quickAddOptionGroup">
+<div class="product-card__quickAddLabel" x-show="sizes.length &gt; 1"></div>
+<ul aria-label="Select product sizes" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<input class="hidden"/>
+<label class="product-card__quickAddListBtn"></label>
+</li>
+</template>
+</ul>
+</div>
+</template>
+</div>
+</div>
+</template><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<div class="product-card__quickAdd-wrapper">
+<div class="product-card__quickAddBar">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div class="product-card__quickAdd"><p class="product-card__quickAddTitle"></p>
+<div class="product-card__quickAddOptionGroup" x-show="packQuickAddReady">
+<ul aria-label="Select a size to add this pack" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<button class="product-card__quickAddListBtn product-card__packSizeBtn"></button>
+</li>
+</template>
+</ul>
+</div>
+</div>
+</div>
+</template>
+<div class="product-card__mediaLink">
+<div class="product-card__imageContainer desktop-only">
+<a aria-label="View SILVER Crew Neck T-Shirt product details" href="https://mackweldon.com/products/silver-crew-neck-t-shirt?color=Pebble+Heather">
+<img class="transition-opacity product-card__productImage product-card__productImage--hover" src="//mackweldon.com/cdn/shop/files/Silver-Crew-Neck-T-shirt_Pebble-Heather_M01T12-PPLH.png?v=1790872501&amp;width=650"/>
+<img class="transition-opacity product-card__lifestyleImage" src="https://mackweldon.com/cdn/shop/files/SILVER_Crew_Neck_T-Shirt-v8.jpg?v=1782912613&amp;width=650" x-show="lifestyleImages.length &gt; 0"/>
+<img class="transition-opacity product-card__desktopGalleryImage" src="https://mackweldon.com/cdn/shop/files/SILVER_Crew_Neck_T-Shirt_2.jpg?v=1782912613&amp;width=650" x-show="desktopPlpGalleryHovered &amp;&amp; desktopPlpGalleryStarted &amp;&amp; activeDesktopPlpGalleryImage"/></a>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+<div class="swiper-wrapper">
+<template>
+<div class="swiper-slide">
+<a>
+<img/>
+</a>
+</div>
+</template><div class="swiper-slide">
+<a aria-label="View SILVER Crew Neck T-Shirt product details" href="https://mackweldon.com/products/silver-crew-neck-t-shirt?color=Pebble+Heather">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View SILVER Crew Neck T-Shirt product details" href="https://mackweldon.com/products/silver-crew-neck-t-shirt?color=Pebble+Heather">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View SILVER Crew Neck T-Shirt product details" href="https://mackweldon.com/products/silver-crew-neck-t-shirt?color=Pebble+Heather">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View SILVER Crew Neck T-Shirt product details" href="https://mackweldon.com/products/silver-crew-neck-t-shirt?color=Pebble+Heather">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View SILVER Crew Neck T-Shirt product details" href="https://mackweldon.com/products/silver-crew-neck-t-shirt?color=Pebble+Heather">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View SILVER Crew Neck T-Shirt product details" href="https://mackweldon.com/products/silver-crew-neck-t-shirt?color=Pebble+Heather">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View SILVER Crew Neck T-Shirt product details" href="https://mackweldon.com/products/silver-crew-neck-t-shirt?color=Pebble+Heather">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View SILVER Crew Neck T-Shirt product details" href="https://mackweldon.com/products/silver-crew-neck-t-shirt?color=Pebble+Heather">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View SILVER Crew Neck T-Shirt product details" href="https://mackweldon.com/products/silver-crew-neck-t-shirt?color=Pebble+Heather">
+</a>
+</div>
+</div>
+<div class="product-card__navigation-wrapper">
+</div>
+</div>
+</div>
+<span class="product-card__secondary-badge product-card__secondary-badge--default">Bundle &amp; Save 10% </span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div>
+<div class="product-card__reviewStars-custom --has-rating">
+<span class="junip-product-summary">
+<div class="junip-product-summary-stars-wrapper">
+<div aria-label="4.57 stars, 1707 reviews" class="junip-product-summary-star-ratings-container">
+<div class="junip-stars-container">
+<div class="junip-stars-outline">
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+</div>
+<div class="junip-stars-filled">
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+</div>
+</div>
+<div class="junip-product-summary-review-count">
+ (1,707)
+ </div>
+</div>
+</div>
+</span>
+</div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price">$58</span>
+<span class="sr-only">Price $58</span>
+<template x-if="price.compareAt">
+<span>
+<s class="product-card__priceBox__price --compare-at text-small"></s>
+<span class="sr-only"></span>
+</span>
+</template>
+</div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default">Bundle &amp; Save 10% </span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span>
+<div class="product-card__attributesWrapper">
+<template>
+<div class="product-card__attribute">
+<span></span>
+</div>
+</template>
+</div>
+<template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<button class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</button>
+</template>
+</div>
+</div>
+</div>
+<div class="product-card__inner" x-show="!product">
+<div class="product-card__info">
+<h3 class="product-card__title">SILVER Crew Neck T-Shirt</h3><div class="product-card__colors">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout">Pebble Heather</p>
+</div>
+<div class="product-card__swatch-wrapper"><div class="product-card__swatchItem product-card__swatchItem--selected">
+<a aria-label="Pebble Heather" class="product-card__swatchLabel js-ssr-swatch" href="/products/silver-crew-neck-t-shirt?color=Pebble+Heather">
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="Sapphire Heather" class="product-card__swatchLabel js-ssr-swatch" href="/products/silver-crew-neck-t-shirt?color=Sapphire+Heather">
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="Silver Pine" class="product-card__swatchLabel js-ssr-swatch" href="/products/silver-crew-neck-t-shirt?color=Silver+Pine">
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="Maroon Banner Heather" class="product-card__swatchLabel js-ssr-swatch" href="/products/silver-crew-neck-t-shirt?color=Maroon+Banner+Heather">
+</a>
+</div><div class="product-card__swatchCount body-2">
+<a href="/products/silver-crew-neck-t-shirt">+10</a>
+</div></div>
+</div>
+</div><div class="product-card__media"><div class="product-card__productBadge">
+<span class="product-card__productBadge__text">New Colors</span>
+</div><a class="product-card__mediaLink" href="/products/silver-crew-neck-t-shirt">
+<div class="product-card__imageContainer desktop-only">
+<img class="product-card__productImage" src="//mackweldon.com/cdn/shop/files/Silver-Crew-Neck-T-shirt_Pebble-Heather_M01T12-PPLH.png?v=1790872501&amp;width=650"/></div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only"></div>
+</a>
+<span class="product-card__secondary-badge product-card__secondary-badge--default">Bundle &amp; Save 10% </span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div><div class="product-card__reviewStars-custom js-ssr-stars --has-rating">
+<span class="junip-product-summary junip-product-summary-rendered">
+<div class="junip-product-summary-stars-wrapper">
+<div aria-label="4.57 stars, 1707 reviews" class="junip-product-summary-star-ratings-container">
+<div class="junip-stars-container">
+<div class="junip-stars-outline">
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+</div>
+<div class="junip-stars-filled">
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+</div>
+</div>
+<div class="junip-product-summary-review-count">
+ (1,707)
+ </div>
+</div>
+</div>
+</span></div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price">$58</span></div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default">Bundle &amp; Save 10% </span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span><div class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</div></div>
+</div></div>
+<div :class="{ '--hydrated': !!product }" @view-toggle.window="handleViewToggle($event.detail.view)" class="product-card --hydrated" x-data="ProductCard('heavyweight-slub-long-sleeve-t-shirt', plpImageView, '', true)">
+<template x-if="product">
+<div>
+<div class="product-card__inner">
+<div class="product-card__info">
+<h3 class="product-card__title"></h3><div class="product-card__colors" x-show="showColorSwatch">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout"></p>
+</div>
+<fieldset class="product-card__swatch-wrapper">
+<legend class="visually-hidden"></legend>
+<template>
+<div class="product-card__swatchItem">
+<input class="hidden"/>
+<label class="product-card__swatchLabel">
+<img/>
+</label>
+</div>
+</template>
+<div class="product-card__swatchCount body-2" x-show="extraSwatchCount &gt; 0">
+<a></a>
+</div>
+</fieldset>
+</div>
+</div><div class="product-card__media"><template x-if="activeNewBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="!activeNewBadge">
+<div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div>
+</template><div class="product-card__wishlist">
+<rivo-favorite-button></rivo-favorite-button>
+</div>
+<template x-if="!isAllColorsOOS &amp;&amp; !isPackProduct">
+<div class="product-card__quickAdd-wrapper">
+<button aria-label="Quick View Product" class="product-card__quickAdd product-card__quickAdd--view" x-show="isQuickAdd !== 'current'">
+<p class="product-card__quickAddTitle">Quick View</p>
+</button>
+<div class="product-card__quickAddBar" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div aria-label="Select product size" class="product-card__quickAdd" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle"></p>
+<template>
+<div class="product-card__quickAddOptionGroup">
+<div class="product-card__quickAddLabel" x-show="sizes.length &gt; 1"></div>
+<ul aria-label="Select product sizes" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<input class="hidden"/>
+<label class="product-card__quickAddListBtn"></label>
+</li>
+</template>
+</ul>
+</div>
+</template>
+</div>
+</div>
+</template><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<div class="product-card__quickAdd-wrapper">
+<div class="product-card__quickAddBar">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div class="product-card__quickAdd"><p class="product-card__quickAddTitle"></p>
+<div class="product-card__quickAddOptionGroup" x-show="packQuickAddReady">
+<ul aria-label="Select a size to add this pack" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<button class="product-card__quickAddListBtn product-card__packSizeBtn"></button>
+</li>
+</template>
+</ul>
+</div>
+</div>
+</div>
+</template>
+<div class="product-card__mediaLink">
+<div class="product-card__imageContainer desktop-only">
+<a>
+<img class="transition-opacity product-card__productImage"/>
+<img class="transition-opacity product-card__lifestyleImage" x-show="lifestyleImages.length &gt; 0"/>
+<img class="transition-opacity product-card__desktopGalleryImage" x-show="desktopPlpGalleryHovered &amp;&amp; desktopPlpGalleryStarted &amp;&amp; activeDesktopPlpGalleryImage"/></a>
+<button class="product-card__desktopGalleryButton product-card__navigation prev" x-show="desktopPlpGalleryHovered &amp;&amp; canUseDesktopPlpGallery &amp;&amp; desktopPlpGalleryStarted">
+</button>
+<button class="product-card__desktopGalleryButton product-card__navigation next" x-show="desktopPlpGalleryHovered &amp;&amp; canUseDesktopPlpGallery">
+</button>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+<div class="swiper-wrapper">
+<template>
+<div class="swiper-slide">
+<a>
+<img/>
+</a>
+</div>
+</template>
+</div>
+<div class="product-card__navigation-wrapper">
+<button aria-label="Previous image" class="product-card__navigation prev">
+</button>
+<button aria-label="Next image" class="product-card__navigation next">
+</button>
+</div>
+</div>
+</div>
+<span class="product-card__secondary-badge product-card__secondary-badge--default"></span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div>
+<div class="product-card__reviewStars-custom --has-rating">
+<span class="junip-product-summary"></span>
+</div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price"></span>
+<span class="sr-only"></span>
+<template x-if="price.compareAt">
+<span>
+<s class="product-card__priceBox__price --compare-at text-small"></s>
+<span class="sr-only"></span>
+</span>
+</template>
+</div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default"></span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span>
+<div class="product-card__attributesWrapper">
+<template>
+<div class="product-card__attribute">
+<span></span>
+</div>
+</template>
+</div>
+<button class="product-card__mobileQuickView" x-show="!isPackProduct">
+<span>+ Quick Add</span>
+</button><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<button class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</button>
+</template>
+</div>
+</div>
+</div>
+</template><div>
+<div class="product-card__inner">
+<div class="product-card__info">
+<h3 class="product-card__title">Heavyweight Slub Long Sleeve T-Shirt</h3><div class="product-card__colors" x-show="showColorSwatch">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout">Eventide</p>
+</div>
+</div>
+</div><div class="product-card__media"><template x-if="activeNewBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="!activeNewBadge">
+<div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div>
+</template><div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template><div class="product-card__productBadge">
+<span class="product-card__productBadge__text">New Colors</span>
+</div>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div><div class="product-card__wishlist">
+</div>
+<template x-if="!isAllColorsOOS &amp;&amp; !isPackProduct">
+<div class="product-card__quickAdd-wrapper">
+<button aria-label="Quick View Product" class="product-card__quickAdd product-card__quickAdd--view" x-show="isQuickAdd !== 'current'">
+<p class="product-card__quickAddTitle">Quick View</p>
+</button>
+<div class="product-card__quickAddBar" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div aria-label="Select product size" class="product-card__quickAdd" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle"></p>
+<template>
+<div class="product-card__quickAddOptionGroup">
+<div class="product-card__quickAddLabel" x-show="sizes.length &gt; 1"></div>
+<ul aria-label="Select product sizes" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<input class="hidden"/>
+<label class="product-card__quickAddListBtn"></label>
+</li>
+</template>
+</ul>
+</div>
+</template>
+</div>
+</div>
+</template><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<div class="product-card__quickAdd-wrapper">
+<div class="product-card__quickAddBar">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div class="product-card__quickAdd"><p class="product-card__quickAddTitle"></p>
+<div class="product-card__quickAddOptionGroup" x-show="packQuickAddReady">
+<ul aria-label="Select a size to add this pack" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<button class="product-card__quickAddListBtn product-card__packSizeBtn"></button>
+</li>
+</template>
+</ul>
+</div>
+</div>
+</div>
+</template>
+<div class="product-card__mediaLink">
+<div class="product-card__imageContainer desktop-only">
+<a aria-label="View Heavyweight Slub Long Sleeve T-Shirt product details" href="https://mackweldon.com/products/heavyweight-slub-long-sleeve-t-shirt?color=Eventide">
+<img class="transition-opacity product-card__productImage product-card__productImage--hover" src="//mackweldon.com/cdn/shop/files/Heavyweight-Slub-LS-T-Shirt_Eventide_M02T33-ETD.png?v=1796839633&amp;width=650"/>
+<img class="transition-opacity product-card__lifestyleImage" src="https://mackweldon.com/cdn/shop/files/Heavyweight_Longsleeve_Tee_2025_Q4_1.jpg?v=1759148777&amp;width=650" x-show="lifestyleImages.length &gt; 0"/>
+<img class="transition-opacity product-card__desktopGalleryImage" src="https://mackweldon.com/cdn/shop/files/Heavyweight_Longsleeve_Tee_2025_Q4_2.jpg?v=1759148777&amp;width=650" x-show="desktopPlpGalleryHovered &amp;&amp; desktopPlpGalleryStarted &amp;&amp; activeDesktopPlpGalleryImage"/></a>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+<div class="swiper-wrapper">
+<template>
+<div class="swiper-slide">
+<a>
+<img/>
+</a>
+</div>
+</template><div class="swiper-slide">
+<a aria-label="View Heavyweight Slub Long Sleeve T-Shirt product details" href="https://mackweldon.com/products/heavyweight-slub-long-sleeve-t-shirt?color=Eventide">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Heavyweight Slub Long Sleeve T-Shirt product details" href="https://mackweldon.com/products/heavyweight-slub-long-sleeve-t-shirt?color=Eventide">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Heavyweight Slub Long Sleeve T-Shirt product details" href="https://mackweldon.com/products/heavyweight-slub-long-sleeve-t-shirt?color=Eventide">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Heavyweight Slub Long Sleeve T-Shirt product details" href="https://mackweldon.com/products/heavyweight-slub-long-sleeve-t-shirt?color=Eventide">
+</a>
+</div>
+</div>
+<div class="product-card__navigation-wrapper">
+</div>
+</div>
+</div>
+<span class="product-card__secondary-badge product-card__secondary-badge--default"></span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div>
+<div class="product-card__reviewStars-custom --has-rating">
+<span class="junip-product-summary">
+<div class="junip-product-summary-stars-wrapper">
+<div aria-label="4.77 stars, 35 reviews" class="junip-product-summary-star-ratings-container">
+<div class="junip-stars-container">
+<div class="junip-stars-outline">
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+</div>
+<div class="junip-stars-filled">
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+</div>
+</div>
+<div class="junip-product-summary-review-count">
+ (35)
+ </div>
+</div>
+</div>
+</span>
+</div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price">$88</span>
+<span class="sr-only">Price $88</span>
+<template x-if="price.compareAt">
+<span>
+<s class="product-card__priceBox__price --compare-at text-small"></s>
+<span class="sr-only"></span>
+</span>
+</template>
+</div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default"></span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span>
+<div class="product-card__attributesWrapper">
+<template>
+<div class="product-card__attribute">
+<span></span>
+</div>
+</template>
+</div>
+<template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<button class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</button>
+</template>
+</div>
+</div>
+</div>
+<div class="product-card__inner" x-show="!product">
+<div class="product-card__info">
+<h3 class="product-card__title">Heavyweight Slub Long Sleeve T-Shirt</h3><div class="product-card__colors">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout">Eventide</p>
+</div>
+<div class="product-card__swatch-wrapper"><div class="product-card__swatchItem product-card__swatchItem--selected">
+<a aria-label="Eventide" class="product-card__swatchLabel js-ssr-swatch" href="/products/heavyweight-slub-long-sleeve-t-shirt?color=Eventide">
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="Charcoal Heather" class="product-card__swatchLabel js-ssr-swatch" href="/products/heavyweight-slub-long-sleeve-t-shirt?color=Charcoal+Heather">
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="Night Sky" class="product-card__swatchLabel js-ssr-swatch" href="/products/heavyweight-slub-long-sleeve-t-shirt?color=Night+Sky">
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="Froth" class="product-card__swatchLabel js-ssr-swatch" href="/products/heavyweight-slub-long-sleeve-t-shirt?color=Froth">
+</a>
+</div><div class="product-card__swatchCount body-2">
+<a href="/products/heavyweight-slub-long-sleeve-t-shirt">+1</a>
+</div></div>
+</div>
+</div><div class="product-card__media"><div class="product-card__productBadge">
+<span class="product-card__productBadge__text">New Colors</span>
+</div><a class="product-card__mediaLink" href="/products/heavyweight-slub-long-sleeve-t-shirt">
+<div class="product-card__imageContainer desktop-only">
+<img class="product-card__productImage" src="//mackweldon.com/cdn/shop/files/Heavyweight-Slub-LS-T-Shirt_Eventide_M02T33-ETD.png?v=1796839633&amp;width=650"/></div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only"></div>
+</a>
+<span class="product-card__secondary-badge product-card__secondary-badge--default"></span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div><div class="product-card__reviewStars-custom js-ssr-stars --has-rating">
+<span class="junip-product-summary junip-product-summary-rendered">
+<div class="junip-product-summary-stars-wrapper">
+<div aria-label="4.77 stars, 35 reviews" class="junip-product-summary-star-ratings-container">
+<div class="junip-stars-container">
+<div class="junip-stars-outline">
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+</div>
+<div class="junip-stars-filled">
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+</div>
+</div>
+<div class="junip-product-summary-review-count">
+ (35)
+ </div>
+</div>
+</div>
+</span></div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price">$88</span></div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default"></span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span><div class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</div></div>
+</div></div>
+<div :class="{ '--hydrated': !!product }" @view-toggle.window="handleViewToggle($event.detail.view)" class="product-card --hydrated" x-data="ProductCard('pima-crew-neck-t-shirt', plpImageView, '', true)">
+<template x-if="product">
+<div>
+<div class="product-card__inner">
+<div class="product-card__info">
+<h3 class="product-card__title"></h3><div class="product-card__colors" x-show="showColorSwatch">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout"></p>
+</div>
+<fieldset class="product-card__swatch-wrapper">
+<legend class="visually-hidden"></legend>
+<template>
+<div class="product-card__swatchItem">
+<input class="hidden"/>
+<label class="product-card__swatchLabel">
+<img/>
+</label>
+</div>
+</template>
+<div class="product-card__swatchCount body-2" x-show="extraSwatchCount &gt; 0">
+<a></a>
+</div>
+</fieldset>
+</div>
+</div><div class="product-card__media"><template x-if="activeNewBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="!activeNewBadge">
+<div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div>
+</template><div class="product-card__wishlist">
+<rivo-favorite-button></rivo-favorite-button>
+</div>
+<template x-if="!isAllColorsOOS &amp;&amp; !isPackProduct">
+<div class="product-card__quickAdd-wrapper">
+<button aria-label="Quick View Product" class="product-card__quickAdd product-card__quickAdd--view" x-show="isQuickAdd !== 'current'">
+<p class="product-card__quickAddTitle">Quick View</p>
+</button>
+<div class="product-card__quickAddBar" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div aria-label="Select product size" class="product-card__quickAdd" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle"></p>
+<template>
+<div class="product-card__quickAddOptionGroup">
+<div class="product-card__quickAddLabel" x-show="sizes.length &gt; 1"></div>
+<ul aria-label="Select product sizes" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<input class="hidden"/>
+<label class="product-card__quickAddListBtn"></label>
+</li>
+</template>
+</ul>
+</div>
+</template>
+</div>
+</div>
+</template><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<div class="product-card__quickAdd-wrapper">
+<div class="product-card__quickAddBar">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div class="product-card__quickAdd"><p class="product-card__quickAddTitle"></p>
+<div class="product-card__quickAddOptionGroup" x-show="packQuickAddReady">
+<ul aria-label="Select a size to add this pack" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<button class="product-card__quickAddListBtn product-card__packSizeBtn"></button>
+</li>
+</template>
+</ul>
+</div>
+</div>
+</div>
+</template>
+<div class="product-card__mediaLink">
+<div class="product-card__imageContainer desktop-only">
+<a>
+<img class="transition-opacity product-card__productImage"/>
+<img class="transition-opacity product-card__lifestyleImage" x-show="lifestyleImages.length &gt; 0"/>
+<img class="transition-opacity product-card__desktopGalleryImage" x-show="desktopPlpGalleryHovered &amp;&amp; desktopPlpGalleryStarted &amp;&amp; activeDesktopPlpGalleryImage"/></a>
+<button class="product-card__desktopGalleryButton product-card__navigation prev" x-show="desktopPlpGalleryHovered &amp;&amp; canUseDesktopPlpGallery &amp;&amp; desktopPlpGalleryStarted">
+</button>
+<button class="product-card__desktopGalleryButton product-card__navigation next" x-show="desktopPlpGalleryHovered &amp;&amp; canUseDesktopPlpGallery">
+</button>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+<div class="swiper-wrapper">
+<template>
+<div class="swiper-slide">
+<a>
+<img/>
+</a>
+</div>
+</template>
+</div>
+<div class="product-card__navigation-wrapper">
+<button aria-label="Previous image" class="product-card__navigation prev">
+</button>
+<button aria-label="Next image" class="product-card__navigation next">
+</button>
+</div>
+</div>
+</div>
+<span class="product-card__secondary-badge product-card__secondary-badge--default"></span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div>
+<div class="product-card__reviewStars-custom --has-rating">
+<span class="junip-product-summary"></span>
+</div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price"></span>
+<span class="sr-only"></span>
+<template x-if="price.compareAt">
+<span>
+<s class="product-card__priceBox__price --compare-at text-small"></s>
+<span class="sr-only"></span>
+</span>
+</template>
+</div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default"></span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span>
+<div class="product-card__attributesWrapper">
+<template>
+<div class="product-card__attribute">
+<span></span>
+</div>
+</template>
+</div>
+<button class="product-card__mobileQuickView" x-show="!isPackProduct">
+<span>+ Quick Add</span>
+</button><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<button class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</button>
+</template>
+</div>
+</div>
+</div>
+</template><div>
+<div class="product-card__inner">
+<div class="product-card__info">
+<h3 class="product-card__title">Pima Crew Neck T-Shirt</h3><div class="product-card__colors" x-show="showColorSwatch">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout">First Frost / Agave - Pinpoint Stripe</p>
+</div>
+</div>
+</div><div class="product-card__media"><template x-if="activeNewBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="!activeNewBadge">
+<div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div>
+</template><div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div><div class="product-card__wishlist">
+</div>
+<template x-if="!isAllColorsOOS &amp;&amp; !isPackProduct">
+<div class="product-card__quickAdd-wrapper">
+<button aria-label="Quick View Product" class="product-card__quickAdd product-card__quickAdd--view" x-show="isQuickAdd !== 'current'">
+<p class="product-card__quickAddTitle">Quick View</p>
+</button>
+<div class="product-card__quickAddBar" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div aria-label="Select product size" class="product-card__quickAdd" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle"></p>
+<template>
+<div class="product-card__quickAddOptionGroup">
+<div class="product-card__quickAddLabel" x-show="sizes.length &gt; 1"></div>
+<ul aria-label="Select product sizes" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<input class="hidden"/>
+<label class="product-card__quickAddListBtn"></label>
+</li>
+</template>
+</ul>
+</div>
+</template>
+</div>
+</div>
+</template><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<div class="product-card__quickAdd-wrapper">
+<div class="product-card__quickAddBar">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div class="product-card__quickAdd"><p class="product-card__quickAddTitle"></p>
+<div class="product-card__quickAddOptionGroup" x-show="packQuickAddReady">
+<ul aria-label="Select a size to add this pack" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<button class="product-card__quickAddListBtn product-card__packSizeBtn"></button>
+</li>
+</template>
+</ul>
+</div>
+</div>
+</div>
+</template>
+<div class="product-card__mediaLink">
+<div class="product-card__imageContainer desktop-only">
+<a aria-label="View Pima Crew Neck T-Shirt product details" href="https://mackweldon.com/products/pima-crew-neck-t-shirt?color=First+Frost+%2F+Agave+-+Pinpoint+Stripe">
+<img class="transition-opacity product-card__productImage product-card__productImage--hover" src="//mackweldon.com/cdn/shop/files/Pima-Crew-Neck-T-Shirt_First-Frost-Agave---Pinpoint-Stripe_M03T25-FFPS.png?v=1777985089&amp;width=650"/>
+<img class="transition-opacity product-card__lifestyleImage" src="https://mackweldon.com/cdn/shop/files/Pima_Crew_Neck_Tee_Steam_PDPonModel_Q1_2026_FULL_1_c7be9317-f878-4d5f-8f9d-3854c2503bcf.jpg?v=1775852735&amp;width=650" x-show="lifestyleImages.length &gt; 0"/>
+<img class="transition-opacity product-card__desktopGalleryImage" src="https://mackweldon.com/cdn/shop/files/Pima_Crew_Neck_Tee_Steam_PDPonModel_Q1_2026_FRONT-SIDE_1_3993c8aa-ea61-47cd-a042-3e4142910c10.jpg?v=1775852735&amp;width=650" x-show="desktopPlpGalleryHovered &amp;&amp; desktopPlpGalleryStarted &amp;&amp; activeDesktopPlpGalleryImage"/></a>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+<div class="swiper-wrapper">
+<template>
+<div class="swiper-slide">
+<a>
+<img/>
+</a>
+</div>
+</template><div class="swiper-slide">
+<a aria-label="View Pima Crew Neck T-Shirt product details" href="https://mackweldon.com/products/pima-crew-neck-t-shirt?color=First+Frost+%2F+Agave+-+Pinpoint+Stripe">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Pima Crew Neck T-Shirt product details" href="https://mackweldon.com/products/pima-crew-neck-t-shirt?color=First+Frost+%2F+Agave+-+Pinpoint+Stripe">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Pima Crew Neck T-Shirt product details" href="https://mackweldon.com/products/pima-crew-neck-t-shirt?color=First+Frost+%2F+Agave+-+Pinpoint+Stripe">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Pima Crew Neck T-Shirt product details" href="https://mackweldon.com/products/pima-crew-neck-t-shirt?color=First+Frost+%2F+Agave+-+Pinpoint+Stripe">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Pima Crew Neck T-Shirt product details" href="https://mackweldon.com/products/pima-crew-neck-t-shirt?color=First+Frost+%2F+Agave+-+Pinpoint+Stripe">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Pima Crew Neck T-Shirt product details" href="https://mackweldon.com/products/pima-crew-neck-t-shirt?color=First+Frost+%2F+Agave+-+Pinpoint+Stripe">
+</a>
+</div>
+</div>
+<div class="product-card__navigation-wrapper">
+</div>
+</div>
+</div>
+<span class="product-card__secondary-badge product-card__secondary-badge--default">Bundle &amp; Save 10% </span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div>
+<div class="product-card__reviewStars-custom --has-rating">
+<span class="junip-product-summary">
+<div class="junip-product-summary-stars-wrapper">
+<div aria-label="4.3 stars, 3134 reviews" class="junip-product-summary-star-ratings-container">
+<div class="junip-stars-container">
+<div class="junip-stars-outline">
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+</div>
+<div class="junip-stars-filled">
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+</div>
+</div>
+<div class="junip-product-summary-review-count">
+ (3,134)
+ </div>
+</div>
+</div>
+</span>
+</div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price">$48</span>
+<span class="sr-only">Price $48</span>
+<template x-if="price.compareAt">
+<span>
+<s class="product-card__priceBox__price --compare-at text-small"></s>
+<span class="sr-only"></span>
+</span>
+</template>
+</div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default">Bundle &amp; Save 10% </span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span>
+<div class="product-card__attributesWrapper">
+<template>
+<div class="product-card__attribute">
+<span></span>
+</div>
+</template>
+</div>
+<template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<button class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</button>
+</template>
+</div>
+</div>
+</div>
+<div class="product-card__inner" x-show="!product">
+<div class="product-card__info">
+<h3 class="product-card__title">Pima Crew Neck T-Shirt</h3><div class="product-card__colors">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout">First Frost / Agave - Pinpoint Stripe</p>
+</div>
+<div class="product-card__swatch-wrapper"><div class="product-card__swatchItem product-card__swatchItem--selected">
+<a aria-label="First Frost / Agave - Pinpoint Stripe" class="product-card__swatchLabel js-ssr-swatch" href="/products/pima-crew-neck-t-shirt?color=First+Frost+%2F+Agave+-+Pinpoint+Stripe">
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="Bright White" class="product-card__swatchLabel js-ssr-swatch" href="/products/pima-crew-neck-t-shirt?color=Bright+White">
+<img class="product-card__swatchLabel--bordered" src="//mackweldon.com/cdn/shop/files/swatch-bright-white.png?v=1614327133&amp;width=64"/>
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="Charcoal Heather" class="product-card__swatchLabel js-ssr-swatch" href="/products/pima-crew-neck-t-shirt?color=Charcoal+Heather">
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="True Black" class="product-card__swatchLabel js-ssr-swatch" href="/products/pima-crew-neck-t-shirt?color=True+Black">
+</a>
+</div><div class="product-card__swatchCount body-2">
+<a href="/products/pima-crew-neck-t-shirt">+7</a>
+</div></div>
+</div>
+</div><div class="product-card__media"><a class="product-card__mediaLink" href="/products/pima-crew-neck-t-shirt">
+<div class="product-card__imageContainer desktop-only">
+<img class="product-card__productImage" src="//mackweldon.com/cdn/shop/files/Pima-Crew-Neck-T-Shirt_First-Frost-Agave---Pinpoint-Stripe_M03T25-FFPS.png?v=1777985089&amp;width=650"/></div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only"></div>
+</a>
+<span class="product-card__secondary-badge product-card__secondary-badge--default">Bundle &amp; Save 10% </span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div><div class="product-card__reviewStars-custom js-ssr-stars --has-rating">
+<span class="junip-product-summary junip-product-summary-rendered">
+<div class="junip-product-summary-stars-wrapper">
+<div aria-label="4.3 stars, 3134 reviews" class="junip-product-summary-star-ratings-container">
+<div class="junip-stars-container">
+<div class="junip-stars-outline">
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+</div>
+<div class="junip-stars-filled">
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+</div>
+</div>
+<div class="junip-product-summary-review-count">
+ (3,134)
+ </div>
+</div>
+</div>
+</span></div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price">$48</span></div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default">Bundle &amp; Save 10% </span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span><div class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</div></div>
+</div></div>
+<div :class="{ '--hydrated': !!product }" @view-toggle.window="handleViewToggle($event.detail.view)" class="product-card --hydrated" x-data="ProductCard('silver-long-sleeve-t-shirt', plpImageView, '', true)">
+<template x-if="product">
+<div>
+<div class="product-card__inner">
+<div class="product-card__info">
+<h3 class="product-card__title"></h3><div class="product-card__colors" x-show="showColorSwatch">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout"></p>
+</div>
+<fieldset class="product-card__swatch-wrapper">
+<legend class="visually-hidden"></legend>
+<template>
+<div class="product-card__swatchItem">
+<input class="hidden"/>
+<label class="product-card__swatchLabel">
+<img/>
+</label>
+</div>
+</template>
+<div class="product-card__swatchCount body-2" x-show="extraSwatchCount &gt; 0">
+<a></a>
+</div>
+</fieldset>
+</div>
+</div><div class="product-card__media"><template x-if="activeNewBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="!activeNewBadge">
+<div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div>
+</template><div class="product-card__wishlist">
+<rivo-favorite-button></rivo-favorite-button>
+</div>
+<template x-if="!isAllColorsOOS &amp;&amp; !isPackProduct">
+<div class="product-card__quickAdd-wrapper">
+<button aria-label="Quick View Product" class="product-card__quickAdd product-card__quickAdd--view" x-show="isQuickAdd !== 'current'">
+<p class="product-card__quickAddTitle">Quick View</p>
+</button>
+<div class="product-card__quickAddBar" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div aria-label="Select product size" class="product-card__quickAdd" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle"></p>
+<template>
+<div class="product-card__quickAddOptionGroup">
+<div class="product-card__quickAddLabel" x-show="sizes.length &gt; 1"></div>
+<ul aria-label="Select product sizes" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<input class="hidden"/>
+<label class="product-card__quickAddListBtn"></label>
+</li>
+</template>
+</ul>
+</div>
+</template>
+</div>
+</div>
+</template><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<div class="product-card__quickAdd-wrapper">
+<div class="product-card__quickAddBar">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div class="product-card__quickAdd"><p class="product-card__quickAddTitle"></p>
+<div class="product-card__quickAddOptionGroup" x-show="packQuickAddReady">
+<ul aria-label="Select a size to add this pack" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<button class="product-card__quickAddListBtn product-card__packSizeBtn"></button>
+</li>
+</template>
+</ul>
+</div>
+</div>
+</div>
+</template>
+<div class="product-card__mediaLink">
+<div class="product-card__imageContainer desktop-only">
+<a>
+<img class="transition-opacity product-card__productImage"/>
+<img class="transition-opacity product-card__lifestyleImage" x-show="lifestyleImages.length &gt; 0"/>
+<img class="transition-opacity product-card__desktopGalleryImage" x-show="desktopPlpGalleryHovered &amp;&amp; desktopPlpGalleryStarted &amp;&amp; activeDesktopPlpGalleryImage"/></a>
+<button class="product-card__desktopGalleryButton product-card__navigation prev" x-show="desktopPlpGalleryHovered &amp;&amp; canUseDesktopPlpGallery &amp;&amp; desktopPlpGalleryStarted">
+</button>
+<button class="product-card__desktopGalleryButton product-card__navigation next" x-show="desktopPlpGalleryHovered &amp;&amp; canUseDesktopPlpGallery">
+</button>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+<div class="swiper-wrapper">
+<template>
+<div class="swiper-slide">
+<a>
+<img/>
+</a>
+</div>
+</template>
+</div>
+<div class="product-card__navigation-wrapper">
+<button aria-label="Previous image" class="product-card__navigation prev">
+</button>
+<button aria-label="Next image" class="product-card__navigation next">
+</button>
+</div>
+</div>
+</div>
+<span class="product-card__secondary-badge product-card__secondary-badge--default"></span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div>
+<div class="product-card__reviewStars-custom --has-rating">
+<span class="junip-product-summary"></span>
+</div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price"></span>
+<span class="sr-only"></span>
+<template x-if="price.compareAt">
+<span>
+<s class="product-card__priceBox__price --compare-at text-small"></s>
+<span class="sr-only"></span>
+</span>
+</template>
+</div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default"></span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span>
+<div class="product-card__attributesWrapper">
+<template>
+<div class="product-card__attribute">
+<span></span>
+</div>
+</template>
+</div>
+<button class="product-card__mobileQuickView" x-show="!isPackProduct">
+<span>+ Quick Add</span>
+</button><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<button class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</button>
+</template>
+</div>
+</div>
+</div>
+</template><div>
+<div class="product-card__inner">
+<div class="product-card__info">
+<h3 class="product-card__title">SILVER Long Sleeve T-Shirt</h3><div class="product-card__colors" x-show="showColorSwatch">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout">Bright White</p>
+</div>
+</div>
+</div><div class="product-card__media"><template x-if="activeNewBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="!activeNewBadge">
+<div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div>
+</template><div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div><div class="product-card__wishlist">
+</div>
+<template x-if="!isAllColorsOOS &amp;&amp; !isPackProduct">
+<div class="product-card__quickAdd-wrapper">
+<button aria-label="Quick View Product" class="product-card__quickAdd product-card__quickAdd--view" x-show="isQuickAdd !== 'current'">
+<p class="product-card__quickAddTitle">Quick View</p>
+</button>
+<div class="product-card__quickAddBar" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div aria-label="Select product size" class="product-card__quickAdd" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle"></p>
+<template>
+<div class="product-card__quickAddOptionGroup">
+<div class="product-card__quickAddLabel" x-show="sizes.length &gt; 1"></div>
+<ul aria-label="Select product sizes" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<input class="hidden"/>
+<label class="product-card__quickAddListBtn"></label>
+</li>
+</template>
+</ul>
+</div>
+</template>
+</div>
+</div>
+</template><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<div class="product-card__quickAdd-wrapper">
+<div class="product-card__quickAddBar">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div class="product-card__quickAdd"><p class="product-card__quickAddTitle"></p>
+<div class="product-card__quickAddOptionGroup" x-show="packQuickAddReady">
+<ul aria-label="Select a size to add this pack" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<button class="product-card__quickAddListBtn product-card__packSizeBtn"></button>
+</li>
+</template>
+</ul>
+</div>
+</div>
+</div>
+</template>
+<div class="product-card__mediaLink">
+<div class="product-card__imageContainer desktop-only">
+<a aria-label="View SILVER Long Sleeve T-Shirt product details" href="https://mackweldon.com/products/silver-long-sleeve-t-shirt?color=Bright+White">
+<img class="transition-opacity product-card__productImage product-card__productImage--hover" src="//mackweldon.com/cdn/shop/files/M01T19-BH_Front_f5c1d78c-f46a-40b3-8164-48dcd3c7d265.png?v=1793810778&amp;width=650"/>
+<img class="transition-opacity product-card__lifestyleImage" src="https://mackweldon.com/cdn/shop/files/Spring27_SilverLSTeeShirt_Q1_2027_PDP_Tile_1.png?v=1798121797&amp;width=650" x-show="lifestyleImages.length &gt; 0"/>
+<img class="transition-opacity product-card__desktopGalleryImage" src="https://mackweldon.com/cdn/shop/files/Spring27_SilverLSTeeShirt_Q1_2027_PDP_Tile_2.png?v=1798121798&amp;width=650" x-show="desktopPlpGalleryHovered &amp;&amp; desktopPlpGalleryStarted &amp;&amp; activeDesktopPlpGalleryImage"/></a>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+<div class="swiper-wrapper">
+<template>
+<div class="swiper-slide">
+<a>
+<img/>
+</a>
+</div>
+</template><div class="swiper-slide">
+<a aria-label="View SILVER Long Sleeve T-Shirt product details" href="https://mackweldon.com/products/silver-long-sleeve-t-shirt?color=Bright+White">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View SILVER Long Sleeve T-Shirt product details" href="https://mackweldon.com/products/silver-long-sleeve-t-shirt?color=Bright+White">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View SILVER Long Sleeve T-Shirt product details" href="https://mackweldon.com/products/silver-long-sleeve-t-shirt?color=Bright+White">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View SILVER Long Sleeve T-Shirt product details" href="https://mackweldon.com/products/silver-long-sleeve-t-shirt?color=Bright+White">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View SILVER Long Sleeve T-Shirt product details" href="https://mackweldon.com/products/silver-long-sleeve-t-shirt?color=Bright+White">
+</a>
+</div>
+</div>
+<div class="product-card__navigation-wrapper">
+</div>
+</div>
+</div>
+<span class="product-card__secondary-badge product-card__secondary-badge--default">Bundle &amp; Save 10% </span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div>
+<div class="product-card__reviewStars-custom --has-rating">
+<span class="junip-product-summary">
+<div class="junip-product-summary-stars-wrapper">
+<div aria-label="4.69 stars, 272 reviews" class="junip-product-summary-star-ratings-container">
+<div class="junip-stars-container">
+<div class="junip-stars-outline">
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+</div>
+<div class="junip-stars-filled">
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+</div>
+</div>
+<div class="junip-product-summary-review-count">
+ (272)
+ </div>
+</div>
+</div>
+</span>
+</div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price">$68</span>
+<span class="sr-only">Price $68</span>
+<template x-if="price.compareAt">
+<span>
+<s class="product-card__priceBox__price --compare-at text-small"></s>
+<span class="sr-only"></span>
+</span>
+</template>
+</div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default">Bundle &amp; Save 10% </span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span>
+<div class="product-card__attributesWrapper">
+<template>
+<div class="product-card__attribute">
+<span></span>
+</div>
+</template>
+</div>
+<template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<button class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</button>
+</template>
+</div>
+</div>
+</div>
+<div class="product-card__inner" x-show="!product">
+<div class="product-card__info">
+<h3 class="product-card__title">SILVER Long Sleeve T-Shirt</h3><div class="product-card__colors">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout">Bright White</p>
+</div>
+<div class="product-card__swatch-wrapper"><div class="product-card__swatchItem product-card__swatchItem--selected">
+<a aria-label="Bright White" class="product-card__swatchLabel js-ssr-swatch" href="/products/silver-long-sleeve-t-shirt?color=Bright+White">
+<img class="product-card__swatchLabel--bordered" src="//mackweldon.com/cdn/shop/files/swatch_-_bright_white.png?v=1755204113&amp;width=64"/>
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="Maroon Banner Heather" class="product-card__swatchLabel js-ssr-swatch" href="/products/silver-long-sleeve-t-shirt?color=Maroon+Banner+Heather">
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="Cadet Blue" class="product-card__swatchLabel js-ssr-swatch" href="/products/silver-long-sleeve-t-shirt?color=Cadet+Blue">
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="Pebble Heather" class="product-card__swatchLabel js-ssr-swatch" href="/products/silver-long-sleeve-t-shirt?color=Pebble+Heather">
+</a>
+</div><div class="product-card__swatchCount body-2">
+<a href="/products/silver-long-sleeve-t-shirt">+3</a>
+</div></div>
+</div>
+</div><div class="product-card__media"><a class="product-card__mediaLink" href="/products/silver-long-sleeve-t-shirt">
+<div class="product-card__imageContainer desktop-only">
+<img class="product-card__productImage" src="//mackweldon.com/cdn/shop/files/M01T19-BH_Front_f5c1d78c-f46a-40b3-8164-48dcd3c7d265.png?v=1793810778&amp;width=650"/></div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only"></div>
+</a>
+<span class="product-card__secondary-badge product-card__secondary-badge--default">Bundle &amp; Save 10% </span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div><div class="product-card__reviewStars-custom js-ssr-stars --has-rating">
+<span class="junip-product-summary junip-product-summary-rendered">
+<div class="junip-product-summary-stars-wrapper">
+<div aria-label="4.69 stars, 272 reviews" class="junip-product-summary-star-ratings-container">
+<div class="junip-stars-container">
+<div class="junip-stars-outline">
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+</div>
+<div class="junip-stars-filled">
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+</div>
+</div>
+<div class="junip-product-summary-review-count">
+ (272)
+ </div>
+</div>
+</div>
+</span></div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price">$68</span></div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default">Bundle &amp; Save 10% </span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span><div class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</div></div>
+</div></div>
+<div :class="{ '--hydrated': !!product }" @view-toggle.window="handleViewToggle($event.detail.view)" class="product-card --hydrated" x-data="ProductCard('pima-long-sleeve-t-shirt', plpImageView, '', true)">
+<template x-if="product">
+<div>
+<div class="product-card__inner">
+<div class="product-card__info">
+<h3 class="product-card__title"></h3><div class="product-card__colors" x-show="showColorSwatch">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout"></p>
+</div>
+<fieldset class="product-card__swatch-wrapper">
+<legend class="visually-hidden"></legend>
+<template>
+<div class="product-card__swatchItem">
+<input class="hidden"/>
+<label class="product-card__swatchLabel">
+<img/>
+</label>
+</div>
+</template>
+<div class="product-card__swatchCount body-2" x-show="extraSwatchCount &gt; 0">
+<a></a>
+</div>
+</fieldset>
+</div>
+</div><div class="product-card__media"><template x-if="activeNewBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="!activeNewBadge">
+<div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div>
+</template><div class="product-card__wishlist">
+<rivo-favorite-button></rivo-favorite-button>
+</div>
+<template x-if="!isAllColorsOOS &amp;&amp; !isPackProduct">
+<div class="product-card__quickAdd-wrapper">
+<button aria-label="Quick View Product" class="product-card__quickAdd product-card__quickAdd--view" x-show="isQuickAdd !== 'current'">
+<p class="product-card__quickAddTitle">Quick View</p>
+</button>
+<div class="product-card__quickAddBar" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div aria-label="Select product size" class="product-card__quickAdd" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle"></p>
+<template>
+<div class="product-card__quickAddOptionGroup">
+<div class="product-card__quickAddLabel" x-show="sizes.length &gt; 1"></div>
+<ul aria-label="Select product sizes" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<input class="hidden"/>
+<label class="product-card__quickAddListBtn"></label>
+</li>
+</template>
+</ul>
+</div>
+</template>
+</div>
+</div>
+</template><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<div class="product-card__quickAdd-wrapper">
+<div class="product-card__quickAddBar">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div class="product-card__quickAdd"><p class="product-card__quickAddTitle"></p>
+<div class="product-card__quickAddOptionGroup" x-show="packQuickAddReady">
+<ul aria-label="Select a size to add this pack" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<button class="product-card__quickAddListBtn product-card__packSizeBtn"></button>
+</li>
+</template>
+</ul>
+</div>
+</div>
+</div>
+</template>
+<div class="product-card__mediaLink">
+<div class="product-card__imageContainer desktop-only">
+<a>
+<img class="transition-opacity product-card__productImage"/>
+<img class="transition-opacity product-card__lifestyleImage" x-show="lifestyleImages.length &gt; 0"/>
+<img class="transition-opacity product-card__desktopGalleryImage" x-show="desktopPlpGalleryHovered &amp;&amp; desktopPlpGalleryStarted &amp;&amp; activeDesktopPlpGalleryImage"/></a>
+<button class="product-card__desktopGalleryButton product-card__navigation prev" x-show="desktopPlpGalleryHovered &amp;&amp; canUseDesktopPlpGallery &amp;&amp; desktopPlpGalleryStarted">
+</button>
+<button class="product-card__desktopGalleryButton product-card__navigation next" x-show="desktopPlpGalleryHovered &amp;&amp; canUseDesktopPlpGallery">
+</button>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+<div class="swiper-wrapper">
+<template>
+<div class="swiper-slide">
+<a>
+<img/>
+</a>
+</div>
+</template>
+</div>
+<div class="product-card__navigation-wrapper">
+<button aria-label="Previous image" class="product-card__navigation prev">
+</button>
+<button aria-label="Next image" class="product-card__navigation next">
+</button>
+</div>
+</div>
+</div>
+<span class="product-card__secondary-badge product-card__secondary-badge--default"></span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div>
+<div class="product-card__reviewStars-custom --has-rating">
+<span class="junip-product-summary"></span>
+</div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price"></span>
+<span class="sr-only"></span>
+<template x-if="price.compareAt">
+<span>
+<s class="product-card__priceBox__price --compare-at text-small"></s>
+<span class="sr-only"></span>
+</span>
+</template>
+</div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default"></span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span>
+<div class="product-card__attributesWrapper">
+<template>
+<div class="product-card__attribute">
+<span></span>
+</div>
+</template>
+</div>
+<button class="product-card__mobileQuickView" x-show="!isPackProduct">
+<span>+ Quick Add</span>
+</button><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<button class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</button>
+</template>
+</div>
+</div>
+</div>
+</template><div>
+<div class="product-card__inner">
+<div class="product-card__info">
+<h3 class="product-card__title">Pima Long Sleeve T-Shirt</h3><div class="product-card__colors" x-show="showColorSwatch">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout">True Black</p>
+</div>
+</div>
+</div><div class="product-card__media"><template x-if="activeNewBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="!activeNewBadge">
+<div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div>
+</template><div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div><div class="product-card__wishlist">
+</div>
+<template x-if="!isAllColorsOOS &amp;&amp; !isPackProduct">
+<div class="product-card__quickAdd-wrapper">
+<button aria-label="Quick View Product" class="product-card__quickAdd product-card__quickAdd--view" x-show="isQuickAdd !== 'current'">
+<p class="product-card__quickAddTitle">Quick View</p>
+</button>
+<div class="product-card__quickAddBar" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div aria-label="Select product size" class="product-card__quickAdd" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle"></p>
+<template>
+<div class="product-card__quickAddOptionGroup">
+<div class="product-card__quickAddLabel" x-show="sizes.length &gt; 1"></div>
+<ul aria-label="Select product sizes" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<input class="hidden"/>
+<label class="product-card__quickAddListBtn"></label>
+</li>
+</template>
+</ul>
+</div>
+</template>
+</div>
+</div>
+</template><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<div class="product-card__quickAdd-wrapper">
+<div class="product-card__quickAddBar">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div class="product-card__quickAdd"><p class="product-card__quickAddTitle"></p>
+<div class="product-card__quickAddOptionGroup" x-show="packQuickAddReady">
+<ul aria-label="Select a size to add this pack" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<button class="product-card__quickAddListBtn product-card__packSizeBtn"></button>
+</li>
+</template>
+</ul>
+</div>
+</div>
+</div>
+</template>
+<div class="product-card__mediaLink">
+<div class="product-card__imageContainer desktop-only">
+<a aria-label="View Pima Long Sleeve T-Shirt product details" href="https://mackweldon.com/products/pima-long-sleeve-t-shirt?color=True+Black">
+<img class="transition-opacity product-card__productImage product-card__productImage--hover" src="//mackweldon.com/cdn/shop/files/LongSleeve_Black_Front_384ac3b4-7942-4f9b-addc-7731bef12edf.png?v=1762269292&amp;width=650"/>
+<img class="transition-opacity product-card__lifestyleImage" src="https://mackweldon.com/cdn/shop/files/Pima_Long_Sleeve_Tee_2025_Q4_4.jpg?v=1770671587&amp;width=650" x-show="lifestyleImages.length &gt; 0"/>
+<img class="transition-opacity product-card__desktopGalleryImage" src="https://mackweldon.com/cdn/shop/files/Pima_Long_Sleeve_Tee_2025_Q4_2.jpg?v=1770671587&amp;width=650" x-show="desktopPlpGalleryHovered &amp;&amp; desktopPlpGalleryStarted &amp;&amp; activeDesktopPlpGalleryImage"/></a>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+<div class="swiper-wrapper">
+<template>
+<div class="swiper-slide">
+<a>
+<img/>
+</a>
+</div>
+</template><div class="swiper-slide">
+<a aria-label="View Pima Long Sleeve T-Shirt product details" href="https://mackweldon.com/products/pima-long-sleeve-t-shirt?color=True+Black">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Pima Long Sleeve T-Shirt product details" href="https://mackweldon.com/products/pima-long-sleeve-t-shirt?color=True+Black">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Pima Long Sleeve T-Shirt product details" href="https://mackweldon.com/products/pima-long-sleeve-t-shirt?color=True+Black">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Pima Long Sleeve T-Shirt product details" href="https://mackweldon.com/products/pima-long-sleeve-t-shirt?color=True+Black">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Pima Long Sleeve T-Shirt product details" href="https://mackweldon.com/products/pima-long-sleeve-t-shirt?color=True+Black">
+</a>
+</div>
+</div>
+<div class="product-card__navigation-wrapper">
+</div>
+</div>
+</div>
+<span class="product-card__secondary-badge product-card__secondary-badge--default">Bundle &amp; Save 10% </span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div>
+<div class="product-card__reviewStars-custom --has-rating">
+<span class="junip-product-summary">
+<div class="junip-product-summary-stars-wrapper">
+<div aria-label="4.41 stars, 1346 reviews" class="junip-product-summary-star-ratings-container">
+<div class="junip-stars-container">
+<div class="junip-stars-outline">
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+</div>
+<div class="junip-stars-filled">
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+</div>
+</div>
+<div class="junip-product-summary-review-count">
+ (1,346)
+ </div>
+</div>
+</div>
+</span>
+</div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price">$58</span>
+<span class="sr-only">Price $58</span>
+<template x-if="price.compareAt">
+<span>
+<s class="product-card__priceBox__price --compare-at text-small"></s>
+<span class="sr-only"></span>
+</span>
+</template>
+</div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default">Bundle &amp; Save 10% </span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span>
+<div class="product-card__attributesWrapper">
+<template>
+<div class="product-card__attribute">
+<span></span>
+</div>
+</template>
+</div>
+<template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<button class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</button>
+</template>
+</div>
+</div>
+</div>
+<div class="product-card__inner" x-show="!product">
+<div class="product-card__info">
+<h3 class="product-card__title">Pima Long Sleeve T-Shirt</h3><div class="product-card__colors">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout">True Black</p>
+</div>
+<div class="product-card__swatch-wrapper"><div class="product-card__swatchItem product-card__swatchItem--selected">
+<a aria-label="True Black" class="product-card__swatchLabel js-ssr-swatch" href="/products/pima-long-sleeve-t-shirt?color=True+Black">
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="Greenlake" class="product-card__swatchLabel js-ssr-swatch" href="/products/pima-long-sleeve-t-shirt?color=Greenlake">
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="True Navy" class="product-card__swatchLabel js-ssr-swatch" href="/products/pima-long-sleeve-t-shirt?color=True+Navy">
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="Bright White" class="product-card__swatchLabel js-ssr-swatch" href="/products/pima-long-sleeve-t-shirt?color=Bright+White">
+<img class="product-card__swatchLabel--bordered" src="//mackweldon.com/cdn/shop/files/swatch-bright-white.png?v=1614327133&amp;width=64"/>
+</a>
+</div><div class="product-card__swatchCount body-2">
+<a href="/products/pima-long-sleeve-t-shirt">+4</a>
+</div></div>
+</div>
+</div><div class="product-card__media"><a class="product-card__mediaLink" href="/products/pima-long-sleeve-t-shirt">
+<div class="product-card__imageContainer desktop-only">
+<img class="product-card__productImage" src="//mackweldon.com/cdn/shop/files/LongSleeve_Black_Front_384ac3b4-7942-4f9b-addc-7731bef12edf.png?v=1762269292&amp;width=650"/></div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only"></div>
+</a>
+<span class="product-card__secondary-badge product-card__secondary-badge--default">Bundle &amp; Save 10% </span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div><div class="product-card__reviewStars-custom js-ssr-stars --has-rating">
+<span class="junip-product-summary junip-product-summary-rendered">
+<div class="junip-product-summary-stars-wrapper">
+<div aria-label="4.41 stars, 1346 reviews" class="junip-product-summary-star-ratings-container">
+<div class="junip-stars-container">
+<div class="junip-stars-outline">
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+</div>
+<div class="junip-stars-filled">
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+</div>
+</div>
+<div class="junip-product-summary-review-count">
+ (1,346)
+ </div>
+</div>
+</div>
+</span></div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price">$58</span></div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default">Bundle &amp; Save 10% </span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span><div class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</div></div>
+</div></div>
+<div :class="{ '--hydrated': !!product }" @view-toggle.window="handleViewToggle($event.detail.view)" class="product-card --hydrated" x-data="ProductCard('silver-v-neck-t-shirt', plpImageView, '', true)">
+<template x-if="product">
+<div>
+<div class="product-card__inner">
+<div class="product-card__info">
+<h3 class="product-card__title"></h3><div class="product-card__colors" x-show="showColorSwatch">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout"></p>
+</div>
+<fieldset class="product-card__swatch-wrapper">
+<legend class="visually-hidden"></legend>
+<template>
+<div class="product-card__swatchItem">
+<input class="hidden"/>
+<label class="product-card__swatchLabel">
+<img/>
+</label>
+</div>
+</template>
+<div class="product-card__swatchCount body-2" x-show="extraSwatchCount &gt; 0">
+<a></a>
+</div>
+</fieldset>
+</div>
+</div><div class="product-card__media"><template x-if="activeNewBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="!activeNewBadge">
+<div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div>
+</template><div class="product-card__wishlist">
+<rivo-favorite-button></rivo-favorite-button>
+</div>
+<template x-if="!isAllColorsOOS &amp;&amp; !isPackProduct">
+<div class="product-card__quickAdd-wrapper">
+<button aria-label="Quick View Product" class="product-card__quickAdd product-card__quickAdd--view" x-show="isQuickAdd !== 'current'">
+<p class="product-card__quickAddTitle">Quick View</p>
+</button>
+<div class="product-card__quickAddBar" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div aria-label="Select product size" class="product-card__quickAdd" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle"></p>
+<template>
+<div class="product-card__quickAddOptionGroup">
+<div class="product-card__quickAddLabel" x-show="sizes.length &gt; 1"></div>
+<ul aria-label="Select product sizes" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<input class="hidden"/>
+<label class="product-card__quickAddListBtn"></label>
+</li>
+</template>
+</ul>
+</div>
+</template>
+</div>
+</div>
+</template><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<div class="product-card__quickAdd-wrapper">
+<div class="product-card__quickAddBar">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div class="product-card__quickAdd"><p class="product-card__quickAddTitle"></p>
+<div class="product-card__quickAddOptionGroup" x-show="packQuickAddReady">
+<ul aria-label="Select a size to add this pack" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<button class="product-card__quickAddListBtn product-card__packSizeBtn"></button>
+</li>
+</template>
+</ul>
+</div>
+</div>
+</div>
+</template>
+<div class="product-card__mediaLink">
+<div class="product-card__imageContainer desktop-only">
+<a>
+<img class="transition-opacity product-card__productImage"/>
+<img class="transition-opacity product-card__lifestyleImage" x-show="lifestyleImages.length &gt; 0"/>
+<img class="transition-opacity product-card__desktopGalleryImage" x-show="desktopPlpGalleryHovered &amp;&amp; desktopPlpGalleryStarted &amp;&amp; activeDesktopPlpGalleryImage"/></a>
+<button class="product-card__desktopGalleryButton product-card__navigation prev" x-show="desktopPlpGalleryHovered &amp;&amp; canUseDesktopPlpGallery &amp;&amp; desktopPlpGalleryStarted">
+</button>
+<button class="product-card__desktopGalleryButton product-card__navigation next" x-show="desktopPlpGalleryHovered &amp;&amp; canUseDesktopPlpGallery">
+</button>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+<div class="swiper-wrapper">
+<template>
+<div class="swiper-slide">
+<a>
+<img/>
+</a>
+</div>
+</template>
+</div>
+<div class="product-card__navigation-wrapper">
+<button aria-label="Previous image" class="product-card__navigation prev">
+</button>
+<button aria-label="Next image" class="product-card__navigation next">
+</button>
+</div>
+</div>
+</div>
+<span class="product-card__secondary-badge product-card__secondary-badge--default"></span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div>
+<div class="product-card__reviewStars-custom --has-rating">
+<span class="junip-product-summary"></span>
+</div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price"></span>
+<span class="sr-only"></span>
+<template x-if="price.compareAt">
+<span>
+<s class="product-card__priceBox__price --compare-at text-small"></s>
+<span class="sr-only"></span>
+</span>
+</template>
+</div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default"></span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span>
+<div class="product-card__attributesWrapper">
+<template>
+<div class="product-card__attribute">
+<span></span>
+</div>
+</template>
+</div>
+<button class="product-card__mobileQuickView" x-show="!isPackProduct">
+<span>+ Quick Add</span>
+</button><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<button class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</button>
+</template>
+</div>
+</div>
+</div>
+</template><div>
+<div class="product-card__inner">
+<div class="product-card__info">
+<h3 class="product-card__title">SILVER V-Neck T-Shirt</h3><div class="product-card__colors" x-show="showColorSwatch">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout">Silver Pine</p>
+</div>
+</div>
+</div><div class="product-card__media"><template x-if="activeNewBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="!activeNewBadge">
+<div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div>
+</template><div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template><div class="product-card__productBadge">
+<span class="product-card__productBadge__text">New Colors</span>
+</div>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div><div class="product-card__wishlist">
+</div>
+<template x-if="!isAllColorsOOS &amp;&amp; !isPackProduct">
+<div class="product-card__quickAdd-wrapper">
+<button aria-label="Quick View Product" class="product-card__quickAdd product-card__quickAdd--view" x-show="isQuickAdd !== 'current'">
+<p class="product-card__quickAddTitle">Quick View</p>
+</button>
+<div class="product-card__quickAddBar" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div aria-label="Select product size" class="product-card__quickAdd" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle"></p>
+<template>
+<div class="product-card__quickAddOptionGroup">
+<div class="product-card__quickAddLabel" x-show="sizes.length &gt; 1"></div>
+<ul aria-label="Select product sizes" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<input class="hidden"/>
+<label class="product-card__quickAddListBtn"></label>
+</li>
+</template>
+</ul>
+</div>
+</template>
+</div>
+</div>
+</template><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<div class="product-card__quickAdd-wrapper">
+<div class="product-card__quickAddBar">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div class="product-card__quickAdd"><p class="product-card__quickAddTitle"></p>
+<div class="product-card__quickAddOptionGroup" x-show="packQuickAddReady">
+<ul aria-label="Select a size to add this pack" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<button class="product-card__quickAddListBtn product-card__packSizeBtn"></button>
+</li>
+</template>
+</ul>
+</div>
+</div>
+</div>
+</template>
+<div class="product-card__mediaLink">
+<div class="product-card__imageContainer desktop-only">
+<a aria-label="View SILVER V-Neck T-Shirt product details" href="https://mackweldon.com/products/silver-v-neck-t-shirt?color=Silver+Pine">
+<img class="transition-opacity product-card__productImage product-card__productImage--hover" src="//mackweldon.com/cdn/shop/files/Silver-V-Neck_Silver-Pine.png?v=1790872647&amp;width=650"/>
+<img class="transition-opacity product-card__lifestyleImage" src="https://mackweldon.com/cdn/shop/files/SILVER_V_Neck_4.jpg?v=1782843186&amp;width=650" x-show="lifestyleImages.length &gt; 0"/>
+<img class="transition-opacity product-card__desktopGalleryImage" src="https://mackweldon.com/cdn/shop/files/SILVER_V_Neck_2.jpg?v=1782843187&amp;width=650" x-show="desktopPlpGalleryHovered &amp;&amp; desktopPlpGalleryStarted &amp;&amp; activeDesktopPlpGalleryImage"/></a>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+<div class="swiper-wrapper">
+<template>
+<div class="swiper-slide">
+<a>
+<img/>
+</a>
+</div>
+</template><div class="swiper-slide">
+<a aria-label="View SILVER V-Neck T-Shirt product details" href="https://mackweldon.com/products/silver-v-neck-t-shirt?color=Silver+Pine">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View SILVER V-Neck T-Shirt product details" href="https://mackweldon.com/products/silver-v-neck-t-shirt?color=Silver+Pine">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View SILVER V-Neck T-Shirt product details" href="https://mackweldon.com/products/silver-v-neck-t-shirt?color=Silver+Pine">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View SILVER V-Neck T-Shirt product details" href="https://mackweldon.com/products/silver-v-neck-t-shirt?color=Silver+Pine">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View SILVER V-Neck T-Shirt product details" href="https://mackweldon.com/products/silver-v-neck-t-shirt?color=Silver+Pine">
+</a>
+</div>
+</div>
+<div class="product-card__navigation-wrapper">
+</div>
+</div>
+</div>
+<span class="product-card__secondary-badge product-card__secondary-badge--default">Bundle &amp; Save 10% </span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div>
+<div class="product-card__reviewStars-custom --has-rating">
+<span class="junip-product-summary">
+<div class="junip-product-summary-stars-wrapper">
+<div aria-label="4.52 stars, 657 reviews" class="junip-product-summary-star-ratings-container">
+<div class="junip-stars-container">
+<div class="junip-stars-outline">
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+</div>
+<div class="junip-stars-filled">
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+</div>
+</div>
+<div class="junip-product-summary-review-count">
+ (657)
+ </div>
+</div>
+</div>
+</span>
+</div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price">$58</span>
+<span class="sr-only">Price $58</span>
+<template x-if="price.compareAt">
+<span>
+<s class="product-card__priceBox__price --compare-at text-small"></s>
+<span class="sr-only"></span>
+</span>
+</template>
+</div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default">Bundle &amp; Save 10% </span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span>
+<div class="product-card__attributesWrapper">
+<template>
+<div class="product-card__attribute">
+<span></span>
+</div>
+</template>
+</div>
+<template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<button class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</button>
+</template>
+</div>
+</div>
+</div>
+<div class="product-card__inner" x-show="!product">
+<div class="product-card__info">
+<h3 class="product-card__title">SILVER V-Neck T-Shirt</h3><div class="product-card__colors">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout">Silver Pine</p>
+</div>
+<div class="product-card__swatch-wrapper"><div class="product-card__swatchItem product-card__swatchItem--selected">
+<a aria-label="Silver Pine" class="product-card__swatchLabel js-ssr-swatch" href="/products/silver-v-neck-t-shirt?color=Silver+Pine">
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="Cadet Blue" class="product-card__swatchLabel js-ssr-swatch" href="/products/silver-v-neck-t-shirt?color=Cadet+Blue">
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="Daybreak" class="product-card__swatchLabel js-ssr-swatch" href="/products/silver-v-neck-t-shirt?color=Daybreak">
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="Sapphire Heather" class="product-card__swatchLabel js-ssr-swatch" href="/products/silver-v-neck-t-shirt?color=Sapphire+Heather">
+</a>
+</div><div class="product-card__swatchCount body-2">
+<a href="/products/silver-v-neck-t-shirt">+6</a>
+</div></div>
+</div>
+</div><div class="product-card__media"><div class="product-card__productBadge">
+<span class="product-card__productBadge__text">New Colors</span>
+</div><a class="product-card__mediaLink" href="/products/silver-v-neck-t-shirt">
+<div class="product-card__imageContainer desktop-only">
+<img class="product-card__productImage" src="//mackweldon.com/cdn/shop/files/Silver-V-Neck_Silver-Pine.png?v=1790872647&amp;width=650"/></div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only"></div>
+</a>
+<span class="product-card__secondary-badge product-card__secondary-badge--default">Bundle &amp; Save 10% </span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div><div class="product-card__reviewStars-custom js-ssr-stars --has-rating">
+<span class="junip-product-summary junip-product-summary-rendered">
+<div class="junip-product-summary-stars-wrapper">
+<div aria-label="4.52 stars, 657 reviews" class="junip-product-summary-star-ratings-container">
+<div class="junip-stars-container">
+<div class="junip-stars-outline">
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+</div>
+<div class="junip-stars-filled">
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+</div>
+</div>
+<div class="junip-product-summary-review-count">
+ (657)
+ </div>
+</div>
+</div>
+</span></div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price">$58</span></div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default">Bundle &amp; Save 10% </span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span><div class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</div></div>
+</div></div>
+<div :class="{ '--hydrated': !!product }" @view-toggle.window="handleViewToggle($event.detail.view)" class="product-card --hydrated" x-data="ProductCard('silver-long-sleeve-henley', plpImageView, '', true)">
+<template x-if="product">
+<div>
+<div class="product-card__inner">
+<div class="product-card__info">
+<h3 class="product-card__title"></h3><div class="product-card__colors" x-show="showColorSwatch">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout"></p>
+</div>
+<fieldset class="product-card__swatch-wrapper">
+<legend class="visually-hidden"></legend>
+<template>
+<div class="product-card__swatchItem">
+<input class="hidden"/>
+<label class="product-card__swatchLabel">
+<img/>
+</label>
+</div>
+</template>
+<div class="product-card__swatchCount body-2" x-show="extraSwatchCount &gt; 0">
+<a></a>
+</div>
+</fieldset>
+</div>
+</div><div class="product-card__media"><template x-if="activeNewBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="!activeNewBadge">
+<div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div>
+</template><div class="product-card__wishlist">
+<rivo-favorite-button></rivo-favorite-button>
+</div>
+<template x-if="!isAllColorsOOS &amp;&amp; !isPackProduct">
+<div class="product-card__quickAdd-wrapper">
+<button aria-label="Quick View Product" class="product-card__quickAdd product-card__quickAdd--view" x-show="isQuickAdd !== 'current'">
+<p class="product-card__quickAddTitle">Quick View</p>
+</button>
+<div class="product-card__quickAddBar" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div aria-label="Select product size" class="product-card__quickAdd" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle"></p>
+<template>
+<div class="product-card__quickAddOptionGroup">
+<div class="product-card__quickAddLabel" x-show="sizes.length &gt; 1"></div>
+<ul aria-label="Select product sizes" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<input class="hidden"/>
+<label class="product-card__quickAddListBtn"></label>
+</li>
+</template>
+</ul>
+</div>
+</template>
+</div>
+</div>
+</template><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<div class="product-card__quickAdd-wrapper">
+<div class="product-card__quickAddBar">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div class="product-card__quickAdd"><p class="product-card__quickAddTitle"></p>
+<div class="product-card__quickAddOptionGroup" x-show="packQuickAddReady">
+<ul aria-label="Select a size to add this pack" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<button class="product-card__quickAddListBtn product-card__packSizeBtn"></button>
+</li>
+</template>
+</ul>
+</div>
+</div>
+</div>
+</template>
+<div class="product-card__mediaLink">
+<div class="product-card__imageContainer desktop-only">
+<a>
+<img class="transition-opacity product-card__productImage"/>
+<img class="transition-opacity product-card__lifestyleImage" x-show="lifestyleImages.length &gt; 0"/>
+<img class="transition-opacity product-card__desktopGalleryImage" x-show="desktopPlpGalleryHovered &amp;&amp; desktopPlpGalleryStarted &amp;&amp; activeDesktopPlpGalleryImage"/></a>
+<button class="product-card__desktopGalleryButton product-card__navigation prev" x-show="desktopPlpGalleryHovered &amp;&amp; canUseDesktopPlpGallery &amp;&amp; desktopPlpGalleryStarted">
+</button>
+<button class="product-card__desktopGalleryButton product-card__navigation next" x-show="desktopPlpGalleryHovered &amp;&amp; canUseDesktopPlpGallery">
+</button>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+<div class="swiper-wrapper">
+<template>
+<div class="swiper-slide">
+<a>
+<img/>
+</a>
+</div>
+</template>
+</div>
+<div class="product-card__navigation-wrapper">
+<button aria-label="Previous image" class="product-card__navigation prev">
+</button>
+<button aria-label="Next image" class="product-card__navigation next">
+</button>
+</div>
+</div>
+</div>
+<span class="product-card__secondary-badge product-card__secondary-badge--default"></span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div>
+<div class="product-card__reviewStars-custom --has-rating">
+<span class="junip-product-summary"></span>
+</div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price"></span>
+<span class="sr-only"></span>
+<template x-if="price.compareAt">
+<span>
+<s class="product-card__priceBox__price --compare-at text-small"></s>
+<span class="sr-only"></span>
+</span>
+</template>
+</div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default"></span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span>
+<div class="product-card__attributesWrapper">
+<template>
+<div class="product-card__attribute">
+<span></span>
+</div>
+</template>
+</div>
+<button class="product-card__mobileQuickView" x-show="!isPackProduct">
+<span>+ Quick Add</span>
+</button><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<button class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</button>
+</template>
+</div>
+</div>
+</div>
+</template><div>
+<div class="product-card__inner">
+<div class="product-card__info">
+<h3 class="product-card__title">SILVER Long Sleeve Henley</h3><div class="product-card__colors" x-show="showColorSwatch">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout">Sage Heather</p>
+</div>
+</div>
+</div><div class="product-card__media"><template x-if="activeNewBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="!activeNewBadge">
+<div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div>
+</template><div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template><div class="product-card__productBadge">
+<span class="product-card__productBadge__text">New Colors</span>
+</div>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div><div class="product-card__wishlist">
+</div>
+<template x-if="!isAllColorsOOS &amp;&amp; !isPackProduct">
+<div class="product-card__quickAdd-wrapper">
+<button aria-label="Quick View Product" class="product-card__quickAdd product-card__quickAdd--view" x-show="isQuickAdd !== 'current'">
+<p class="product-card__quickAddTitle">Quick View</p>
+</button>
+<div class="product-card__quickAddBar" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div aria-label="Select product size" class="product-card__quickAdd" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle"></p>
+<template>
+<div class="product-card__quickAddOptionGroup">
+<div class="product-card__quickAddLabel" x-show="sizes.length &gt; 1"></div>
+<ul aria-label="Select product sizes" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<input class="hidden"/>
+<label class="product-card__quickAddListBtn"></label>
+</li>
+</template>
+</ul>
+</div>
+</template>
+</div>
+</div>
+</template><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<div class="product-card__quickAdd-wrapper">
+<div class="product-card__quickAddBar">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div class="product-card__quickAdd"><p class="product-card__quickAddTitle"></p>
+<div class="product-card__quickAddOptionGroup" x-show="packQuickAddReady">
+<ul aria-label="Select a size to add this pack" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<button class="product-card__quickAddListBtn product-card__packSizeBtn"></button>
+</li>
+</template>
+</ul>
+</div>
+</div>
+</div>
+</template>
+<div class="product-card__mediaLink">
+<div class="product-card__imageContainer desktop-only">
+<a aria-label="View SILVER Long Sleeve Henley product details" href="https://mackweldon.com/products/silver-long-sleeve-henley?color=Sage+Heather">
+<img class="transition-opacity product-card__productImage product-card__productImage--hover" src="//mackweldon.com/cdn/shop/files/M01T29-SGH.png?v=1753191610&amp;width=650"/>
+<img class="transition-opacity product-card__lifestyleImage" src="https://mackweldon.com/cdn/shop/files/Shot_07_Silver_Long_Sleeve_Henley_Thumbnail_5_fb9b2901-af1b-4078-8ef6-49f846976bf5.jpg?v=1753191587&amp;width=650" x-show="lifestyleImages.length &gt; 0"/>
+<img class="transition-opacity product-card__desktopGalleryImage" src="https://mackweldon.com/cdn/shop/files/Shot_07_Silver_Long_Sleeve_Henley_Thumbnail_1_64db2153-13ab-492c-bf9d-97590325a5af.jpg?v=1753191587&amp;width=650" x-show="desktopPlpGalleryHovered &amp;&amp; desktopPlpGalleryStarted &amp;&amp; activeDesktopPlpGalleryImage"/></a>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+<div class="swiper-wrapper">
+<template>
+<div class="swiper-slide">
+<a>
+<img/>
+</a>
+</div>
+</template><div class="swiper-slide">
+<a aria-label="View SILVER Long Sleeve Henley product details" href="https://mackweldon.com/products/silver-long-sleeve-henley?color=Sage+Heather">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View SILVER Long Sleeve Henley product details" href="https://mackweldon.com/products/silver-long-sleeve-henley?color=Sage+Heather">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View SILVER Long Sleeve Henley product details" href="https://mackweldon.com/products/silver-long-sleeve-henley?color=Sage+Heather">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View SILVER Long Sleeve Henley product details" href="https://mackweldon.com/products/silver-long-sleeve-henley?color=Sage+Heather">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View SILVER Long Sleeve Henley product details" href="https://mackweldon.com/products/silver-long-sleeve-henley?color=Sage+Heather">
+</a>
+</div>
+</div>
+<div class="product-card__navigation-wrapper">
+</div>
+</div>
+</div>
+<span class="product-card__secondary-badge product-card__secondary-badge--default"></span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div>
+<div class="product-card__reviewStars-custom --has-rating">
+<span class="junip-product-summary">
+<div class="junip-product-summary-stars-wrapper">
+<div aria-label="4.86 stars, 81 reviews" class="junip-product-summary-star-ratings-container">
+<div class="junip-stars-container">
+<div class="junip-stars-outline">
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+</div>
+<div class="junip-stars-filled">
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+</div>
+</div>
+<div class="junip-product-summary-review-count">
+ (81)
+ </div>
+</div>
+</div>
+</span>
+</div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price">$76</span>
+<span class="sr-only">Price $76</span>
+<template x-if="price.compareAt">
+<span>
+<s class="product-card__priceBox__price --compare-at text-small"></s>
+<span class="sr-only"></span>
+</span>
+</template>
+</div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default"></span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span>
+<div class="product-card__attributesWrapper">
+<template>
+<div class="product-card__attribute">
+<span></span>
+</div>
+</template>
+</div>
+<template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<button class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</button>
+</template>
+</div>
+</div>
+</div>
+<div class="product-card__inner" x-show="!product">
+<div class="product-card__info">
+<h3 class="product-card__title">SILVER Long Sleeve Henley</h3><div class="product-card__colors">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout">Sage Heather</p>
+</div>
+<div class="product-card__swatch-wrapper"><div class="product-card__swatchItem product-card__swatchItem--selected">
+<a aria-label="Sage Heather" class="product-card__swatchLabel js-ssr-swatch" href="/products/silver-long-sleeve-henley?color=Sage+Heather">
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="Ice Storm Heather" class="product-card__swatchLabel js-ssr-swatch" href="/products/silver-long-sleeve-henley?color=Ice+Storm+Heather">
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="Tannenbaum Heather" class="product-card__swatchLabel js-ssr-swatch" href="/products/silver-long-sleeve-henley?color=Tannenbaum+Heather">
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="True Navy" class="product-card__swatchLabel js-ssr-swatch" href="/products/silver-long-sleeve-henley?color=True+Navy">
+</a>
+</div><div class="product-card__swatchCount body-2">
+<a href="/products/silver-long-sleeve-henley">+1</a>
+</div></div>
+</div>
+</div><div class="product-card__media"><div class="product-card__productBadge">
+<span class="product-card__productBadge__text">New Colors</span>
+</div><a class="product-card__mediaLink" href="/products/silver-long-sleeve-henley">
+<div class="product-card__imageContainer desktop-only">
+<img class="product-card__productImage" src="//mackweldon.com/cdn/shop/files/M01T29-SGH.png?v=1753191610&amp;width=650"/></div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only"></div>
+</a>
+<span class="product-card__secondary-badge product-card__secondary-badge--default"></span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div><div class="product-card__reviewStars-custom js-ssr-stars --has-rating">
+<span class="junip-product-summary junip-product-summary-rendered">
+<div class="junip-product-summary-stars-wrapper">
+<div aria-label="4.86 stars, 81 reviews" class="junip-product-summary-star-ratings-container">
+<div class="junip-stars-container">
+<div class="junip-stars-outline">
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+</div>
+<div class="junip-stars-filled">
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+</div>
+</div>
+<div class="junip-product-summary-review-count">
+ (81)
+ </div>
+</div>
+</div>
+</span></div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price">$76</span></div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default"></span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span><div class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</div></div>
+</div></div>
+<div :class="{ '--hydrated': !!product }" @view-toggle.window="handleViewToggle($event.detail.view)" class="product-card --hydrated" x-data="ProductCard('pima-v-neck-t-shirt', plpImageView, '', true)">
+<template x-if="product">
+<div>
+<div class="product-card__inner">
+<div class="product-card__info">
+<h3 class="product-card__title"></h3><div class="product-card__colors" x-show="showColorSwatch">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout"></p>
+</div>
+<fieldset class="product-card__swatch-wrapper">
+<legend class="visually-hidden"></legend>
+<template>
+<div class="product-card__swatchItem">
+<input class="hidden"/>
+<label class="product-card__swatchLabel">
+<img/>
+</label>
+</div>
+</template>
+<div class="product-card__swatchCount body-2" x-show="extraSwatchCount &gt; 0">
+<a></a>
+</div>
+</fieldset>
+</div>
+</div><div class="product-card__media"><template x-if="activeNewBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="!activeNewBadge">
+<div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div>
+</template><div class="product-card__wishlist">
+<rivo-favorite-button></rivo-favorite-button>
+</div>
+<template x-if="!isAllColorsOOS &amp;&amp; !isPackProduct">
+<div class="product-card__quickAdd-wrapper">
+<button aria-label="Quick View Product" class="product-card__quickAdd product-card__quickAdd--view" x-show="isQuickAdd !== 'current'">
+<p class="product-card__quickAddTitle">Quick View</p>
+</button>
+<div class="product-card__quickAddBar" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div aria-label="Select product size" class="product-card__quickAdd" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle"></p>
+<template>
+<div class="product-card__quickAddOptionGroup">
+<div class="product-card__quickAddLabel" x-show="sizes.length &gt; 1"></div>
+<ul aria-label="Select product sizes" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<input class="hidden"/>
+<label class="product-card__quickAddListBtn"></label>
+</li>
+</template>
+</ul>
+</div>
+</template>
+</div>
+</div>
+</template><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<div class="product-card__quickAdd-wrapper">
+<div class="product-card__quickAddBar">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div class="product-card__quickAdd"><p class="product-card__quickAddTitle"></p>
+<div class="product-card__quickAddOptionGroup" x-show="packQuickAddReady">
+<ul aria-label="Select a size to add this pack" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<button class="product-card__quickAddListBtn product-card__packSizeBtn"></button>
+</li>
+</template>
+</ul>
+</div>
+</div>
+</div>
+</template>
+<div class="product-card__mediaLink">
+<div class="product-card__imageContainer desktop-only">
+<a>
+<img class="transition-opacity product-card__productImage"/>
+<img class="transition-opacity product-card__lifestyleImage" x-show="lifestyleImages.length &gt; 0"/>
+<img class="transition-opacity product-card__desktopGalleryImage" x-show="desktopPlpGalleryHovered &amp;&amp; desktopPlpGalleryStarted &amp;&amp; activeDesktopPlpGalleryImage"/></a>
+<button class="product-card__desktopGalleryButton product-card__navigation prev" x-show="desktopPlpGalleryHovered &amp;&amp; canUseDesktopPlpGallery &amp;&amp; desktopPlpGalleryStarted">
+</button>
+<button class="product-card__desktopGalleryButton product-card__navigation next" x-show="desktopPlpGalleryHovered &amp;&amp; canUseDesktopPlpGallery">
+</button>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+<div class="swiper-wrapper">
+<template>
+<div class="swiper-slide">
+<a>
+<img/>
+</a>
+</div>
+</template>
+</div>
+<div class="product-card__navigation-wrapper">
+<button aria-label="Previous image" class="product-card__navigation prev">
+</button>
+<button aria-label="Next image" class="product-card__navigation next">
+</button>
+</div>
+</div>
+</div>
+<span class="product-card__secondary-badge product-card__secondary-badge--default"></span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div>
+<div class="product-card__reviewStars-custom --has-rating">
+<span class="junip-product-summary"></span>
+</div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price"></span>
+<span class="sr-only"></span>
+<template x-if="price.compareAt">
+<span>
+<s class="product-card__priceBox__price --compare-at text-small"></s>
+<span class="sr-only"></span>
+</span>
+</template>
+</div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default"></span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span>
+<div class="product-card__attributesWrapper">
+<template>
+<div class="product-card__attribute">
+<span></span>
+</div>
+</template>
+</div>
+<button class="product-card__mobileQuickView" x-show="!isPackProduct">
+<span>+ Quick Add</span>
+</button><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<button class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</button>
+</template>
+</div>
+</div>
+</div>
+</template><div>
+<div class="product-card__inner">
+<div class="product-card__info">
+<h3 class="product-card__title">Pima V-Neck T-Shirt</h3><div class="product-card__colors" x-show="showColorSwatch">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout">Bright White</p>
+</div>
+</div>
+</div><div class="product-card__media"><template x-if="activeNewBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="!activeNewBadge">
+<div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div>
+</template><div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template><div class="product-card__productBadge">
+<span class="product-card__productBadge__text">New Colors</span>
+</div>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div><div class="product-card__wishlist">
+</div>
+<template x-if="!isAllColorsOOS &amp;&amp; !isPackProduct">
+<div class="product-card__quickAdd-wrapper">
+<button aria-label="Quick View Product" class="product-card__quickAdd product-card__quickAdd--view" x-show="isQuickAdd !== 'current'">
+<p class="product-card__quickAddTitle">Quick View</p>
+</button>
+<div class="product-card__quickAddBar" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div aria-label="Select product size" class="product-card__quickAdd" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle"></p>
+<template>
+<div class="product-card__quickAddOptionGroup">
+<div class="product-card__quickAddLabel" x-show="sizes.length &gt; 1"></div>
+<ul aria-label="Select product sizes" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<input class="hidden"/>
+<label class="product-card__quickAddListBtn"></label>
+</li>
+</template>
+</ul>
+</div>
+</template>
+</div>
+</div>
+</template><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<div class="product-card__quickAdd-wrapper">
+<div class="product-card__quickAddBar">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div class="product-card__quickAdd"><p class="product-card__quickAddTitle"></p>
+<div class="product-card__quickAddOptionGroup" x-show="packQuickAddReady">
+<ul aria-label="Select a size to add this pack" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<button class="product-card__quickAddListBtn product-card__packSizeBtn"></button>
+</li>
+</template>
+</ul>
+</div>
+</div>
+</div>
+</template>
+<div class="product-card__mediaLink">
+<div class="product-card__imageContainer desktop-only">
+<a aria-label="View Pima V-Neck T-Shirt product details" href="https://mackweldon.com/products/pima-v-neck-t-shirt?color=Bright+White">
+<img class="transition-opacity product-card__productImage product-card__productImage--hover" src="//mackweldon.com/cdn/shop/files/VNeck_BrightWhite_Front_5772f40a-10a1-4e2b-85bb-46403175482e.png?v=1762269320&amp;width=650"/>
+<img class="transition-opacity product-card__lifestyleImage" src="https://mackweldon.com/cdn/shop/files/Pima_V_Neck_True_Navy_PDPonModel_Q1_2026_FULL_1.jpg?v=1770415051&amp;width=650" x-show="lifestyleImages.length &gt; 0"/>
+<img class="transition-opacity product-card__desktopGalleryImage" src="https://mackweldon.com/cdn/shop/files/Pima_V_Neck_True_Navy_PDPonModel_Q1_2026_FRONT-SIDE_1.jpg?v=1770415051&amp;width=650" x-show="desktopPlpGalleryHovered &amp;&amp; desktopPlpGalleryStarted &amp;&amp; activeDesktopPlpGalleryImage"/></a>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+<div class="swiper-wrapper">
+<template>
+<div class="swiper-slide">
+<a>
+<img/>
+</a>
+</div>
+</template><div class="swiper-slide">
+<a aria-label="View Pima V-Neck T-Shirt product details" href="https://mackweldon.com/products/pima-v-neck-t-shirt?color=Bright+White">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Pima V-Neck T-Shirt product details" href="https://mackweldon.com/products/pima-v-neck-t-shirt?color=Bright+White">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Pima V-Neck T-Shirt product details" href="https://mackweldon.com/products/pima-v-neck-t-shirt?color=Bright+White">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Pima V-Neck T-Shirt product details" href="https://mackweldon.com/products/pima-v-neck-t-shirt?color=Bright+White">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Pima V-Neck T-Shirt product details" href="https://mackweldon.com/products/pima-v-neck-t-shirt?color=Bright+White">
+</a>
+</div>
+</div>
+<div class="product-card__navigation-wrapper">
+</div>
+</div>
+</div>
+<span class="product-card__secondary-badge product-card__secondary-badge--default">Bundle &amp; Save 10% </span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div>
+<div class="product-card__reviewStars-custom --has-rating">
+<span class="junip-product-summary">
+<div class="junip-product-summary-stars-wrapper">
+<div aria-label="4.39 stars, 1161 reviews" class="junip-product-summary-star-ratings-container">
+<div class="junip-stars-container">
+<div class="junip-stars-outline">
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+</div>
+<div class="junip-stars-filled">
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+</div>
+</div>
+<div class="junip-product-summary-review-count">
+ (1,161)
+ </div>
+</div>
+</div>
+</span>
+</div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price">$48</span>
+<span class="sr-only">Price $48</span>
+<template x-if="price.compareAt">
+<span>
+<s class="product-card__priceBox__price --compare-at text-small"></s>
+<span class="sr-only"></span>
+</span>
+</template>
+</div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default">Bundle &amp; Save 10% </span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span>
+<div class="product-card__attributesWrapper">
+<template>
+<div class="product-card__attribute">
+<span></span>
+</div>
+</template>
+</div>
+<template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<button class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</button>
+</template>
+</div>
+</div>
+</div>
+<div class="product-card__inner" x-show="!product">
+<div class="product-card__info">
+<h3 class="product-card__title">Pima V-Neck T-Shirt</h3><div class="product-card__colors">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout">Bright White</p>
+</div>
+<div class="product-card__swatch-wrapper"><div class="product-card__swatchItem product-card__swatchItem--selected">
+<a aria-label="Bright White" class="product-card__swatchLabel js-ssr-swatch" href="/products/pima-v-neck-t-shirt?color=Bright+White">
+<img class="product-card__swatchLabel--bordered" src="//mackweldon.com/cdn/shop/files/swatch-bright-white.png?v=1614327133&amp;width=64"/>
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="True Black" class="product-card__swatchLabel js-ssr-swatch" href="/products/pima-v-neck-t-shirt?color=True+Black">
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="Grey Heather" class="product-card__swatchLabel js-ssr-swatch" href="/products/pima-v-neck-t-shirt?color=Grey+Heather">
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="Blue Shadow Heather" class="product-card__swatchLabel js-ssr-swatch" href="/products/pima-v-neck-t-shirt?color=Blue+Shadow+Heather">
+</a>
+</div><div class="product-card__swatchCount body-2">
+<a href="/products/pima-v-neck-t-shirt">+4</a>
+</div></div>
+</div>
+</div><div class="product-card__media"><div class="product-card__productBadge">
+<span class="product-card__productBadge__text">New Colors</span>
+</div><a class="product-card__mediaLink" href="/products/pima-v-neck-t-shirt">
+<div class="product-card__imageContainer desktop-only">
+<img class="product-card__productImage" src="//mackweldon.com/cdn/shop/files/VNeck_BrightWhite_Front_5772f40a-10a1-4e2b-85bb-46403175482e.png?v=1762269320&amp;width=650"/></div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only"></div>
+</a>
+<span class="product-card__secondary-badge product-card__secondary-badge--default">Bundle &amp; Save 10% </span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div><div class="product-card__reviewStars-custom js-ssr-stars --has-rating">
+<span class="junip-product-summary junip-product-summary-rendered">
+<div class="junip-product-summary-stars-wrapper">
+<div aria-label="4.39 stars, 1161 reviews" class="junip-product-summary-star-ratings-container">
+<div class="junip-stars-container">
+<div class="junip-stars-outline">
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+</div>
+<div class="junip-stars-filled">
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+</div>
+</div>
+<div class="junip-product-summary-review-count">
+ (1,161)
+ </div>
+</div>
+</div>
+</span></div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price">$48</span></div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default">Bundle &amp; Save 10% </span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span><div class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</div></div>
+</div></div>
+<div :class="{ '--hydrated': !!product }" @view-toggle.window="handleViewToggle($event.detail.view)" class="product-card --hydrated" x-data="ProductCard('pima-long-sleeve-henley', plpImageView, '', true)">
+<template x-if="product">
+<div>
+<div class="product-card__inner">
+<div class="product-card__info">
+<h3 class="product-card__title"></h3><div class="product-card__colors" x-show="showColorSwatch">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout"></p>
+</div>
+<fieldset class="product-card__swatch-wrapper">
+<legend class="visually-hidden"></legend>
+<template>
+<div class="product-card__swatchItem">
+<input class="hidden"/>
+<label class="product-card__swatchLabel">
+<img/>
+</label>
+</div>
+</template>
+<div class="product-card__swatchCount body-2" x-show="extraSwatchCount &gt; 0">
+<a></a>
+</div>
+</fieldset>
+</div>
+</div><div class="product-card__media"><template x-if="activeNewBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="!activeNewBadge">
+<div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div>
+</template><div class="product-card__wishlist">
+<rivo-favorite-button></rivo-favorite-button>
+</div>
+<template x-if="!isAllColorsOOS &amp;&amp; !isPackProduct">
+<div class="product-card__quickAdd-wrapper">
+<button aria-label="Quick View Product" class="product-card__quickAdd product-card__quickAdd--view" x-show="isQuickAdd !== 'current'">
+<p class="product-card__quickAddTitle">Quick View</p>
+</button>
+<div class="product-card__quickAddBar" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div aria-label="Select product size" class="product-card__quickAdd" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle"></p>
+<template>
+<div class="product-card__quickAddOptionGroup">
+<div class="product-card__quickAddLabel" x-show="sizes.length &gt; 1"></div>
+<ul aria-label="Select product sizes" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<input class="hidden"/>
+<label class="product-card__quickAddListBtn"></label>
+</li>
+</template>
+</ul>
+</div>
+</template>
+</div>
+</div>
+</template><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<div class="product-card__quickAdd-wrapper">
+<div class="product-card__quickAddBar">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div class="product-card__quickAdd"><p class="product-card__quickAddTitle"></p>
+<div class="product-card__quickAddOptionGroup" x-show="packQuickAddReady">
+<ul aria-label="Select a size to add this pack" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<button class="product-card__quickAddListBtn product-card__packSizeBtn"></button>
+</li>
+</template>
+</ul>
+</div>
+</div>
+</div>
+</template>
+<div class="product-card__mediaLink">
+<div class="product-card__imageContainer desktop-only">
+<a>
+<img class="transition-opacity product-card__productImage"/>
+<img class="transition-opacity product-card__lifestyleImage" x-show="lifestyleImages.length &gt; 0"/>
+<img class="transition-opacity product-card__desktopGalleryImage" x-show="desktopPlpGalleryHovered &amp;&amp; desktopPlpGalleryStarted &amp;&amp; activeDesktopPlpGalleryImage"/></a>
+<button class="product-card__desktopGalleryButton product-card__navigation prev" x-show="desktopPlpGalleryHovered &amp;&amp; canUseDesktopPlpGallery &amp;&amp; desktopPlpGalleryStarted">
+</button>
+<button class="product-card__desktopGalleryButton product-card__navigation next" x-show="desktopPlpGalleryHovered &amp;&amp; canUseDesktopPlpGallery">
+</button>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+<div class="swiper-wrapper">
+<template>
+<div class="swiper-slide">
+<a>
+<img/>
+</a>
+</div>
+</template>
+</div>
+<div class="product-card__navigation-wrapper">
+<button aria-label="Previous image" class="product-card__navigation prev">
+</button>
+<button aria-label="Next image" class="product-card__navigation next">
+</button>
+</div>
+</div>
+</div>
+<span class="product-card__secondary-badge product-card__secondary-badge--default"></span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div>
+<div class="product-card__reviewStars-custom --has-rating">
+<span class="junip-product-summary"></span>
+</div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price"></span>
+<span class="sr-only"></span>
+<template x-if="price.compareAt">
+<span>
+<s class="product-card__priceBox__price --compare-at text-small"></s>
+<span class="sr-only"></span>
+</span>
+</template>
+</div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default"></span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span>
+<div class="product-card__attributesWrapper">
+<template>
+<div class="product-card__attribute">
+<span></span>
+</div>
+</template>
+</div>
+<button class="product-card__mobileQuickView" x-show="!isPackProduct">
+<span>+ Quick Add</span>
+</button><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<button class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</button>
+</template>
+</div>
+</div>
+</div>
+</template><div>
+<div class="product-card__inner">
+<div class="product-card__info">
+<h3 class="product-card__title">Pima Long Sleeve Henley</h3><div class="product-card__colors" x-show="showColorSwatch">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout">Charcoal Heather</p>
+</div>
+</div>
+</div><div class="product-card__media"><template x-if="activeNewBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="!activeNewBadge">
+<div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div>
+</template><div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div><div class="product-card__wishlist">
+</div>
+<template x-if="!isAllColorsOOS &amp;&amp; !isPackProduct">
+<div class="product-card__quickAdd-wrapper">
+<button aria-label="Quick View Product" class="product-card__quickAdd product-card__quickAdd--view" x-show="isQuickAdd !== 'current'">
+<p class="product-card__quickAddTitle">Quick View</p>
+</button>
+<div class="product-card__quickAddBar" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div aria-label="Select product size" class="product-card__quickAdd" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle"></p>
+<template>
+<div class="product-card__quickAddOptionGroup">
+<div class="product-card__quickAddLabel" x-show="sizes.length &gt; 1"></div>
+<ul aria-label="Select product sizes" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<input class="hidden"/>
+<label class="product-card__quickAddListBtn"></label>
+</li>
+</template>
+</ul>
+</div>
+</template>
+</div>
+</div>
+</template><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<div class="product-card__quickAdd-wrapper">
+<div class="product-card__quickAddBar">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div class="product-card__quickAdd"><p class="product-card__quickAddTitle"></p>
+<div class="product-card__quickAddOptionGroup" x-show="packQuickAddReady">
+<ul aria-label="Select a size to add this pack" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<button class="product-card__quickAddListBtn product-card__packSizeBtn"></button>
+</li>
+</template>
+</ul>
+</div>
+</div>
+</div>
+</template>
+<div class="product-card__mediaLink">
+<div class="product-card__imageContainer desktop-only">
+<a aria-label="View Pima Long Sleeve Henley product details" href="https://mackweldon.com/products/pima-long-sleeve-henley?color=Charcoal+Heather">
+<img class="transition-opacity product-card__productImage product-card__productImage--hover" src="//mackweldon.com/cdn/shop/files/M01T36-CHH_Front_eac6c8d6-89ff-4fe3-8a90-173ddeb35841.png?v=1731426361&amp;width=650"/>
+<img class="transition-opacity product-card__lifestyleImage" src="https://mackweldon.com/cdn/shop/files/2024_Q4_PDP_PimaHenley_BlueHeaven_Denim_1564-_1.jpg?v=1732046235&amp;width=650" x-show="lifestyleImages.length &gt; 0"/>
+<img class="transition-opacity product-card__desktopGalleryImage" src="https://mackweldon.com/cdn/shop/files/2024_Q4_PDP_PimaHenley_BlueHeaven_Denim_1639.jpg?v=1732046238&amp;width=650" x-show="desktopPlpGalleryHovered &amp;&amp; desktopPlpGalleryStarted &amp;&amp; activeDesktopPlpGalleryImage"/></a>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+<div class="swiper-wrapper">
+<template>
+<div class="swiper-slide">
+<a>
+<img/>
+</a>
+</div>
+</template><div class="swiper-slide">
+<a aria-label="View Pima Long Sleeve Henley product details" href="https://mackweldon.com/products/pima-long-sleeve-henley?color=Charcoal+Heather">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Pima Long Sleeve Henley product details" href="https://mackweldon.com/products/pima-long-sleeve-henley?color=Charcoal+Heather">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Pima Long Sleeve Henley product details" href="https://mackweldon.com/products/pima-long-sleeve-henley?color=Charcoal+Heather">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Pima Long Sleeve Henley product details" href="https://mackweldon.com/products/pima-long-sleeve-henley?color=Charcoal+Heather">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Pima Long Sleeve Henley product details" href="https://mackweldon.com/products/pima-long-sleeve-henley?color=Charcoal+Heather">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Pima Long Sleeve Henley product details" href="https://mackweldon.com/products/pima-long-sleeve-henley?color=Charcoal+Heather">
+</a>
+</div>
+</div>
+<div class="product-card__navigation-wrapper">
+</div>
+</div>
+</div>
+<span class="product-card__secondary-badge product-card__secondary-badge--default"></span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div>
+<div class="product-card__reviewStars-custom --has-rating">
+<span class="junip-product-summary">
+<div class="junip-product-summary-stars-wrapper">
+<div aria-label="4.31 stars, 362 reviews" class="junip-product-summary-star-ratings-container">
+<div class="junip-stars-container">
+<div class="junip-stars-outline">
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+</div>
+<div class="junip-stars-filled">
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+</div>
+</div>
+<div class="junip-product-summary-review-count">
+ (362)
+ </div>
+</div>
+</div>
+</span>
+</div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price">$66</span>
+<span class="sr-only">Price $66</span>
+<template x-if="price.compareAt">
+<span>
+<s class="product-card__priceBox__price --compare-at text-small"></s>
+<span class="sr-only"></span>
+</span>
+</template>
+</div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default"></span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span>
+<div class="product-card__attributesWrapper">
+<template>
+<div class="product-card__attribute">
+<span></span>
+</div>
+</template>
+</div>
+<template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<button class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</button>
+</template>
+</div>
+</div>
+</div>
+<div class="product-card__inner" x-show="!product">
+<div class="product-card__info">
+<h3 class="product-card__title">Pima Long Sleeve Henley</h3><div class="product-card__colors">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout">Charcoal Heather</p>
+</div>
+<div class="product-card__swatch-wrapper"><div class="product-card__swatchItem product-card__swatchItem--selected">
+<a aria-label="Charcoal Heather" class="product-card__swatchLabel js-ssr-swatch" href="/products/pima-long-sleeve-henley?color=Charcoal+Heather">
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="Mocha Heather" class="product-card__swatchLabel js-ssr-swatch" href="/products/pima-long-sleeve-henley?color=Mocha+Heather">
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="True Navy Heather" class="product-card__swatchLabel js-ssr-swatch" href="/products/pima-long-sleeve-henley?color=True+Navy+Heather">
+</a>
+</div><div class="product-card__swatchItem">
+<a aria-label="True Navy" class="product-card__swatchLabel js-ssr-swatch" href="/products/pima-long-sleeve-henley?color=True+Navy">
+</a>
+</div></div>
+</div>
+</div><div class="product-card__media"><a class="product-card__mediaLink" href="/products/pima-long-sleeve-henley">
+<div class="product-card__imageContainer desktop-only">
+<img class="product-card__productImage" src="//mackweldon.com/cdn/shop/files/M01T36-CHH_Front_eac6c8d6-89ff-4fe3-8a90-173ddeb35841.png?v=1731426361&amp;width=650"/></div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only"></div>
+</a>
+<span class="product-card__secondary-badge product-card__secondary-badge--default"></span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div><div class="product-card__reviewStars-custom js-ssr-stars --has-rating">
+<span class="junip-product-summary junip-product-summary-rendered">
+<div class="junip-product-summary-stars-wrapper">
+<div aria-label="4.31 stars, 362 reviews" class="junip-product-summary-star-ratings-container">
+<div class="junip-stars-container">
+<div class="junip-stars-outline">
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+<div class="junip-product-summary-star junip-star-outline">
+</div>
+</div>
+<div class="junip-stars-filled">
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+<div class="junip-product-summary-star junip-star-filled">
+</div>
+</div>
+</div>
+<div class="junip-product-summary-review-count">
+ (362)
+ </div>
+</div>
+</div>
+</span></div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price">$66</span></div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default"></span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span><div class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</div></div>
+</div></div>
+<div :class="{ '--hydrated': !!product }" @view-toggle.window="handleViewToggle($event.detail.view)" class="product-card --hydrated" x-data="ProductCard('pete-s-tavern-t-shirt', plpImageView, '', true)">
+<template x-if="product">
+<div>
+<div class="product-card__inner">
+<div class="product-card__info">
+<h3 class="product-card__title"></h3><div class="product-card__colors" x-show="showColorSwatch">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout"></p>
+</div>
+<fieldset class="product-card__swatch-wrapper">
+<legend class="visually-hidden"></legend>
+<template>
+<div class="product-card__swatchItem">
+<input class="hidden"/>
+<label class="product-card__swatchLabel">
+<img/>
+</label>
+</div>
+</template>
+<div class="product-card__swatchCount body-2" x-show="extraSwatchCount &gt; 0">
+<a></a>
+</div>
+</fieldset>
+</div>
+</div><div class="product-card__media"><template x-if="activeNewBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="!activeNewBadge">
+<div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div>
+</template><div class="product-card__wishlist">
+<rivo-favorite-button></rivo-favorite-button>
+</div>
+<template x-if="!isAllColorsOOS &amp;&amp; !isPackProduct">
+<div class="product-card__quickAdd-wrapper">
+<button aria-label="Quick View Product" class="product-card__quickAdd product-card__quickAdd--view" x-show="isQuickAdd !== 'current'">
+<p class="product-card__quickAddTitle">Quick View</p>
+</button>
+<div class="product-card__quickAddBar" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div aria-label="Select product size" class="product-card__quickAdd" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle"></p>
+<template>
+<div class="product-card__quickAddOptionGroup">
+<div class="product-card__quickAddLabel" x-show="sizes.length &gt; 1"></div>
+<ul aria-label="Select product sizes" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<input class="hidden"/>
+<label class="product-card__quickAddListBtn"></label>
+</li>
+</template>
+</ul>
+</div>
+</template>
+</div>
+</div>
+</template><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<div class="product-card__quickAdd-wrapper">
+<div class="product-card__quickAddBar">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div class="product-card__quickAdd"><p class="product-card__quickAddTitle"></p>
+<div class="product-card__quickAddOptionGroup" x-show="packQuickAddReady">
+<ul aria-label="Select a size to add this pack" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<button class="product-card__quickAddListBtn product-card__packSizeBtn"></button>
+</li>
+</template>
+</ul>
+</div>
+</div>
+</div>
+</template>
+<div class="product-card__mediaLink">
+<div class="product-card__imageContainer desktop-only">
+<a>
+<img class="transition-opacity product-card__productImage"/>
+<img class="transition-opacity product-card__lifestyleImage" x-show="lifestyleImages.length &gt; 0"/>
+<img class="transition-opacity product-card__desktopGalleryImage" x-show="desktopPlpGalleryHovered &amp;&amp; desktopPlpGalleryStarted &amp;&amp; activeDesktopPlpGalleryImage"/></a>
+<button class="product-card__desktopGalleryButton product-card__navigation prev" x-show="desktopPlpGalleryHovered &amp;&amp; canUseDesktopPlpGallery &amp;&amp; desktopPlpGalleryStarted">
+</button>
+<button class="product-card__desktopGalleryButton product-card__navigation next" x-show="desktopPlpGalleryHovered &amp;&amp; canUseDesktopPlpGallery">
+</button>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+<div class="swiper-wrapper">
+<template>
+<div class="swiper-slide">
+<a>
+<img/>
+</a>
+</div>
+</template>
+</div>
+<div class="product-card__navigation-wrapper">
+<button aria-label="Previous image" class="product-card__navigation prev">
+</button>
+<button aria-label="Next image" class="product-card__navigation next">
+</button>
+</div>
+</div>
+</div>
+<span class="product-card__secondary-badge product-card__secondary-badge--default"></span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div>
+<div class="product-card__reviewStars-custom">
+<span class="junip-product-summary"></span>
+</div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price"></span>
+<span class="sr-only"></span>
+<template x-if="price.compareAt">
+<span>
+<s class="product-card__priceBox__price --compare-at text-small"></s>
+<span class="sr-only"></span>
+</span>
+</template>
+</div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default"></span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span>
+<div class="product-card__attributesWrapper">
+<template>
+<div class="product-card__attribute">
+<span></span>
+</div>
+</template>
+</div>
+<button class="product-card__mobileQuickView" x-show="!isPackProduct">
+<span>+ Quick Add</span>
+</button><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<button class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</button>
+</template>
+</div>
+</div>
+</div>
+</template><div>
+<div class="product-card__inner">
+<div class="product-card__info">
+<h3 class="product-card__title">Pete’s Tavern T-Shirt</h3><div class="product-card__colors" x-show="showColorSwatch">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout">True Black</p>
+</div>
+</div>
+</div><div class="product-card__media"><template x-if="activeNewBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="!activeNewBadge">
+<div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div>
+</template><div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template><div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div><div class="product-card__wishlist">
+</div>
+<template x-if="!isAllColorsOOS &amp;&amp; !isPackProduct">
+<div class="product-card__quickAdd-wrapper">
+<button aria-label="Quick View Product" class="product-card__quickAdd product-card__quickAdd--view" x-show="isQuickAdd !== 'current'">
+<p class="product-card__quickAddTitle">Quick View</p>
+</button>
+<div class="product-card__quickAddBar" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div aria-label="Select product size" class="product-card__quickAdd" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle"></p>
+<template>
+<div class="product-card__quickAddOptionGroup">
+<div class="product-card__quickAddLabel" x-show="sizes.length &gt; 1"></div>
+<ul aria-label="Select product sizes" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<input class="hidden"/>
+<label class="product-card__quickAddListBtn"></label>
+</li>
+</template>
+</ul>
+</div>
+</template>
+</div>
+</div>
+</template><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<div class="product-card__quickAdd-wrapper">
+<div class="product-card__quickAddBar">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div class="product-card__quickAdd"><p class="product-card__quickAddTitle"></p>
+<div class="product-card__quickAddOptionGroup" x-show="packQuickAddReady">
+<ul aria-label="Select a size to add this pack" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<button class="product-card__quickAddListBtn product-card__packSizeBtn"></button>
+</li>
+</template>
+</ul>
+</div>
+</div>
+</div>
+</template>
+<div class="product-card__mediaLink">
+<div class="product-card__imageContainer desktop-only">
+<a aria-label="View Pete’s Tavern T-Shirt product details" href="https://mackweldon.com/products/pete-s-tavern-t-shirt?color=True+Black">
+<img class="transition-opacity product-card__productImage product-card__productImage--hover" src="https://mackweldon.com/cdn/shop/files/PDP_TILE_1_Pete_sTshirt.png?v=1793983108&amp;width=650"/>
+<img class="transition-opacity product-card__lifestyleImage" src="https://mackweldon.com/cdn/shop/files/PDP_Petes_Tile3.png?v=1795545735&amp;width=650" x-show="lifestyleImages.length &gt; 0"/>
+<img class="transition-opacity product-card__desktopGalleryImage" src="https://mackweldon.com/cdn/shop/files/PDP_Petes_Tile3.png?v=1795545735&amp;width=650" x-show="desktopPlpGalleryHovered &amp;&amp; desktopPlpGalleryStarted &amp;&amp; activeDesktopPlpGalleryImage"/></a>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+<div class="swiper-wrapper">
+<template>
+<div class="swiper-slide">
+<a>
+<img/>
+</a>
+</div>
+</template><div class="swiper-slide">
+<a aria-label="View Pete’s Tavern T-Shirt product details" href="https://mackweldon.com/products/pete-s-tavern-t-shirt?color=True+Black">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Pete’s Tavern T-Shirt product details" href="https://mackweldon.com/products/pete-s-tavern-t-shirt?color=True+Black">
+</a>
+</div><div class="swiper-slide">
+<a aria-label="View Pete’s Tavern T-Shirt product details" href="https://mackweldon.com/products/pete-s-tavern-t-shirt?color=True+Black">
+</a>
+</div>
+</div>
+<div class="product-card__navigation-wrapper">
+</div>
+</div>
+</div>
+<span class="product-card__secondary-badge product-card__secondary-badge--default"></span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div>
+<div class="product-card__reviewStars-custom">
+<span class="junip-product-summary">
+</span>
+</div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price">$48</span>
+<span class="sr-only">Price $48</span>
+<template x-if="price.compareAt">
+<span>
+<s class="product-card__priceBox__price --compare-at text-small"></s>
+<span class="sr-only"></span>
+</span>
+</template>
+</div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default"></span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span>
+<div class="product-card__attributesWrapper">
+<template>
+<div class="product-card__attribute">
+<span></span>
+</div>
+</template>
+</div>
+<template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<button class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</button>
+</template>
+</div>
+</div>
+</div>
+<div class="product-card__inner" x-show="!product">
+<div class="product-card__info">
+<h3 class="product-card__title">Pete’s Tavern T-Shirt</h3><div class="product-card__media"><a class="product-card__mediaLink" href="/products/pete-s-tavern-t-shirt">
+<div class="product-card__imageContainer desktop-only">
+<img class="product-card__productImage" src="//mackweldon.com/cdn/shop/files/PDP_TILE_1_Pete_sTshirt.png?v=1793983108&amp;width=650"/>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+</div>
+</a>
+<span class="product-card__secondary-badge product-card__secondary-badge--default"></span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div><div class="product-card__reviewStars-custom js-ssr-stars">
+<span class="junip-product-summary">
+</span></div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price">$48</span></div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default"></span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span><div class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</div></div>
+</div></div>
+<a aria-label="Page 2 of Products" class="pagination__navigation-button js-page-link" href="/collections/t-shirts?page=2">2</a>
+<a aria-label="Next page of Products" class="pagination__navigation-button pagination__navigation-button--next js-page-link" href="/collections/t-shirts?page=2">
+</a>
+</body></html>

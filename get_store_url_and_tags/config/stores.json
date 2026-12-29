@@ -1230,6 +1230,34 @@
       ]
     },
     {
+      "name": "MackWeldon",
+      "homepage": "https://mackweldon.com/",
+      "domain": "mackweldon.com",
+      "discovery_strategy": "sitemap",
+      "max_pages": 20,
+      "sitemap_urls": [
+        "https://mackweldon.com/sitemap.xml"
+      ],
+      "category_allow_list": [
+        "https://mackweldon.com/collections/t-shirts",
+        "https://mackweldon.com/collections/polos",
+        "https://mackweldon.com/collections/button-ups",
+        "https://mackweldon.com/collections/hoodies-sweatshirts",
+        "https://mackweldon.com/collections/sweaters",
+        "https://mackweldon.com/collections/pants",
+        "https://mackweldon.com/collections/shorts",
+        "https://mackweldon.com/collections/swim",
+        "https://mackweldon.com/collections/outerwear",
+        "https://mackweldon.com/collections/underwear",
+        "https://mackweldon.com/collections/undershirts",
+        "https://mackweldon.com/collections/underwear-packs",
+        "https://mackweldon.com/collections/apparel-packs",
+        "https://mackweldon.com/collections/accessories",
+        "https://mackweldon.com/collections/sale",
+        "https://mackweldon.com/collections/everything-but-markdowns"
+      ]
+    },
+    {
       "name": "Chubbies",
       "homepage": "https://www.chubbiesshorts.com/",
       "domain": "chubbiesshorts.com",

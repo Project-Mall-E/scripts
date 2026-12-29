@@ -1,0 +1,676 @@
+<html><body>
+<div :class="{ '--hydrated': !!product }" @view-toggle.window="handleViewToggle($event.detail.view)" class="product-card --hydrated" x-data="ProductCard('3-pack-18-hour-jersey-crew-neck-undershirt-bright-white-1', plpImageView, '', true)">
+<template x-if="product">
+<div>
+<div class="product-card__inner">
+<div class="product-card__info">
+<h3 class="product-card__title"></h3><div class="product-card__colors" x-show="showColorSwatch">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout"></p>
+</div>
+<fieldset class="product-card__swatch-wrapper">
+<legend class="visually-hidden"></legend>
+<template>
+<div class="product-card__swatchItem">
+<input class="hidden"/>
+<label class="product-card__swatchLabel">
+<img/>
+</label>
+</div>
+</template>
+<div class="product-card__swatchCount body-2" x-show="extraSwatchCount &gt; 0">
+<a></a>
+</div>
+</fieldset>
+</div>
+</div><div class="product-card__media"><template x-if="activeNewBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="!activeNewBadge">
+<div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div>
+</template><div class="product-card__wishlist">
+<rivo-favorite-button></rivo-favorite-button>
+</div>
+<template x-if="!isAllColorsOOS &amp;&amp; !isPackProduct">
+<div class="product-card__quickAdd-wrapper">
+<button aria-label="Quick View Product" class="product-card__quickAdd product-card__quickAdd--view" x-show="isQuickAdd !== 'current'">
+<p class="product-card__quickAddTitle">Quick View</p>
+</button>
+<div class="product-card__quickAddBar" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div aria-label="Select product size" class="product-card__quickAdd" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle"></p>
+<template>
+<div class="product-card__quickAddOptionGroup">
+<div class="product-card__quickAddLabel" x-show="sizes.length &gt; 1"></div>
+<ul aria-label="Select product sizes" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<input class="hidden"/>
+<label class="product-card__quickAddListBtn"></label>
+</li>
+</template>
+</ul>
+</div>
+</template>
+</div>
+</div>
+</template><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<div class="product-card__quickAdd-wrapper">
+<div class="product-card__quickAddBar">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div class="product-card__quickAdd"><p class="product-card__quickAddTitle"></p>
+<div class="product-card__quickAddOptionGroup" x-show="packQuickAddReady">
+<ul aria-label="Select a size to add this pack" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<button class="product-card__quickAddListBtn product-card__packSizeBtn"></button>
+</li>
+</template>
+</ul>
+</div>
+</div>
+</div>
+</template>
+<div class="product-card__mediaLink">
+<div class="product-card__imageContainer desktop-only">
+<a>
+<img class="transition-opacity product-card__productImage"/>
+<img class="transition-opacity product-card__lifestyleImage" x-show="lifestyleImages.length &gt; 0"/>
+<img class="transition-opacity product-card__desktopGalleryImage" x-show="desktopPlpGalleryHovered &amp;&amp; desktopPlpGalleryStarted &amp;&amp; activeDesktopPlpGalleryImage"/></a>
+<button class="product-card__desktopGalleryButton product-card__navigation prev" x-show="desktopPlpGalleryHovered &amp;&amp; canUseDesktopPlpGallery &amp;&amp; desktopPlpGalleryStarted">
+</button>
+<button class="product-card__desktopGalleryButton product-card__navigation next" x-show="desktopPlpGalleryHovered &amp;&amp; canUseDesktopPlpGallery">
+</button>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+<div class="swiper-wrapper">
+<template>
+<div class="swiper-slide">
+<a>
+<img/>
+</a>
+</div>
+</template>
+</div>
+<div class="product-card__navigation-wrapper">
+<button aria-label="Previous image" class="product-card__navigation prev">
+</button>
+<button aria-label="Next image" class="product-card__navigation next">
+</button>
+</div>
+</div>
+</div>
+<span class="product-card__secondary-badge product-card__secondary-badge--default"></span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div>
+<div class="product-card__reviewStars-custom">
+<span class="junip-product-summary"></span>
+</div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price"></span>
+<span class="sr-only"></span>
+<template x-if="price.compareAt">
+<span>
+<s class="product-card__priceBox__price --compare-at text-small"></s>
+<span class="sr-only"></span>
+</span>
+</template>
+</div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default"></span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span>
+<div class="product-card__attributesWrapper">
+<template>
+<div class="product-card__attribute">
+<span></span>
+</div>
+</template>
+</div>
+<button class="product-card__mobileQuickView" x-show="!isPackProduct">
+<span>+ Quick Add</span>
+</button><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<button class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</button>
+</template>
+</div>
+</div>
+</div>
+</template><div>
+<div class="product-card__inner">
+<div class="product-card__info">
+<h3 class="product-card__title">3-Pack 18-Hour Jersey Crew Neck Undershirt Bright White</h3><div class="product-card__colors" x-show="showColorSwatch">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout"></p>
+</div>
+</div>
+</div><div class="product-card__media"><template x-if="activeNewBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="!activeNewBadge">
+<div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div>
+</template><div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div><div class="product-card__wishlist">
+</div>
+<template x-if="!isAllColorsOOS &amp;&amp; !isPackProduct">
+<div class="product-card__quickAdd-wrapper">
+<button aria-label="Quick View Product" class="product-card__quickAdd product-card__quickAdd--view" x-show="isQuickAdd !== 'current'">
+<p class="product-card__quickAddTitle">Quick View</p>
+</button>
+<div class="product-card__quickAddBar" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div aria-label="Select product size" class="product-card__quickAdd" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle"></p>
+<template>
+<div class="product-card__quickAddOptionGroup">
+<div class="product-card__quickAddLabel" x-show="sizes.length &gt; 1"></div>
+<ul aria-label="Select product sizes" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<input class="hidden"/>
+<label class="product-card__quickAddListBtn"></label>
+</li>
+</template>
+</ul>
+</div>
+</template>
+</div>
+</div>
+</template><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<div class="product-card__quickAdd-wrapper">
+<div class="product-card__quickAddBar">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div class="product-card__quickAdd"><p class="product-card__quickAddTitle"></p>
+<div class="product-card__quickAddOptionGroup" x-show="packQuickAddReady">
+<ul aria-label="Select a size to add this pack" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<button class="product-card__quickAddListBtn product-card__packSizeBtn"></button>
+</li>
+</template>
+</ul>
+</div>
+</div>
+</div>
+</template>
+<div class="product-card__mediaLink">
+<div class="product-card__imageContainer desktop-only">
+<a aria-label="View 3-Pack 18-Hour Jersey Crew Neck Undershirt Bright White product details" href="https://mackweldon.com/products/3-pack-18-hour-jersey-crew-neck-undershirt-bright-white-1">
+<img class="transition-opacity product-card__productImage" src="https://mackweldon.com/cdn/shop/files/Packs_18-Hour_Jersey_Crew_Neck_Undershirt_Bright_White_692aabee-67ba-4b98-a17c-56e0d9714f9a.png?v=1762269504&amp;width=650"/>
+<img class="transition-opacity product-card__lifestyleImage" src="undefined&amp;width=650" x-show="lifestyleImages.length &gt; 0"/>
+<img class="optanon-category-C0003 transition-opacity product-card__desktopGalleryImage" src="" x-show="desktopPlpGalleryHovered &amp;&amp; desktopPlpGalleryStarted &amp;&amp; activeDesktopPlpGalleryImage"/></a>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+<div class="swiper-wrapper">
+<template>
+<div class="swiper-slide">
+<a>
+<img/>
+</a>
+</div>
+</template><div class="swiper-slide">
+<a aria-label="View 3-Pack 18-Hour Jersey Crew Neck Undershirt Bright White product details" href="https://mackweldon.com/products/3-pack-18-hour-jersey-crew-neck-undershirt-bright-white-1">
+</a>
+</div>
+</div>
+<div class="product-card__navigation-wrapper">
+</div>
+</div>
+</div>
+<span class="product-card__secondary-badge product-card__secondary-badge--default"></span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div>
+<div class="product-card__reviewStars-custom">
+<span class="junip-product-summary"></span>
+</div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price --has-compare-at">$108.30</span>
+<span class="sr-only">Sale price $108.30</span>
+<template x-if="price.compareAt">
+<span>
+<s class="product-card__priceBox__price --compare-at text-small"></s>
+<span class="sr-only"></span>
+</span>
+</template><span>
+<s class="product-card__priceBox__price --compare-at text-small">$114</s>
+<span class="sr-only">Original price $114</span>
+</span>
+</div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default"></span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span>
+<div class="product-card__attributesWrapper">
+<template>
+<div class="product-card__attribute">
+<span></span>
+</div>
+</template>
+</div>
+<template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<button class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</button>
+</template>
+</div>
+</div>
+</div>
+<div class="product-card__inner" x-show="!product">
+<div class="product-card__info">
+<h3 class="product-card__title">3-Pack 18-Hour Jersey Crew Neck Undershirt Bright White</h3><div class="product-card__media"><a class="product-card__mediaLink" href="/products/3-pack-18-hour-jersey-crew-neck-undershirt-bright-white-1">
+<div class="product-card__imageContainer desktop-only">
+<img class="product-card__productImage" src="//mackweldon.com/cdn/shop/files/Packs_18-Hour_Jersey_Crew_Neck_Undershirt_Bright_White_692aabee-67ba-4b98-a17c-56e0d9714f9a.png?v=1762269504&amp;width=650"/>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+</div>
+</a>
+<span class="product-card__secondary-badge product-card__secondary-badge--default"></span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div><div class="product-card__reviewStars-custom js-ssr-stars">
+<span class="junip-product-summary"></span></div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price">$91.80</span></div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default"></span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span><div class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</div></div>
+</div></div>
+<div :class="{ '--hydrated': !!product }" @view-toggle.window="handleViewToggle($event.detail.view)" class="product-card --hydrated" x-data="ProductCard('2-pack-ace-crew-neck-sweatshirt-total-eclipse-grey-heather-1', plpImageView, '', true)">
+<template x-if="product">
+<div>
+<div class="product-card__inner">
+<div class="product-card__info">
+<h3 class="product-card__title"></h3><div class="product-card__colors" x-show="showColorSwatch">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout"></p>
+</div>
+<fieldset class="product-card__swatch-wrapper">
+<legend class="visually-hidden"></legend>
+<template>
+<div class="product-card__swatchItem">
+<input class="hidden"/>
+<label class="product-card__swatchLabel">
+<img/>
+</label>
+</div>
+</template>
+<div class="product-card__swatchCount body-2" x-show="extraSwatchCount &gt; 0">
+<a></a>
+</div>
+</fieldset>
+</div>
+</div><div class="product-card__media"><template x-if="activeNewBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="!activeNewBadge">
+<div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div>
+</template><div class="product-card__wishlist">
+<rivo-favorite-button></rivo-favorite-button>
+</div>
+<template x-if="!isAllColorsOOS &amp;&amp; !isPackProduct">
+<div class="product-card__quickAdd-wrapper">
+<button aria-label="Quick View Product" class="product-card__quickAdd product-card__quickAdd--view" x-show="isQuickAdd !== 'current'">
+<p class="product-card__quickAddTitle">Quick View</p>
+</button>
+<div class="product-card__quickAddBar" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div aria-label="Select product size" class="product-card__quickAdd" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle"></p>
+<template>
+<div class="product-card__quickAddOptionGroup">
+<div class="product-card__quickAddLabel" x-show="sizes.length &gt; 1"></div>
+<ul aria-label="Select product sizes" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<input class="hidden"/>
+<label class="product-card__quickAddListBtn"></label>
+</li>
+</template>
+</ul>
+</div>
+</template>
+</div>
+</div>
+</template><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<div class="product-card__quickAdd-wrapper">
+<div class="product-card__quickAddBar">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div class="product-card__quickAdd"><p class="product-card__quickAddTitle"></p>
+<div class="product-card__quickAddOptionGroup" x-show="packQuickAddReady">
+<ul aria-label="Select a size to add this pack" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<button class="product-card__quickAddListBtn product-card__packSizeBtn"></button>
+</li>
+</template>
+</ul>
+</div>
+</div>
+</div>
+</template>
+<div class="product-card__mediaLink">
+<div class="product-card__imageContainer desktop-only">
+<a>
+<img class="transition-opacity product-card__productImage"/>
+<img class="transition-opacity product-card__lifestyleImage" x-show="lifestyleImages.length &gt; 0"/>
+<img class="transition-opacity product-card__desktopGalleryImage" x-show="desktopPlpGalleryHovered &amp;&amp; desktopPlpGalleryStarted &amp;&amp; activeDesktopPlpGalleryImage"/></a>
+<button class="product-card__desktopGalleryButton product-card__navigation prev" x-show="desktopPlpGalleryHovered &amp;&amp; canUseDesktopPlpGallery &amp;&amp; desktopPlpGalleryStarted">
+</button>
+<button class="product-card__desktopGalleryButton product-card__navigation next" x-show="desktopPlpGalleryHovered &amp;&amp; canUseDesktopPlpGallery">
+</button>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+<div class="swiper-wrapper">
+<template>
+<div class="swiper-slide">
+<a>
+<img/>
+</a>
+</div>
+</template>
+</div>
+<div class="product-card__navigation-wrapper">
+<button aria-label="Previous image" class="product-card__navigation prev">
+</button>
+<button aria-label="Next image" class="product-card__navigation next">
+</button>
+</div>
+</div>
+</div>
+<span class="product-card__secondary-badge product-card__secondary-badge--default"></span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div>
+<div class="product-card__reviewStars-custom">
+<span class="junip-product-summary"></span>
+</div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price"></span>
+<span class="sr-only"></span>
+<template x-if="price.compareAt">
+<span>
+<s class="product-card__priceBox__price --compare-at text-small"></s>
+<span class="sr-only"></span>
+</span>
+</template>
+</div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default"></span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span>
+<div class="product-card__attributesWrapper">
+<template>
+<div class="product-card__attribute">
+<span></span>
+</div>
+</template>
+</div>
+<button class="product-card__mobileQuickView" x-show="!isPackProduct">
+<span>+ Quick Add</span>
+</button><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<button class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</button>
+</template>
+</div>
+</div>
+</div>
+</template><div>
+<div class="product-card__inner">
+<div class="product-card__info">
+<h3 class="product-card__title">2-Pack ACE Crew Neck Sweatshirt Total Eclipse / Grey Heather</h3><div class="product-card__colors" x-show="showColorSwatch">
+<div class="product-card__swatchSizer">
+<div class="product-card__colorReadoutWrapper">
+<p class="product-card__productColorReadout"></p>
+</div>
+</div>
+</div><div class="product-card__media"><template x-if="activeNewBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="!activeNewBadge">
+<div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div>
+</template><div>
+<template x-if="hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+<template x-if="hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text">Low stock</span>
+</div>
+</template>
+<template x-if="discountPercentage &amp;&amp; isFinalSale &amp;&amp; !hasBadge &amp;&amp; !hasLowStockBadge">
+<div class="product-card__productBadge">
+<span class="product-card__productBadge__text"></span>
+</div>
+</template>
+</div><div class="product-card__wishlist">
+</div>
+<template x-if="!isAllColorsOOS &amp;&amp; !isPackProduct">
+<div class="product-card__quickAdd-wrapper">
+<button aria-label="Quick View Product" class="product-card__quickAdd product-card__quickAdd--view" x-show="isQuickAdd !== 'current'">
+<p class="product-card__quickAddTitle">Quick View</p>
+</button>
+<div class="product-card__quickAddBar" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div aria-label="Select product size" class="product-card__quickAdd" x-show="isQuickAdd === 'current'">
+<p class="product-card__quickAddTitle"></p>
+<template>
+<div class="product-card__quickAddOptionGroup">
+<div class="product-card__quickAddLabel" x-show="sizes.length &gt; 1"></div>
+<ul aria-label="Select product sizes" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<input class="hidden"/>
+<label class="product-card__quickAddListBtn"></label>
+</li>
+</template>
+</ul>
+</div>
+</template>
+</div>
+</div>
+</template><template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<div class="product-card__quickAdd-wrapper">
+<div class="product-card__quickAddBar">
+<p class="product-card__quickAddTitle">Quick Add</p>
+</div>
+<div class="product-card__quickAdd"><p class="product-card__quickAddTitle"></p>
+<div class="product-card__quickAddOptionGroup" x-show="packQuickAddReady">
+<ul aria-label="Select a size to add this pack" class="product-card__quickAddList">
+<template>
+<li class="product-card__quickAddList">
+<button class="product-card__quickAddListBtn product-card__packSizeBtn"></button>
+</li>
+</template>
+</ul>
+</div>
+</div>
+</div>
+</template>
+<div class="product-card__mediaLink">
+<div class="product-card__imageContainer desktop-only">
+<a aria-label="View 2-Pack ACE Crew Neck Sweatshirt Total Eclipse / Grey Heather product details" href="https://mackweldon.com/products/2-pack-ace-crew-neck-sweatshirt-total-eclipse-grey-heather-1">
+<img class="transition-opacity product-card__productImage" src="https://mackweldon.com/cdn/shop/files/Packs_ACE_Crew_Total_Eclipse_Grey_Heather_4a9bbb59-2474-4c4b-9462-ef12852c0fb8.png?v=1762269465&amp;width=650"/>
+<img class="transition-opacity product-card__lifestyleImage" src="undefined&amp;width=650" x-show="lifestyleImages.length &gt; 0"/>
+<img class="optanon-category-C0003 transition-opacity product-card__desktopGalleryImage" src="" x-show="desktopPlpGalleryHovered &amp;&amp; desktopPlpGalleryStarted &amp;&amp; activeDesktopPlpGalleryImage"/></a>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+<div class="swiper-wrapper">
+<template>
+<div class="swiper-slide">
+<a>
+<img/>
+</a>
+</div>
+</template><div class="swiper-slide">
+<a aria-label="View 2-Pack ACE Crew Neck Sweatshirt Total Eclipse / Grey Heather product details" href="https://mackweldon.com/products/2-pack-ace-crew-neck-sweatshirt-total-eclipse-grey-heather-1">
+</a>
+</div>
+</div>
+<div class="product-card__navigation-wrapper">
+</div>
+</div>
+</div>
+<span class="product-card__secondary-badge product-card__secondary-badge--default"></span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div>
+<div class="product-card__reviewStars-custom">
+<span class="junip-product-summary"></span>
+</div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price --has-compare-at">$205.20</span>
+<span class="sr-only">Sale price $205.20</span>
+<template x-if="price.compareAt">
+<span>
+<s class="product-card__priceBox__price --compare-at text-small"></s>
+<span class="sr-only"></span>
+</span>
+</template><span>
+<s class="product-card__priceBox__price --compare-at text-small">$216</s>
+<span class="sr-only">Original price $216</span>
+</span>
+</div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default"></span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span>
+<div class="product-card__attributesWrapper">
+<template>
+<div class="product-card__attribute">
+<span></span>
+</div>
+</template>
+</div>
+<template x-if="isPackProduct &amp;&amp; hasVisiblePacks">
+<button class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</button>
+</template>
+</div>
+</div>
+</div>
+<div class="product-card__inner" x-show="!product">
+<div class="product-card__info">
+<h3 class="product-card__title">2-Pack ACE Crew Neck Sweatshirt Total Eclipse / Grey Heather</h3><div class="product-card__media"><a class="product-card__mediaLink" href="/products/2-pack-ace-crew-neck-sweatshirt-total-eclipse-grey-heather-1">
+<div class="product-card__imageContainer desktop-only">
+<img class="product-card__productImage" src="//mackweldon.com/cdn/shop/files/Packs_ACE_Crew_Total_Eclipse_Grey_Heather_4a9bbb59-2474-4c4b-9462-ef12852c0fb8.png?v=1762269465&amp;width=650"/>
+</div>
+<div class="swiper-container product-card__imageContainer--mobile mobile-only">
+</div>
+</a>
+<span class="product-card__secondary-badge product-card__secondary-badge--default"></span>
+<span class="product-card__secondary-badge product-card__secondary-badge--always-ships-free">Always Ships Free</span>
+</div><div class="product-card__reviewStars-custom js-ssr-stars">
+<span class="junip-product-summary"></span></div>
+<div class="product-card__priceWrapper">
+<div class="product-card__priceBox body-2 body-2-bold">
+<span class="product-card__priceBox__price">$176</span></div>
+</div>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--default"></span>
+<span class="product-card__secondary-badge-mobile product-card__secondary-badge-mobile--always-ships-free">Always Ships Free</span><div class="product-card__mobileQuickView">
+<span>+ Quick Add</span>
+</div></div>
+</div></div>
+</body></html>
