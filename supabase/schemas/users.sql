@@ -96,7 +96,8 @@ begin
     from pg_attribute
     where attrelid = 'public.profiles'::regclass and not attisdropped
       and attname in ('username', 'first_name', 'last_name', 'avatar_url', 'updated_at', 'onboarded_at',
-        'gender_preference', 'category_preferences', 'price_min', 'price_max')
+        'gender_preference', 'category_preferences', 'price_min', 'price_max', 'shopping_for',
+        'size_preferences')
   );
 end;
 $grant$;

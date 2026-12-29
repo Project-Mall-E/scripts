@@ -186,3 +186,11 @@ def test_grants_migration_turns_off_graphql():
     assert "drop extension if exists pg_graphql" in _statements(
         SUPABASE / "migrations" / f"{GRANTS}.sql"
     )
+
+
+def test_users_schema_keeps_profile_sizes_writable():
+    # users.sql revokes every update grant, so a column missing from this list stops being writable
+    sql = USERS.read_text()
+    columns = re.search(r"attname in \((.*?)\)", sql, re.DOTALL).group(1)
+    for column in ("shopping_for", "size_preferences"):
+        assert f"'{column}'" in columns
