@@ -103,6 +103,11 @@ EXPECTED = {
             "https://www.johnnie-o.com/products/jmpo103320_26fa_navy_pop-tails",
         ),
     ),
+    "BuckMason": (
+        "womens-denim.html",
+        15,
+        ("Jet Set Jean", "$208", "https://www.buckmason.com/products/d046-jet-set-jean"),
+    ),
     "Chubbies": (
         "short-sleeve-shirts.html",
         20,

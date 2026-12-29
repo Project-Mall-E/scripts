@@ -17,6 +17,7 @@ from . import (  # noqa: F401
     birkenstock,
     bonobos,
     brandy_melville,
+    buck_mason,
     carhartt,
     chubbies,
     dolce_vita,

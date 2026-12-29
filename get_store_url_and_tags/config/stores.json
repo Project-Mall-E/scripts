@@ -1377,6 +1377,46 @@
         "https://www.chubbiesshorts.com/collections/final-sale-collared-shirts",
         "https://www.chubbiesshorts.com/collections/final-sale-sport"
       ]
+    },
+    {
+      "name": "BuckMason",
+      "homepage": "https://www.buckmason.com/",
+      "domain": "buckmason.com",
+      "discovery_strategy": "sitemap",
+      "sitemap_urls": [
+        "https://www.buckmason.com/sitemap-index.xml"
+      ],
+      "category_allow_list": [
+        "https://www.buckmason.com/collections/mens-tees",
+        "https://www.buckmason.com/collections/mens-henleys",
+        "https://www.buckmason.com/collections/mens-polos",
+        "https://www.buckmason.com/collections/mens-shirts",
+        "https://www.buckmason.com/collections/mens-sweaters",
+        "https://www.buckmason.com/collections/mens-sweats",
+        "https://www.buckmason.com/collections/mens-jeans",
+        "https://www.buckmason.com/collections/mens-pants",
+        "https://www.buckmason.com/collections/mens-shorts",
+        "https://www.buckmason.com/collections/mens-swim",
+        "https://www.buckmason.com/collections/mens-outerwear",
+        "https://www.buckmason.com/collections/mens-shoes",
+        "https://www.buckmason.com/collections/mens-accessories",
+        "https://www.buckmason.com/collections/mens-belts",
+        "https://www.buckmason.com/collections/womens-tees",
+        "https://www.buckmason.com/collections/womens-long-sleeve-tees",
+        "https://www.buckmason.com/collections/womens-tanks",
+        "https://www.buckmason.com/collections/womens-tops-and-shirts",
+        "https://www.buckmason.com/collections/womens-sweaters",
+        "https://www.buckmason.com/collections/womens-sweats",
+        "https://www.buckmason.com/collections/womens-denim",
+        "https://www.buckmason.com/collections/womens-bottoms",
+        "https://www.buckmason.com/collections/womens-shorts",
+        "https://www.buckmason.com/collections/womens-dresses",
+        "https://www.buckmason.com/collections/womens-outerwear",
+        "https://www.buckmason.com/collections/womens-shoes",
+        "https://www.buckmason.com/collections/womens-accessories",
+        "https://www.buckmason.com/collections/mens-all",
+        "https://www.buckmason.com/collections/womens-all"
+      ]
     }
   ],
   "settings": {
