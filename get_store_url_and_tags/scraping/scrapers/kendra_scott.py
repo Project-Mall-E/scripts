@@ -80,8 +80,9 @@ class KendraScottScraper(CardScraper):
     async def load_more(self, page, scroll_delay_seconds: float = 0.6) -> bool:
         """Click "View More" and wait for the next cards with their prices.
 
-        Returns False when there is no button (the last page) or no card was added in time. The
-        click is sent to the button itself, so a sign-up pop-up over it does not get it.
+        Returns False when there is no button (the last page) or no card was added in time. A
+        card that never gets a price does not end the list: it is dropped and counted later.
+        The click is sent to the button itself, so a sign-up pop-up over it does not get it.
         """
         button = page.locator(VIEW_MORE)
         if await button.count() == 0:
@@ -93,5 +94,5 @@ class KendraScottScraper(CardScraper):
                 _MORE_CARDS_JS, arg=[GRID_CARD, before], timeout=LOAD_TIMEOUT_MS
             )
         except PlaywrightTimeoutError:
-            return False
+            return await page.locator(GRID_CARD).count() > before
         return True

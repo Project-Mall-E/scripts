@@ -106,6 +106,18 @@ async def test_view_more_loads_the_next_cards_and_stops_at_the_end():
     assert (grid.shown, grid.clicks) == (50, 2)
 
 
+async def test_a_card_without_a_price_does_not_end_the_list():
+    grid = _Grid(total=50)
+
+    async def never_all_priced(script, arg, **options):
+        raise PlaywrightTimeoutError("one card has no price")
+
+    grid.wait_for_function = never_all_priced
+
+    assert await KendraScottScraper().load_more(grid) is True
+    assert grid.shown == 48
+
+
 def test_robots_allows_the_listed_pages_and_the_paging_address():
     robots = Protego.parse(ROBOTS.read_text())
     store = next(s for s in load_config().stores if s.name == "KendraScott")
