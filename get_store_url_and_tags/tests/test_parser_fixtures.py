@@ -94,6 +94,15 @@ EXPECTED = {
             "https://www.psychobunny.com/products/mens-lenny-interlock-polo-mt0100280-049-ecru",
         ),
     ),
+    "JohnnieO": (
+        "mens-polos-last-page.html",
+        50,
+        (
+            "Performance Jersey Polo - Pop Tails",
+            "$105",
+            "https://www.johnnie-o.com/products/jmpo103320_26fa_navy_pop-tails",
+        ),
+    ),
     "Chubbies": (
         "short-sleeve-shirts.html",
         20,

@@ -249,6 +249,8 @@ TAG_VOCABULARY: dict[str, dict[str, list[str]]] = {
             "heels",
             "flats",
             "loafers",
+            "moccasins",
+            "moccasin",
         ],
         "Accessories": [
             "accessories",
@@ -326,7 +328,7 @@ TAG_VOCABULARY: dict[str, dict[str, list[str]]] = {
             "favourites",
         ],
         "Workwear": ["workwear", "work", "office", "professional", "business", "career"],
-        "Casual": ["casual", "everyday", "basics", "essentials"],
+        "Casual": ["casual", "everyday", "basics", "essentials", "surfer logo"],
         "Formal": ["formal", "dressy", "evening", "occasion", "party", "wedding", "prom"],
         "Vacation": ["vacation", "resort", "travel", "holiday", "beach", "cruise"],
     },

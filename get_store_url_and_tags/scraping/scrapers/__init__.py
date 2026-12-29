@@ -28,6 +28,7 @@ from . import (  # noqa: F401
     gymshark,
     hollister,
     jcrew,
+    johnnie_o,
     mack_weldon,
     nike,
     on,
