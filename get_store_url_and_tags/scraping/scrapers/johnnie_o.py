@@ -29,7 +29,9 @@ from ..card_scraper import CardScraper
 logger = get_logger(__name__)
 
 STORE_NAME = "JohnnieO"
-CARD = "div.product-card--inner"
+# A card of the category's grid. A page also holds a slider of other products, drawn with the
+# same card, and a small category is mostly slider.
+CARD = ".plp--products--row div.product-card--inner"
 PHOTOS = ".product-card--image-container picture img"
 PHOTO_WIDTH = "1080"
 WAIT_STEP_MS = 500

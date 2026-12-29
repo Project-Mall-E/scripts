@@ -34,7 +34,6 @@ TYPED_BY_PARSER = {
     "https://www.psychobunny.com/collections/big-and-tall",
     "https://www.johnnie-o.com/collections/big-and-tall-1",
     "https://www.johnnie-o.com/collections/boys-golf-gear",
-    "https://www.johnnie-o.com/collections/end-of-season-sale-boys",
     "https://www.johnnie-o.com/collections/custom-surfer-logo-collection",
     "https://www.johnnie-o.com/collections/mens-layering",
 }

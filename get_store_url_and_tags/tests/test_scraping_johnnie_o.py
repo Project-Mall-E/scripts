@@ -74,8 +74,12 @@ def _card(handle: str, name: str, now: str = "$10", was: str = "", color: str = 
     </div>"""
 
 
+def _grid(cards: str) -> str:
+    return f'<div class="plp--products--row">{cards}</div>'
+
+
 def _parse(cards: str, page_tags: list[str] | None = None, nodes: list[dict] | None = None):
-    soup = BeautifulSoup(cards + _stream(nodes or []), "html.parser")
+    soup = BeautifulSoup(_grid(cards) + _stream(nodes or []), "html.parser")
     return _tagged(soup, page_tags or [])
 
 
@@ -157,6 +161,15 @@ def test_a_product_gets_its_gender_and_type(name, page_tags, data_tags, expected
     (product,) = _parse(_card("x", name), page_tags, nodes)
 
     assert product.tags == expected
+
+
+def test_a_card_of_the_slider_under_the_grid_is_not_read() -> None:
+    slider = f'<div class="slick-slider">{_card("s", "Slider polo")}</div>'
+    html = _grid(_card("g", "Grid dress")) + slider + _stream([])
+
+    products = _scraper().parse_html(BeautifulSoup(html, "html.parser"), ["Womens"])
+
+    assert [p.item_name for p in products] == ["Grid dress"]
 
 
 def test_gift_goods_are_not_products() -> None:
