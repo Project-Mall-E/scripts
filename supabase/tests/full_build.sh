@@ -11,6 +11,7 @@ order=(
   schemas/users.sql
   schemas/stores.sql
   schemas/products.sql
+  schemas/saved_items.sql
   migrations/20260327205909_profiles_username_unique_index.sql
   migrations/20260327205916_profiles_add_avatar_url.sql
   migrations/20260327205923_storage_avatars_bucket_and_policies.sql
@@ -23,6 +24,7 @@ order=(
   migrations/20261223180000_profile_field_limits.sql
   migrations/20261223200000_limit_avatar_uploads_to_one_file.sql
   migrations/20261228180000_profiles_shopping_for_and_sizes.sql
+  migrations/20261229120000_saved_items.sql
 )
 
 docker run -d --name "$name" -e POSTGRES_PASSWORD=x postgres:17-alpine >/dev/null
@@ -89,6 +91,7 @@ begin
   exception when insufficient_privilege then null;
   end;
   insert into public.store_favorites (user_id, store_name) values ('00000000-0000-0000-0000-000000000001', 'AE');
+  insert into public.product_favorites (item_link, item_name, store) values ('https://x/1', 'Linen Shirt', 'AE');
 end $$;
 reset role;
 do $$

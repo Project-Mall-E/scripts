@@ -11,22 +11,24 @@ To build a new, empty database, run these files in this order:
 1. `schemas/users.sql`
 2. `schemas/stores.sql`
 3. `schemas/products.sql`
-4. `migrations/20260327205909_profiles_username_unique_index.sql`
-5. `migrations/20260327205916_profiles_add_avatar_url.sql`
-6. `migrations/20260327205923_storage_avatars_bucket_and_policies.sql`
-7. `migrations/20260327205927_public_profile_for_rpc.sql`
-8. `migrations/20260327205931_move_pg_trgm_to_extensions_schema.sql`
-9. `migrations/20260327211613_storage_avatars_public_select.sql`
-10. `migrations/20260327211735_avatars_bucket_allow_heic.sql`
-11. `migrations/20261221090000_profiles_add_shopping_profile.sql`
-12. `migrations/20261223090000_limit_profile_and_avatar_access.sql`
-13. `migrations/20261223180000_profile_field_limits.sql`
-14. `migrations/20261223200000_limit_avatar_uploads_to_one_file.sql`
-15. `migrations/20261228180000_profiles_shopping_for_and_sizes.sql`
+4. `schemas/saved_items.sql`
+5. `migrations/20260327205909_profiles_username_unique_index.sql`
+6. `migrations/20260327205916_profiles_add_avatar_url.sql`
+7. `migrations/20260327205923_storage_avatars_bucket_and_policies.sql`
+8. `migrations/20260327205927_public_profile_for_rpc.sql`
+9. `migrations/20260327205931_move_pg_trgm_to_extensions_schema.sql`
+10. `migrations/20260327211613_storage_avatars_public_select.sql`
+11. `migrations/20260327211735_avatars_bucket_allow_heic.sql`
+12. `migrations/20261221090000_profiles_add_shopping_profile.sql`
+13. `migrations/20261223090000_limit_profile_and_avatar_access.sql`
+14. `migrations/20261223180000_profile_field_limits.sql`
+15. `migrations/20261223200000_limit_avatar_uploads_to_one_file.sql`
+16. `migrations/20261228180000_profiles_shopping_for_and_sizes.sql`
+17. `migrations/20261229120000_saved_items.sql`
 
 - The schema files already hold the result of the catalog migrations, so those are not in the list.
 - `migrations/20260327205929_fix_function_search_path_advisors.sql` is not in the list either. It changes `insert_product_from_json`, which no longer exists, and `schemas/stores.sql` already has its other change.
-- `schemas/stores.sql` needs `profiles` from `users.sql`. `schemas/products.sql` needs `stores.sql`: it defines `set_updated_at` and `stores`.
+- `schemas/stores.sql` needs `profiles` from `users.sql`. `schemas/products.sql` needs `stores.sql`: it defines `set_updated_at` and `stores`. `schemas/saved_items.sql` needs `users.sql` and `stores.sql`.
 - A Supabase project already has the `auth`, `storage` and `extensions` schemas. On plain Postgres, first create the stand-ins that `tests/full_build.sh` uses (`tests/stub_supabase.sql` and the rights of the app roles).
 - The list is for a new database only. The hosted database already has these changes. Its migration history has other version numbers than the file names, so compare migrations by name.
 
@@ -41,17 +43,28 @@ Check: `bash supabase/tests/full_build.sh` (needs Docker; it runs the list, then
 | `products.last_seen_at` | Set by every upsert. The view and search hide rows older than `catalog_stale_days()` (default 30, setting `app.catalog_stale_days`); `hidden_product_counts()` (service role) counts them per store. Rollback: `rollbacks/` |
 | `products_with_tags` | Read view (`security_invoker`); `tags` is the union of `product_tags` and the `site_tags` of category pages that are not old |
 | `stores` | One row per supported store (`name` PK); same string as `products.store` / `config/stores.json` `name` |
-| `store_favorites` | `(user_id, store_name)` — authenticated users manage their own rows |
+| `store_favorites` | `(user_id, store_name)` — the stores a user follows; authenticated users manage their own rows |
+| `product_favorites` | `(user_id, item_link)` — the favorite products of a user, with a small copy of each product |
+| `lists`, `list_items` | The lists of a user and the products in them, keyed by `(list_id, item_link)` |
 
 ## Row level security
 
 - **Catalog** (`products`, `tags`, `product_tags`, `products_with_tags`): `authenticated` may `SELECT` only (see `products.sql`).
 - **`stores`**: `authenticated` may `SELECT` only. Rows are inserted/updated by **`upsert_product_from_json`** (service role / `security definer`), not by clients.
 - **`store_favorites`**: `authenticated` may `SELECT`, `INSERT`, `DELETE` only where `user_id = auth.uid()`.
+- **`product_favorites`, `lists`, `list_items`**: `authenticated` may read and write only its own rows; a list item belongs to the owner of its list. `anon` has no access.
 
 **Scraper:** use `SUPABASE_SERVICE_ROLE_KEY` on trusted runners only; it bypasses RLS and may call `upsert_product_from_json`.
 
 **App:** use the anon or authenticated API key. End users insert/delete favorites with a signed-in session (`auth.uid()`). Do not ship the service role key in client apps.
+
+## Favorites and lists
+
+`user_id` defaults to `auth.uid()`, so the app does not send it. A saved product is named by `item_link`, with no foreign key to `products`: it stays when the catalog drops the product, and each row keeps `item_name`, `item_image_link`, `store` and `price_text` to show it. A change that rewrites `products.item_link` (as the Abercrombie merge did) must rewrite `item_link` in `product_favorites` and `list_items` too, and drop a row that would then be there twice.
+
+Limits per account: 1000 favorites, 100 lists and 2000 items over all lists; a list name has 1 to 100 characters. A value over a limit fails with code `23514`. To save an item that may be there already, use an insert that ignores duplicates (`upsert` with `ignoreDuplicates: true`).
+
+`migrations/20261229120000_saved_items.sql` adds the tables. Rollback: `rollbacks/` (it deletes the saved items). Check: `bash supabase/tests/saved_items.sh` (needs Docker).
 
 ## RPC: `upsert_product_from_json(p jsonb)`
 

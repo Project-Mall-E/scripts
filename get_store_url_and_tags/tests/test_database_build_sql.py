@@ -41,12 +41,23 @@ def test_every_sql_test_file_is_run_by_a_script():
     assert [name for name in unused if f"tests/{name}" not in scripts] == []
 
 
+def test_saved_items_migration_matches_the_schema_file():
+    def definition(name):
+        text = (SUPABASE / name).read_text()
+        return text[text.index("create table if not exists") :]
+
+    assert definition("migrations/20261229120000_saved_items.sql") == definition(
+        "schemas/saved_items.sql"
+    )
+
+
 @pytest.mark.skipif(shutil.which("docker") is None, reason="needs docker")
 @pytest.mark.parametrize(
     ("script", "passed"),
     [
         ("full_build.sh", "FULL BUILD PASSED"),
         ("shopping_for_and_sizes.sh", "ALL PROFILE CHECKS PASSED"),
+        ("saved_items.sh", "ALL SAVED ITEM CHECKS PASSED"),
     ],
 )
 def test_sql_script_passes_on_postgres(script, passed):
