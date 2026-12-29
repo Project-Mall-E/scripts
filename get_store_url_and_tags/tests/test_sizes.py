@@ -152,10 +152,66 @@ def test_a_product_page_without_sizes_keeps_those_from_the_listing():
         ("3.5M/5W", "mens", True, ("shoe-men", "3.5")),
         ("3.5M/5W", None, True, None),
         ("IPHONE 15", "womens", False, None),
+        ("8", "womens", True, ("shoe-women", "8")),
+        ("8.0", "womens", True, ("shoe-women", "8")),
+        ("8.0W", "womens", True, ("shoe-women", "8")),
+        ("8.5W", "womens", True, ("shoe-women", "8.5")),
+        ("8W", "womens", True, ("shoe-women", "8")),
+        ("10.0W", "mens", True, ("shoe-men", "10")),
+        ("8W", None, True, None),
+        *[(f"{n}W", "kids", True, ("shoe-kids", str(n))) for n in range(1, 13)],
+        *[(f"{n}.0T", "kids", True, ("shoe-kids", str(n))) for n in range(8, 13)],
+        ("2T", "kids", False, ("toddler", "2T")),
+        ("7C", "kids", True, ("shoe-kids", "7C")),
+        ("1.0C", "kids", True, ("shoe-kids", "1C")),
+        ("3.5Y", "kids", True, ("shoe-kids", "3.5Y")),
+        ("10.0", "womens", False, ("numeric", "10")),
     ],
 )
 def test_normalize_store_labels(label, gender, shoe, expected):
     assert normalize_size(label, gender, shoe=shoe) == expected
+
+
+@pytest.mark.parametrize("number", [1, 2, 3, 4, 5, 6, 7, 13])
+def test_a_steve_madden_c_label_is_the_size_of_its_chart(number):
+    assert normalize_size(f"{number}.0C", "kids", shoe=True, store="SteveMadden") == (
+        "shoe-kids",
+        str(number),
+    )
+
+
+@pytest.mark.parametrize(
+    ("tags", "labels", "expected"),
+    [
+        (
+            ["Womens", "Shoes"],  # wide calf boot
+            ["5.0W", "8.5W", "14.0W", "7.5"],
+            [("shoe-women", "5"), ("shoe-women", "8.5"), ("shoe-women", "14"),
+             ("shoe-women", "7.5")],
+        ),
+        (
+            ["Kids", "Shoes"],  # kids' shoe
+            ["13.0C", "1.0C", "7.0C", "11W", "7"],
+            [("shoe-kids", "13"), ("shoe-kids", "1"), ("shoe-kids", "7"), ("shoe-kids", "11"),
+             ("shoe-kids", "7")],
+        ),
+        (
+            ["Kids", "Toddler", "Shoes"],  # toddler shoe
+            ["8.0T", "12.0T"],
+            [("shoe-kids", "8"), ("shoe-kids", "12")],
+        ),
+    ],
+)  # fmt: skip
+def test_normalized_sizes_of_steve_madden_shoes(tags, labels, expected):
+    product = _product(labels, tags)
+    product.store = "SteveMadden"
+    sizes = normalized_sizes(product)
+    assert [s["label"] for s in sizes] == labels
+    assert [(s["system"], s["value"]) for s in sizes] == expected
+
+
+def test_a_waist_with_point_zero_is_still_a_waist():
+    assert normalized_sizes(_product(["28.0"], ["Womens", "Jeans"]))[0]["system"] == "waist"
 
 
 def test_normalized_sizes_reads_a_bare_number_by_the_product_tags():

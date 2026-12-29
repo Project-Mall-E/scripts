@@ -3,6 +3,8 @@
 Systems: letter (XXS to 6X, and tall or petite letters such as "LT" or "SP"), numeric (00 to 40,
 and W sizes), waist (inches), shoe-women, shoe-men, shoe-kids, kids (4 to 20), toddler (2T to 5T),
 baby (months) and one-size. Values are never converted between systems.
+
+A ".0" is dropped from a number. A shoe's width is not part of its value.
 """
 
 import re
@@ -15,6 +17,9 @@ _BOTTOM_TAGS = {"Jeans", "Bottoms", "Shorts", "Skirts"}
 _SMALLEST_WAIST = 23
 # "3.5M/5W": one shoe in its men's and its women's number.
 _UNISEX_SHOE = re.compile(r"\d{1,2}(?:\.5)? ?m ?/ ?\d{1,2}(?:\.5)? ?w")
+# Stores whose "C" is not the child size that "1C" normally is: Steve Madden's size chart runs from
+# 13 on to youth 1 to 7, and it labels all of them "C".
+_C_ON_EVERY_KIDS_SHOE = {"SteveMadden"}
 _ONE_SIZE = {"one size", "onesize", "os", "o/s", "osfa", "one size fits all"}
 _WORDS = {
     "extra extra small": "XXS",
@@ -42,14 +47,23 @@ _LETTERS = {
 }
 
 
+def _without_point_zero(label: str) -> str:
+    return re.sub(r"(?<=\d)\.0(?!\d)", "", label)
+
+
 def normalize_size(
-    label: str, gender: str | None = None, shoe: bool = False, waist: bool = False
+    label: str,
+    gender: str | None = None,
+    shoe: bool = False,
+    waist: bool = False,
+    store: str | None = None,
 ) -> tuple[str, str] | None:
     """(system, value) for a label, or None when the label is not known.
 
     ``gender`` is "womens", "mens" or "kids". Set ``shoe`` for footwear and ``waist`` for bottoms
-    sold by waist inches, because a bare number does not say which it is."""
-    text = " ".join(label.strip().lower().split())
+    sold by waist inches, because a bare number does not say which it is. ``store`` is for labels that
+    a store uses in its own way."""
+    text = _without_point_zero(" ".join(label.strip().lower().split()))
     if text in _ONE_SIZE:
         return ("one-size", "one-size")
     if text.startswith("shoe "):
@@ -61,7 +75,7 @@ def normalize_size(
             return None
         return ("shoe-women" if wanted == "w" else "shoe-men", marked[wanted])
     if shoe:
-        return _shoe(text, gender)
+        return _shoe(text, gender, store)
     if re.fullmatch(r"[2-5]t", text):
         return ("toddler", text.upper())
     if text in ("nb", "newborn"):
@@ -92,10 +106,13 @@ def normalize_size(
     return None
 
 
-def _shoe(text: str, gender: str | None) -> tuple[str, str] | None:
-    kids = re.fullmatch(r"(\d{1,2}(?:\.5)?) ?([cy])", text)
+def _shoe(text: str, gender: str | None, store: str | None) -> tuple[str, str] | None:
+    # "T" is a toddler's shoe. Stores write the same sizes without it, so the value has no mark.
+    kids = re.fullmatch(r"(\d{1,2}(?:\.5)?) ?([cty])", text)
     if kids:
-        return ("shoe-kids", kids[1] + kids[2].upper())
+        number, mark = kids[1], kids[2]
+        plain = mark == "t" or (mark == "c" and store in _C_ON_EVERY_KIDS_SHOE)
+        return ("shoe-kids", number if plain else number + mark.upper())
     # "M 9 / W 10.5": take the number of the product's gender.
     marked = {
         ("womens" if mark.startswith("w") else "mens"): number
@@ -108,7 +125,8 @@ def _shoe(text: str, gender: str | None) -> tuple[str, str] | None:
             return None
         key = gender if gender in marked else next(iter(marked))
         return ("shoe-women" if key == "womens" else "shoe-men", marked[key])
-    number = re.fullmatch(r"(?:us )?(\d{1,2}(?:\.5)?)", text)
+    # A "W" after the number is a wide shoe.
+    number = re.fullmatch(r"(?:us )?(\d{1,2}(?:\.5)?) ?w?", text)
     system = {"womens": "shoe-women", "mens": "shoe-men", "kids": "shoe-kids"}.get(gender or "")
     return (system, number[1]) if number and system else None
 
@@ -136,12 +154,14 @@ def normalized_sizes(product: Product) -> list[dict]:
         gender = "womens" if "Womens" in tags else "mens"
     result = []
     for size in product.sizes:
-        label = size["label"]
+        label = _without_point_zero(size["label"])
         number = re.fullmatch(r"\s*(\d{2})\s*", label)
         waist = (
             number is not None and bool(tags & _BOTTOM_TAGS) and int(number[1]) >= _SMALLEST_WAIST
         )
-        known = normalize_size(label, gender, shoe="Shoes" in tags, waist=waist)
+        known = normalize_size(
+            label, gender, shoe="Shoes" in tags, waist=waist, store=product.store
+        )
         system, value = known or (None, None)
         result.append({**size, "system": system, "value": value})
     return result
