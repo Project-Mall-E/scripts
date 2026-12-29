@@ -28,6 +28,8 @@ TYPED_BY_PARSER = {
     "https://www.untuckit.com/collections/sale",
     "https://www.untuckit.com/collections/womens-sale",
     "https://www.untuckit.com/collections/shop-all-mens",
+    "https://mackweldon.com/collections/sale",
+    "https://mackweldon.com/collections/everything-but-markdowns",
 }
 
 WORDS = {

@@ -76,6 +76,15 @@ EXPECTED = {
             "https://www.saucony.com/en/endorphin-speed-6/62368W.html",
         ),
     ),
+    "MackWeldon": (
+        "t-shirts.html",
+        11,
+        (
+            "SILVER Crew Neck T-Shirt",
+            "$58",
+            "https://mackweldon.com/products/silver-crew-neck-t-shirt",
+        ),
+    ),
     "Chubbies": (
         "short-sleeve-shirts.html",
         20,
