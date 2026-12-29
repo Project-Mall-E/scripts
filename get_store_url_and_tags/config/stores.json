@@ -1439,6 +1439,7 @@
       "name": "KendraScott",
       "homepage": "https://www.kendrascott.com/",
       "domain": "kendrascott.com",
+      "default_gender": "Womens",
       "discovery_strategy": "sitemap",
       "extra_category_patterns": ["/jewelry/"],
       "max_pages": 30,

@@ -1,5 +1,6 @@
 """Kendra Scott parser: prices, links, tags, "View More" paging and robots.txt."""
 
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 
@@ -8,11 +9,12 @@ from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 from protego import Protego
 
 from get_store_url_and_tags.config import load_config
+from get_store_url_and_tags.scraping.orchestrator import merge_duplicate_products
 from get_store_url_and_tags.scraping.scrapers.kendra_scott import (
     GRID_CARD,
     KendraScottScraper,
-    _product_tags,
 )
+from get_store_url_and_tags.tagging.gender import apply_gender
 
 FIXTURES = Path(__file__).parent / "fixtures" / "kendrascott"
 ROBOTS = Path(__file__).parent / "data" / "robots" / "KendraScott.txt"
@@ -58,12 +60,19 @@ def test_no_break_space_in_a_link_is_encoded():
     )
 
 
-def test_gender_comes_from_the_page_address():
-    mens = _product_tags(f"{BASE}/fine-jewelry/mens-collection/", ["Mens", "Accessories"])
-    rings = _product_tags(f"{BASE}/jewelry/rings/", ["Accessories"])
+def test_a_piece_on_a_mens_page_and_a_general_page_is_mens_only():
+    on_general = _parsed("jewelry-rings.html")["Jamie Gold Band Ring"]
+    on_general.tags, on_general.categories = ["Accessories"], [{"tags": ["Accessories"]}]
+    on_mens = replace(on_general, tags=["Mens", "Accessories"], categories=[{"tags": ["Mens"]}])
+    other = _parsed("jewelry-rings.html")["Tatum June Band Ring"]
+    other.tags, other.categories = ["Accessories"], [{"tags": ["Accessories"]}]
+    store = next(s for s in load_config().stores if s.name == "KendraScott")
 
-    assert mens == ["Mens", "Accessories"]
-    assert rings == ["Womens", "Accessories"]
+    merged, _ = merge_duplicate_products([on_general, on_mens, other])
+    for product in merged:
+        apply_gender(product, store.default_gender)
+
+    assert [p.tags for p in merged] == [["Accessories", "Mens"], ["Accessories", "Womens"]]
 
 
 class _Grid:

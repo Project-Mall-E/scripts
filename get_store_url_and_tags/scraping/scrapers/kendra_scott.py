@@ -4,8 +4,9 @@ A category page shows 24 cards and a "View More" button that adds the next 24 to
 so paging is done by `load_more`. The button calls `/api/bloomreach-caching/`, a path that
 robots.txt allows by name. Each card is one style, shown in one of its colors.
 
-Most page addresses name no gender. The store sells to women except on its men's pages, so the
-tag is added here. Everything it sells is an accessory, jewelry included.
+Most page addresses name no gender. A men's piece is also on the general pages, so no gender is
+added here: the store's `default_gender` in config/stores.json is used after the pages are merged,
+and only for a product that no men's page holds.
 """
 
 from urllib.parse import quote, urlsplit, urlunsplit
@@ -14,26 +15,17 @@ from bs4.element import Tag
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
 from ...models import Product
-from ...tagging import TagNormalizer
 from ..card_scraper import CardScraper
 
 STORE_NAME = "KendraScott"
 GRID_CARD = '.product-grid [data-testid^="sf-product-tile"]'
 VIEW_MORE = '[data-testid="sf-infinite-scroll"] button'
 LOAD_TIMEOUT_MS = 15000
-_GENDERS = ("Mens", "Womens", "Kids")
 # Holds once more than n cards are drawn and each of them has its price.
 _MORE_CARDS_JS = """([card, n]) => {
     const cards = [...document.querySelectorAll(card)];
     return cards.length > n && cards.every((c) => c.querySelector(".current-price"));
 }"""
-
-
-def _product_tags(page_url: str, page_tags: list[str]) -> list[str]:
-    """The page's tags with one gender, taken from its address, and the type "Accessories"."""
-    gender = "Mens" if "/fine-jewelry/mens-" in urlsplit(page_url).path else "Womens"
-    rest = [t for t in page_tags if t not in _GENDERS and t != "Accessories"]
-    return TagNormalizer().normalize([gender, *rest, "Accessories"])
 
 
 class KendraScottScraper(CardScraper):
@@ -47,9 +39,6 @@ class KendraScottScraper(CardScraper):
     image_attrs = ("src",)  # srcset repeats the same photo at many widths
     # Product photos only, not the badge and heart icons.
     image_keep = staticmethod(lambda url: "/Catalogs/" in url)  # type: ignore[assignment]
-
-    async def scrape(self, page, url: str, tags: list[str], *args, **kwargs):
-        return await super().scrape(page, url, _product_tags(url, tags), *args, **kwargs)
 
     def extract_price(self, card: Tag) -> str | None:
         """The current price, with the price before the discount in front of it when there is one."""
