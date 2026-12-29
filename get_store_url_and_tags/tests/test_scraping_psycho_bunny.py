@@ -126,6 +126,7 @@ def test_a_card_with_one_price_gives_no_original_price() -> None:
         ("Kids swim trunk", "category:Swimwear", [], ["Kids", "Swimwear"]),
         ("Womens pique polo", "", ["Tops"], ["Womens", "Tops"]),
         ("Disc keychain", "", ["Accessories"], ["Mens", "Accessories"]),
+        ("Men's polo", "", ["Womens", "Tops"], ["Mens", "Tops"]),
         (
             "Mens sport sock",
             "department:Mens,category:Footwear",

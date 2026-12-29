@@ -74,6 +74,7 @@ _GENDERS = ("Mens", "Womens", "Kids")
 _NAME_GENDERS = (
     ("Womens", re.compile(r"\bwom[ae]n(?:['’]?s)?\b", re.IGNORECASE)),
     ("Kids", re.compile(r"\b(?:kids?|boys?|girls?|toddlers?)\b", re.IGNORECASE)),
+    ("Mens", re.compile(r"\bm[ae]n(?:['’]?s)?\b", re.IGNORECASE)),
 )
 # The page tags that name a kind of goods.
 _PAGE_TYPE_TAGS = frozenset(TAG_VOCABULARY["category"]) - {"Activewear"}
