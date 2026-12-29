@@ -2,13 +2,35 @@
 
 SQL lives under [`schemas/`](schemas/) for reference and diffs; use [`migrations/`](migrations/) for incremental changes on a live project (Supabase CLI or SQL editor).
 
-## Apply order (declarative)
+## Build the whole database
 
-1. [`schemas/users.sql`](schemas/users.sql) — `profiles` + auth trigger  
-2. [`schemas/stores.sql`](schemas/stores.sql) — `stores`, `store_favorites` (requires `profiles`; defines `set_updated_at`, the only copy; `products.sql` reuses it)  
-3. [`schemas/products.sql`](schemas/products.sql) — catalog tables, `products_with_tags`, **`upsert_product_from_json`** (references `public.stores`)
+This directory defines the whole database: the catalog, the profiles and the avatar storage. Add each new database file here. `mall-e-app` still has copies of its older files until they are removed there; change neither copy.
 
-If you apply `products.sql` before `stores.sql`, creating `upsert_product_from_json` will fail because the function references `public.stores`.
+To build a new, empty database, run these files in this order:
+
+1. `schemas/users.sql`
+2. `schemas/stores.sql`
+3. `schemas/products.sql`
+4. `migrations/20260327205909_profiles_username_unique_index.sql`
+5. `migrations/20260327205916_profiles_add_avatar_url.sql`
+6. `migrations/20260327205923_storage_avatars_bucket_and_policies.sql`
+7. `migrations/20260327205927_public_profile_for_rpc.sql`
+8. `migrations/20260327205931_move_pg_trgm_to_extensions_schema.sql`
+9. `migrations/20260327211613_storage_avatars_public_select.sql`
+10. `migrations/20260327211735_avatars_bucket_allow_heic.sql`
+11. `migrations/20261221090000_profiles_add_shopping_profile.sql`
+12. `migrations/20261223090000_limit_profile_and_avatar_access.sql`
+13. `migrations/20261223180000_profile_field_limits.sql`
+14. `migrations/20261223200000_limit_avatar_uploads_to_one_file.sql`
+15. `migrations/20261228180000_profiles_shopping_for_and_sizes.sql`
+
+- The schema files already hold the result of the catalog migrations, so those are not in the list.
+- `migrations/20260327205929_fix_function_search_path_advisors.sql` is not in the list either. It changes `insert_product_from_json`, which no longer exists, and `schemas/stores.sql` already has its other change.
+- `schemas/stores.sql` needs `profiles` from `users.sql`. `schemas/products.sql` needs `stores.sql`: it defines `set_updated_at` and `stores`.
+- A Supabase project already has the `auth`, `storage` and `extensions` schemas. On plain Postgres, first create the stand-ins that `tests/full_build.sh` uses (`tests/stub_supabase.sql` and the rights of the app roles).
+- The list is for a new database only. The hosted database already has these changes. Its migration history has other version numbers than the file names, so compare migrations by name.
+
+Check: `bash supabase/tests/full_build.sh` (needs Docker; it runs the list). Profile columns and their rollback: `bash supabase/tests/shopping_for_and_sizes.sh`. The `delete-account` function is in `mall-e-app`.
 
 ## Tables
 
@@ -101,7 +123,7 @@ An empty search reads only `idx_products_listing`, so it stays fast when the tab
 
 `migrations/20261223120000_remove_old_search_functions.sql` drops `search_products` and `insert_product_from_json` and adds the 50-entry limit. Before the deploy, make sure that no installed app version still calls `search_products`. Rollback: `rollbacks/`. Check: `bash supabase/tests/remove_old_search_functions.sh`.
 
-`migrations/20261223130000_read_only_catalog_grants.sql` leaves `authenticated` with `SELECT` only on the catalog, removes all `anon` rights on it, closes the internal functions and turns off `pg_graphql`. New tables and sequences now give `anon` and `authenticated` nothing, so **each migration that adds a table (in this repo or `mall-e-app`) must grant what the app needs**. Rollback: `rollbacks/`. Check: `bash supabase/tests/read_only_catalog_grants.sh`.
+`migrations/20261223130000_read_only_catalog_grants.sql` leaves `authenticated` with `SELECT` only on the catalog, removes all `anon` rights on it, closes the internal functions and turns off `pg_graphql`. New tables and sequences now give `anon` and `authenticated` nothing, so **each migration that adds a table (in this repo) must grant what the app needs**. Rollback: `rollbacks/`. Check: `bash supabase/tests/read_only_catalog_grants.sh`.
 
 `newest_products_by_store(stores, gender, category, colours, price_min, price_max, only_on_sale, page_size, cursors)` returns the newest products of each store in one call, for Home and Explore. For each store, the rows and their order are those of `search_catalog` with an empty query, and the columns are the same (`rank` is 0). Rows come grouped by store.
 
