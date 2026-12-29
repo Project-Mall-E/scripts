@@ -20,8 +20,8 @@ alter default privileges for role postgres in schema public grant all on functio
 -- Made by the Supabase dashboard on the hosted project, not by this repo.
 create function public.rls_auto_enable() returns event_trigger language plpgsql security definer as $$ begin end $$;
 SQL
-load() { for f in users stores products; do psql_ < "$sup/schemas/$f.sql" 2>&1 | grep -v NOTICE || true; done; }
-run() { psql_ < "$sup/$1" 2>&1 | grep -v NOTICE || true; }
+load() { for f in users stores products; do psql_ < "$sup/schemas/$f.sql" 2>&1 | sed '/NOTICE/d'; done; }
+run() { psql_ < "$sup/$1" 2>&1 | sed '/NOTICE/d'; }
 get() { psql_ -A -c "$1"; }
 want() { [ "$(get "$2")" = "$3" ] || { echo "FAILED: $1 (got: $(get "$2"))"; exit 1; }; }
 

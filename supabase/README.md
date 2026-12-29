@@ -30,7 +30,7 @@ To build a new, empty database, run these files in this order:
 - A Supabase project already has the `auth`, `storage` and `extensions` schemas. On plain Postgres, first create the stand-ins that `tests/full_build.sh` uses (`tests/stub_supabase.sql` and the rights of the app roles).
 - The list is for a new database only. The hosted database already has these changes. Its migration history has other version numbers than the file names, so compare migrations by name.
 
-Check: `bash supabase/tests/full_build.sh` (needs Docker; it runs the list). Profile columns and their rollback: `bash supabase/tests/shopping_for_and_sizes.sh`. The `delete-account` function is in `mall-e-app`.
+Check: `bash supabase/tests/full_build.sh` (needs Docker; it runs the list, then the files in `schemas/` a second time). Every pull request runs all the SQL checks with `bash supabase/tests/check.sh` (the `database` job). Add each new migration to the list and to `tests/full_build.sh`. Profile columns and their rollback: `bash supabase/tests/shopping_for_and_sizes.sh`. The `delete-account` function is in `mall-e-app`.
 
 ## Tables
 

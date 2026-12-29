@@ -14,10 +14,30 @@ def test_readme_and_build_script_give_the_same_order():
     readme = (SUPABASE / "README.md").read_text()
     section = readme.split("## Build the whole database")[1].split("\n## ")[0]
     documented = re.findall(r"^\d+\. `([^`]+)`", section, re.MULTILINE)
-    script = (SUPABASE / "tests" / "full_build.sh").read_text()
-    built = script.split("order=(\n")[1].split("\n)")[0].split()
+    built = _build_order()
     assert documented == built
     assert all((SUPABASE / name).is_file() for name in built)
+
+
+def _build_order():
+    script = (SUPABASE / "tests" / "full_build.sh").read_text()
+    return script.split("order=(\n")[1].split("\n)")[0].split()
+
+
+def test_build_order_has_every_setup_file_and_every_new_migration():
+    order = _build_order()
+    setup = [f"schemas/{path.name}" for path in (SUPABASE / "schemas").glob("*.sql")]
+    assert set(setup) <= set(order)
+    last = max(name for name in order if name.startswith("migrations/"))
+    new = [f"migrations/{path.name}" for path in (SUPABASE / "migrations").glob("*.sql")]
+    assert [name for name in new if name > last] == []
+
+
+def test_every_sql_test_file_is_run_by_a_script():
+    tests = SUPABASE / "tests"
+    scripts = "".join(path.read_text() for path in tests.glob("*.sh"))
+    unused = [p.name for p in tests.glob("*.sql") if f"$here/{p.name}" not in scripts]
+    assert [name for name in unused if f"tests/{name}" not in scripts] == []
 
 
 @pytest.mark.skipif(shutil.which("docker") is None, reason="needs docker")

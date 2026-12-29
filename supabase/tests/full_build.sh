@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the whole database on an empty Postgres 17 (the hosted major version) in the order of
-# ../README.md, then uses the catalog, a profile and the avatar storage as the app does. Needs docker.
+# ../README.md, runs the files in ../schemas a second time, then uses the catalog, a profile and the avatar storage as the app does. Needs docker.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; sup="$here/.."
 name="full-build-sql-$$"
@@ -32,11 +32,13 @@ psql_() { docker exec -i "$name" psql -U postgres -v ON_ERROR_STOP=1 -q -t "$@";
 # A failed file must fail the test.
 apply() { local out; out="$(psql_ -1 < "$1" 2>&1)" || { echo "FAILED: $1"; echo "$out"; exit 1; }; }
 
-# What a new Supabase project already has: the stub, and rights for the app roles.
+# What a new Supabase project already has: the stub, rights for the app roles, and a search path
+# that finds extensions (a second run of products.sql needs it for pg_trgm).
 apply "$here/stub_supabase.sql"
 psql_ <<'SQL'
 alter role service_role bypassrls;
 create schema extensions;
+alter role postgres set search_path = "$user", public, extensions;
 grant usage on schema public, auth, storage, extensions to anon, authenticated, service_role;
 grant all on all tables in schema storage to anon, authenticated, service_role;
 alter default privileges for role postgres in schema public grant all on tables to anon, authenticated, service_role;
@@ -46,6 +48,10 @@ create or replace function auth.uid() returns uuid language sql stable
   as $$ select nullif(current_setting('request.uid', true), '')::uuid $$;
 SQL
 for f in "${order[@]}"; do apply "$sup/$f"; done
+# A setup file looks safe to repeat, so run each one again and check what the app can still do.
+for f in "${order[@]}"; do
+  if [[ $f == schemas/* ]]; then apply "$sup/$f"; fi
+done
 
 psql_ >/dev/null <<'SQL'
 insert into auth.users (id, raw_user_meta_data) values
@@ -66,6 +72,16 @@ begin
     onboarded_at = now(), gender_preference = 'womens', category_preferences = '{tops}', price_min = 1,
     price_max = 2, shopping_for = '{womens}', size_preferences = '{"womens":{"tops":["letter:m"]}}';
   assert (select username = 'ann2' from public.profiles), 'own profile only';
+  begin
+    update public.profiles set id = id;
+    raise exception 'a signed-in user can change id';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.profiles set created_at = now();
+    raise exception 'a signed-in user can change created_at';
+  exception when insufficient_privilege then null;
+  end;
   insert into storage.objects (bucket_id, name) values ('avatars', '00000000-0000-0000-0000-000000000001/avatar');
   begin
     insert into storage.objects (bucket_id, name) values ('avatars', '00000000-0000-0000-0000-000000000002/avatar');

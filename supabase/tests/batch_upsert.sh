@@ -1,17 +1,16 @@
 #!/usr/bin/env bash
-# Throwaway Postgres 16 in Docker: schemas, then batch upsert gives the same rows as single calls, an
+# Throwaway Postgres 17 in Docker: schemas, then batch upsert gives the same rows as single calls, an
 # old schema + migration works, a bad item fails the whole batch, rollback drops the function, grants hold.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; sup="$here/.."
 name="batch-sql-$$"
 trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
-docker run -d --name "$name" -e POSTGRES_PASSWORD=x postgres:16-alpine >/dev/null
-until docker exec "$name" pg_isready -U postgres >/dev/null 2>&1; do sleep 1; done
-sleep 2
+docker run -d --name "$name" -e POSTGRES_PASSWORD=x postgres:17-alpine >/dev/null
+until docker exec "$name" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; do sleep 1; done
 psql_() { docker exec -i "$name" psql -U postgres -v ON_ERROR_STOP=1 -q -t "$@"; }
 want() { [ "$(psql_ -A -c "$1" | tr -d '[:space:]')" = "$2" ] || { echo "FAILED: $3 (got $(psql_ -A -c "$1"))"; exit 1; }; }
 psql_ < "$here/stub_supabase.sql"
-for f in users stores products; do psql_ < "$sup/schemas/$f.sql" 2>&1 | grep -v NOTICE || true; done
+for f in users stores products; do psql_ < "$sup/schemas/$f.sql" 2>&1 | sed '/NOTICE/d'; done
 # Same inputs through both paths, in two stores' worth of rows.
 A='{"item_link":"https://x/1","store":"S1","item_name":"Red Shirt","tags":["Womens","Tops"],"price":"$10.00","item_image_links":["https://i/1"],"item_descriptions":["soft"]}'
 B='{"item_link":"https://x/2","store":"S2","item_name":"Blue Jeans","tags":["Mens"],"price":"$20.00"}'
@@ -38,7 +37,7 @@ want "select has_function_privilege('service_role','public.upsert_products_from_
 want "select has_function_privilege('authenticated','public.upsert_products_from_json(jsonb[])','execute')" f "authenticated may not"
 want "select has_function_privilege('anon','public.upsert_products_from_json(jsonb[])','execute')" f "anon may not"
 # Rollback drops it; migration brings it back and is safe twice.
-psql_ < "$sup/rollbacks/20261220140000_upsert_products_from_json.down.sql" 2>&1 | grep -v NOTICE || true
+psql_ < "$sup/rollbacks/20261220140000_upsert_products_from_json.down.sql" 2>&1 | sed '/NOTICE/d'
 want "select count(*) from pg_proc where proname='upsert_products_from_json'" 0 "rollback drops function"
 psql_ < "$sup/migrations/20261220140000_upsert_products_from_json.sql"
 psql_ < "$sup/migrations/20261220140000_upsert_products_from_json.sql"

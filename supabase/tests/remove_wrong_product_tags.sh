@@ -1,21 +1,20 @@
 #!/usr/bin/env bash
-# Throwaway Postgres 16 in Docker: rows saved by the old function, then the dry run, the repair, saves with the
+# Throwaway Postgres 17 in Docker: rows saved by the old function, then the dry run, the repair, saves with the
 # new function, and the rollback. Needs docker.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; sup="$here/.."
 m=20261226220000_remove_wrong_product_tags
 name="tag-repair-sql-$$"
 trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
-docker run -d --name "$name" -e POSTGRES_PASSWORD=x postgres:16-alpine >/dev/null
-until docker exec "$name" pg_isready -U postgres >/dev/null 2>&1; do sleep 1; done
-sleep 2
+docker run -d --name "$name" -e POSTGRES_PASSWORD=x postgres:17-alpine >/dev/null
+until docker exec "$name" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; do sleep 1; done
 psql_() { docker exec -i "$name" psql -U postgres -v ON_ERROR_STOP=1 -q -t "$@"; }
 get() { psql_ -A -c "$1" | tr -d '[:space:]'; }
 want() { [ "$(get "$1")" = "$2" ] || { echo "FAILED: $3 (got $(psql_ -A -c "$1"))"; exit 1; }; }
 psql_ < "$here/stub_supabase.sql"
-for f in users stores products; do psql_ < "$sup/schemas/$f.sql" 2>&1 | grep -v NOTICE || true; done
+for f in users stores products; do psql_ < "$sup/schemas/$f.sql" 2>&1 | sed '/NOTICE/d'; done
 migrate() { psql_ -1 < "$sup/migrations/$m.sql" 2>&1; }
-rollback() { psql_ -1 < "$sup/rollbacks/$m.down.sql" 2>&1 | grep -v NOTICE || true; }
+rollback() { psql_ -1 < "$sup/rollbacks/$m.down.sql" 2>&1 | sed '/NOTICE/d'; }
 rollback   # the function and view as they were before
 
 # item N of store: tags of the product, and its category pages as "page:Tag,Tag" words.

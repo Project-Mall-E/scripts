@@ -25,6 +25,14 @@ jobs:
       - run: uv run --frozen ruff format --check .
       - run: uv run --frozen mypy
 
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the database and run the SQL tests
+        run: bash supabase/tests/check.sh
+
   test:
     runs-on: ubuntu-latest
     strategy:

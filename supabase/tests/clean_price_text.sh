@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
-# Checks migrations/20261221190000_clean_price_text.sql and its rollback on a throwaway Postgres 16 in Docker.
+# Checks migrations/20261221190000_clean_price_text.sql and its rollback on a throwaway Postgres 17 in Docker.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; sup="$here/.."
 mig="$sup/migrations/20261221190000_clean_price_text.sql"
 down="$sup/rollbacks/20261221190000_clean_price_text.down.sql"
 name="pricetext-sql-$$"
 trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
-docker run -d --name "$name" -e POSTGRES_PASSWORD=x postgres:16-alpine >/dev/null
-for _ in $(seq 60); do docker exec "$name" pg_isready -U postgres >/dev/null 2>&1 && break; sleep 1; done
-sleep 2
+docker run -d --name "$name" -e POSTGRES_PASSWORD=x postgres:17-alpine >/dev/null
+for _ in $(seq 60); do docker exec "$name" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break; sleep 1; done
 psql_() { docker exec -i "$name" psql -U postgres -v ON_ERROR_STOP=1 -q -t "$@"; }
 psql_ < "$here/stub_supabase.sql"
 # Like hosted Supabase: the API roles get rights on every new table in public.

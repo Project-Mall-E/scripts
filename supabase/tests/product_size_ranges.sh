@@ -1,23 +1,22 @@
 #!/usr/bin/env bash
-# Throwaway Postgres 16 in Docker: size_ranges and sizes through the single and batch save, pages that come
+# Throwaway Postgres 17 in Docker: size_ranges and sizes through the single and batch save, pages that come
 # and go, rollback and a second run of the migration. Needs docker.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; sup="$here/.."
 m=20261227200000_product_size_ranges
 name="size-ranges-sql-$$"
 trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
-docker run -d --name "$name" -e POSTGRES_PASSWORD=x postgres:16-alpine >/dev/null
-until docker exec "$name" pg_isready -U postgres >/dev/null 2>&1; do sleep 1; done
-sleep 2
+docker run -d --name "$name" -e POSTGRES_PASSWORD=x postgres:17-alpine >/dev/null
+until docker exec "$name" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; do sleep 1; done
 psql_() { docker exec -i "$name" psql -U postgres -v ON_ERROR_STOP=1 -q -t "$@"; }
 get() { psql_ -A -c "$1" | tr -d '[:space:]'; }
 want() { [ "$(get "$1")" = "$2" ] || { echo "FAILED: $3 (got $(psql_ -A -c "$1"))"; exit 1; }; }
 psql_ < "$here/stub_supabase.sql"
-for f in users stores products; do psql_ < "$sup/schemas/$f.sql" 2>&1 | grep -v NOTICE || true; done
+for f in users stores products; do psql_ < "$sup/schemas/$f.sql" 2>&1 | sed '/NOTICE/d'; done
 # Older migrations are checked on the state before the list filters.
-psql_ -1 < "$sup/rollbacks/20261228120000_size_kids_search_filters.down.sql" 2>&1 | grep -v NOTICE || true
-migrate() { psql_ -1 < "$sup/migrations/$m.sql" 2>&1 | grep -v NOTICE || true; }
-rollback() { psql_ -1 < "$sup/rollbacks/$m.down.sql" 2>&1 | grep -v NOTICE || true; }
+psql_ -1 < "$sup/rollbacks/20261228120000_size_kids_search_filters.down.sql" 2>&1 | sed '/NOTICE/d'
+migrate() { psql_ -1 < "$sup/migrations/$m.sql" 2>&1 | sed '/NOTICE/d'; }
+rollback() { psql_ -1 < "$sup/rollbacks/$m.down.sql" 2>&1 | sed '/NOTICE/d'; }
 
 # Rollback to the state before, then deploy: the same path as hosted.
 rollback

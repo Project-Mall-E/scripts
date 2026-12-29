@@ -1,19 +1,18 @@
 #!/usr/bin/env bash
-# Throwaway Postgres 16 in Docker: products with model-only filter values, then the dry run, the migration,
+# Throwaway Postgres 17 in Docker: products with model-only filter values, then the dry run, the migration,
 # saves and tagger writes after it, and the rollback. Needs docker.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; sup="$here/.."
 m=20261227170000_gender_facet_from_store_tags
 name="gender-facet-sql-$$"
 trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
-docker run -d --name "$name" -e POSTGRES_PASSWORD=x postgres:16-alpine >/dev/null
-until docker exec "$name" pg_isready -U postgres >/dev/null 2>&1; do sleep 1; done
-sleep 2
+docker run -d --name "$name" -e POSTGRES_PASSWORD=x postgres:17-alpine >/dev/null
+until docker exec "$name" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; do sleep 1; done
 psql_() { docker exec -i "$name" psql -U postgres -v ON_ERROR_STOP=1 -q -t "$@"; }
 get() { psql_ -A -c "$1" | tr -d '[:space:]'; }
 want() { [ "$(get "$1")" = "$2" ] || { echo "FAILED: $3 (got $(psql_ -A -c "$1"))"; exit 1; }; }
 psql_ < "$here/stub_supabase.sql"
-for f in users stores products; do psql_ < "$sup/schemas/$f.sql" 2>&1 | grep -v NOTICE || true; done
+for f in users stores products; do psql_ < "$sup/schemas/$f.sql" 2>&1 | sed '/NOTICE/d'; done
 migrate() { psql_ -1 < "$sup/migrations/$m.sql" >/dev/null; }
 rollback() { psql_ -1 < "$sup/rollbacks/$m.down.sql" >/dev/null; }
 rollback   # the functions as they were before

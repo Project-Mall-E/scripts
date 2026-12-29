@@ -4,7 +4,7 @@ set -euo pipefail
 sup="$(cd "$(dirname "$0")/.." && pwd)"
 name="profile-sql-$$"
 trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
-docker run -d --name "$name" -e POSTGRES_PASSWORD=x postgres:16-alpine >/dev/null
+docker run -d --name "$name" -e POSTGRES_PASSWORD=x postgres:17-alpine >/dev/null
 # The server restarts once while it sets up, so ask over TCP, which only the final one serves.
 until docker exec "$name" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; do sleep 1; done
 psql_() { docker exec -i "$name" psql -U postgres -v ON_ERROR_STOP=1 -q "$@"; }

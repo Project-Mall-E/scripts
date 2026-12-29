@@ -8,14 +8,13 @@ file=20261223140000_newest_products_by_store
 name="newest-sql-$$"
 trap 'docker rm -f -v "$name" >/dev/null 2>&1 || true' EXIT
 docker run -d --name "$name" -e POSTGRES_PASSWORD=x postgres:17-alpine >/dev/null
-until docker exec "$name" pg_isready -U postgres >/dev/null 2>&1; do sleep 1; done
-sleep 2
+until docker exec "$name" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; do sleep 1; done
 psql_() { docker exec -i "$name" psql -U postgres -v ON_ERROR_STOP=1 -q -t "$@"; }
 psql_ < "$here/stub_supabase.sql"
-for f in users stores products; do psql_ < "$sup/schemas/$f.sql" 2>&1 | grep -v NOTICE || true; done
+for f in users stores products; do psql_ < "$sup/schemas/$f.sql" 2>&1 | sed '/NOTICE/d'; done
 # Older migrations are checked on the state before the list filters.
-psql_ -1 < "$sup/rollbacks/20261228120000_size_kids_search_filters.down.sql" 2>&1 | grep -v NOTICE || true
-run() { psql_ < "$sup/$1" 2>&1 | grep -v NOTICE || true; }
+psql_ -1 < "$sup/rollbacks/20261228120000_size_kids_search_filters.down.sql" 2>&1 | sed '/NOTICE/d'
+run() { psql_ < "$sup/$1" 2>&1 | sed '/NOTICE/d'; }
 exists="select count(*) from pg_proc where proname = 'newest_products_by_store'"
 want() { [ "$(psql_ -A -c "$1")" = "$2" ] || { echo "FAILED: $3"; exit 1; }; }
 

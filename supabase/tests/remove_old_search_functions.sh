@@ -1,20 +1,19 @@
 #!/usr/bin/env bash
-# Round trip on a throwaway Postgres 16 in Docker: schemas, rollback (the state before), migration (twice),
+# Round trip on a throwaway Postgres 17 in Docker: schemas, rollback (the state before), migration (twice),
 # rollback again. Search results must be the same before and after the migration. Needs docker.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; sup="$here/.."
 file=20261223120000_remove_old_search_functions
 name="removeold-sql-$$"
 trap 'docker rm -f -v "$name" >/dev/null 2>&1 || true' EXIT
-docker run -d --name "$name" -e POSTGRES_PASSWORD=x postgres:16-alpine >/dev/null
-until docker exec "$name" pg_isready -U postgres >/dev/null 2>&1; do sleep 1; done
-sleep 2
+docker run -d --name "$name" -e POSTGRES_PASSWORD=x postgres:17-alpine >/dev/null
+until docker exec "$name" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; do sleep 1; done
 psql_() { docker exec -i "$name" psql -U postgres -v ON_ERROR_STOP=1 -q -t "$@"; }
 psql_ < "$here/stub_supabase.sql"
-for f in users stores products; do psql_ < "$sup/schemas/$f.sql" 2>&1 | grep -v NOTICE || true; done
+for f in users stores products; do psql_ < "$sup/schemas/$f.sql" 2>&1 | sed '/NOTICE/d'; done
 # Older migrations are checked on the state before the list filters.
-psql_ -1 < "$sup/rollbacks/20261228120000_size_kids_search_filters.down.sql" 2>&1 | grep -v NOTICE || true
-run() { psql_ < "$sup/$1" 2>&1 | grep -v NOTICE || true; }
+psql_ -1 < "$sup/rollbacks/20261228120000_size_kids_search_filters.down.sql" 2>&1 | sed '/NOTICE/d'
+run() { psql_ < "$sup/$1" 2>&1 | sed '/NOTICE/d'; }
 get() { psql_ -A -c "$1"; }
 want() { [ "$(get "$2")" = "$3" ] || { echo "FAILED: $1 (got: $(get "$2"))"; exit 1; }; }
 old="select coalesce(string_agg(proname, ',' order by proname), '') from pg_proc where proname in ('search_products','insert_product_from_json')"
