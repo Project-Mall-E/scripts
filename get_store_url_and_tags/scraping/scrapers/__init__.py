@@ -32,6 +32,7 @@ from . import (  # noqa: F401
     nike,
     on,
     princess_polly,
+    psycho_bunny,
     puma,
     saucony,
     skims,

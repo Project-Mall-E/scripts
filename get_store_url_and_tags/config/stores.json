@@ -1258,6 +1258,38 @@
       ]
     },
     {
+      "name": "PsychoBunny",
+      "homepage": "https://www.psychobunny.com/",
+      "domain": "psychobunny.com",
+      "discovery_strategy": "sitemap",
+      "max_pages": 60,
+      "sitemap_urls": [
+        "https://www.psychobunny.com/sitemap.xml"
+      ],
+      "category_allow_list": [
+        "https://www.psychobunny.com/collections/polos",
+        "https://www.psychobunny.com/collections/tees",
+        "https://www.psychobunny.com/collections/shirts",
+        "https://www.psychobunny.com/collections/sweatshirts-hoodies",
+        "https://www.psychobunny.com/collections/sweaters-cardigans",
+        "https://www.psychobunny.com/collections/jackets",
+        "https://www.psychobunny.com/collections/pants",
+        "https://www.psychobunny.com/collections/shorts",
+        "https://www.psychobunny.com/collections/swim-trunks",
+        "https://www.psychobunny.com/collections/womens-tops",
+        "https://www.psychobunny.com/collections/womens-bottoms",
+        "https://www.psychobunny.com/collections/kids-polo-shirts",
+        "https://www.psychobunny.com/collections/kids-tshirts",
+        "https://www.psychobunny.com/collections/kids-bottoms",
+        "https://www.psychobunny.com/collections/kids-sweaters-hoodies",
+        "https://www.psychobunny.com/collections/kids-jackets",
+        "https://www.psychobunny.com/collections/city-tees",
+        "https://www.psychobunny.com/collections/big-and-tall",
+        "https://www.psychobunny.com/collections/accessories",
+        "https://www.psychobunny.com/collections/sale"
+      ]
+    },
+    {
       "name": "Chubbies",
       "homepage": "https://www.chubbiesshorts.com/",
       "domain": "chubbiesshorts.com",

@@ -85,6 +85,15 @@ EXPECTED = {
             "https://mackweldon.com/products/silver-crew-neck-t-shirt",
         ),
     ),
+    "PsychoBunny": (
+        "polos-last-page.html",
+        15,
+        (
+            "Men's lenny interlock polo",
+            "$118.00",
+            "https://www.psychobunny.com/products/mens-lenny-interlock-polo-mt0100280-049-ecru",
+        ),
+    ),
     "Chubbies": (
         "short-sleeve-shirts.html",
         20,
