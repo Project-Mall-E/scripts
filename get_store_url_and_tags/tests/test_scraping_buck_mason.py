@@ -130,6 +130,7 @@ def _scrape(monkeypatch, slug: str, name: str) -> list[str]:
         ("womens-all", "Mainstay Boxer Short", ["Underwear", "Womens"]),
         ("mens-all", "Paperback Twill Full Saddle Chino", ["Bottoms", "Mens"]),
         ("mens-all", "Big Oxford", ["Mens", "Tops"]),
+        ("womens-tees", "Cap Sleeve Tee", ["T-Shirts", "Womens"]),
         # A name that states no type takes the page's.
         ("mens-pants", "Big Thing", ["Bottoms", "Mens"]),
     ],

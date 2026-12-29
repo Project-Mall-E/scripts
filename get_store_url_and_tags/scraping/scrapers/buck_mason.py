@@ -35,13 +35,14 @@ IN_STOCK = "true"
 _STYLE_TYPES = tuple(
     (re.compile(pattern, re.IGNORECASE), types)
     for pattern, types in (
+        # Only the last word: a "Cap Sleeve Tee" is not a cap, nor is a "Boot Cut Jean" a boot.
         (
-            r"(?<!-)\b(?:socks?|belts?|tie|scarf|bandana|beanie|cap|hat|ring|cuff|candle|sunglasses|"
-            r"ball chain)\b",
+            r"(?<!-)\b(?:socks?|belt|tie|scarf|bandana|beanie|cap|hat|ring|cuff|charm|candle|"
+            r"sunglasses)$",
             ["Accessories"],
         ),
-        (r"\b(?:tote|bag|case|passporter|wallet)\b", ["Bags"]),
-        (r"\b(?:huaraches?|loafers?|boots?|shoes?|slip on)\b", ["Shoes"]),
+        (r"\b(?:tote|bag|case|passporter|wallet)$", ["Bags"]),
+        (r"\b(?:huarache|loafer|boot|shoe|slip on)$", ["Shoes"]),
         (r"\bboxer short\b", ["Underwear"]),
         (r"\b(?:chino(?: ii)?|dungaree|sweatpant|p13's)$", ["Bottoms"]),
         (r"\b(?:bomber|topcoat|peacoat|balmacaan|sportcoat)\b", ["Outerwear"]),
