@@ -6,8 +6,14 @@ item keeps its old price in a separate element that is not read here) and lazy-l
 Each card also has one swatch per size, marked "selectable" or, when sold out, "unselectable".
 The page repeats the same grid three times (78 cards for 26 products), so only the first card
 for each product id is kept.
+
+A page holds 26 products and the next one is "?start=26" on the same address. The page's "load
+more" button is not used: it calls a path that robots.txt forbids.
 """
 
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+from bs4 import BeautifulSoup
 from bs4.element import Tag
 
 from ...tagging.sizes import merge_sizes
@@ -15,6 +21,7 @@ from ..card_scraper import CardScraper
 
 STORE_NAME = "Altar'dState"
 CARD = "div.js-product-tile"
+PAGE_SIZE = 26
 
 
 class AltardstateScraper(CardScraper):
@@ -27,6 +34,15 @@ class AltardstateScraper(CardScraper):
     link_selectors = ["a.product-gtm-name", "a.product-gtm-images"]
     image_attrs = ("src", "data-src")
     ready_selector = CARD
+
+    def next_page_url(self, soup: BeautifulSoup, current_url: str) -> str | None:
+        """The next 26 products, or None after a page that is not full."""
+        if len(self.find_cards(soup)) < PAGE_SIZE:
+            return None
+        parts = urlsplit(current_url)
+        query = dict(parse_qsl(parts.query))
+        query["start"] = str(int(query.get("start", "0")) + PAGE_SIZE)
+        return urlunsplit(parts._replace(query=urlencode(query)))
 
     def extract_sizes(self, card: Tag) -> list[dict]:
         pairs = []

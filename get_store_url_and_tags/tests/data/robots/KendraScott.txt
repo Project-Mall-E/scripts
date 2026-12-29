@@ -1,0 +1,360 @@
+# ============================================================
+# AI Crawlers (Conservative Access)
+# ============================================================
+
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-User
+User-agent: Claude-SearchBot
+User-agent: anthropic-ai
+User-agent: PerplexityBot
+User-agent: DuckAssistBot
+User-agent: YouBot
+
+Allow: /api/bloomreach-caching/
+Allow: /mobify/proxy/api/product/shopper-products/
+
+Disallow: /Account-Show
+Disallow: /Account-EditProfile
+Disallow: /Address-List
+Disallow: /Cart-AddProduct
+Disallow: /Cart-Show
+Disallow: /COBilling-Start
+Disallow: /COShipping-Start
+Disallow: /COSummary-Start
+Disallow: /COSummary-Submit
+Disallow: /Login-Show
+Disallow: /Order-History
+Disallow: /PaymentInstruments-Add
+Disallow: /PaymentInstruments-List
+Disallow: /account*
+Disallow: /cart*
+Disallow: /on/demandware.store/*
+Disallow: /*/account/
+Disallow: /*/checkout/
+Disallow: /*/cart
+Disallow: *demandware.store
+
+Disallow: /on/demandware.store/
+Disallow: /*Wishlist-Add?pid*
+Disallow: /*Cart-AddProduct*
+
+Disallow: /zmags-templates*
+Disallow: /search-banner*
+Disallow: /marketing-landing-pages*
+
+Disallow: /ordertrack*
+Disallow: /ordertrace*
+Disallow: /orderdetails*
+Disallow: /orders*
+
+Disallow: /addtocart*
+Disallow: /charm-json*
+
+Disallow: /employee-fine-jewelry-sale*
+Disallow: /limited-time/employee-sale*
+Disallow: /newesp-*
+
+Disallow: */null
+
+# ============================================================
+# Exact Query-Parameter Crawl Controls
+# ============================================================
+
+# Internal search result pages
+Disallow: /search?*
+Disallow: /search/?*
+
+# Parameters appearing first in the query string
+Disallow: /*?srule=*
+Disallow: /*?cgid=*
+Disallow: /*?prefn*=*
+Disallow: /*?prefv*=*
+Disallow: /*?source=*
+Disallow: /*?sz=*
+Disallow: /*?psortd=*
+Disallow: /*?pmax=*
+Disallow: /*?pmin=*
+Disallow: /*?q=*
+Disallow: /*?bvstate=*
+Disallow: /*?yoReviewsPage=*
+Disallow: /*?_pxhc=*
+Disallow: /*?ctl=*
+Disallow: /*?pid=*
+Disallow: /*?stoneColor=*
+Disallow: /*?size=*
+Disallow: /*?metal=*
+Disallow: /*?carat=*
+Disallow: /*?refine=*
+Disallow: /*?limit=*
+Disallow: /*?sort=*
+Disallow: /*?offset=*
+Disallow: /*?currentDateTime=*
+
+# Parameters appearing after another query parameter
+Disallow: /*&srule=*
+Disallow: /*&cgid=*
+Disallow: /*&prefn*=*
+Disallow: /*&prefv*=*
+Disallow: /*&source=*
+Disallow: /*&sz=*
+Disallow: /*&psortd=*
+Disallow: /*&pmax=*
+Disallow: /*&pmin=*
+Disallow: /*&q=*
+Disallow: /*&bvstate=*
+Disallow: /*&yoReviewsPage=*
+Disallow: /*&_pxhc=*
+Disallow: /*&ctl=*
+Disallow: /*&pid=*
+Disallow: /*&stoneColor=*
+Disallow: /*&size=*
+Disallow: /*&metal=*
+Disallow: /*&carat=*
+Disallow: /*&refine=*
+Disallow: /*&limit=*
+Disallow: /*&sort=*
+Disallow: /*&offset=*
+Disallow: /*&currentDateTime=*
+
+
+# ============================================================
+# Google AI Control (Separate by Design)
+# ============================================================
+
+User-agent: Google-Extended
+
+Disallow: /Account-Show
+Disallow: /Account-EditProfile
+Disallow: /Address-List
+Disallow: /Cart-AddProduct
+Disallow: /Cart-Show
+Disallow: /COBilling-Start
+Disallow: /COShipping-Start
+Disallow: /COSummary-Start
+Disallow: /COSummary-Submit
+Disallow: /Login-Show
+Disallow: /Order-History
+Disallow: /PaymentInstruments-Add
+Disallow: /PaymentInstruments-List
+Disallow: /account*
+Disallow: /cart*
+Disallow: /on/demandware.store/*
+Disallow: /*/account/
+Disallow: /*/checkout/
+Disallow: /*/cart
+Disallow: *demandware.store
+
+Disallow: /on/demandware.store/
+Disallow: /*Wishlist-Add?pid*
+Disallow: /*Cart-AddProduct*
+
+Disallow: /zmags-templates*
+Disallow: /search-banner*
+Disallow: /marketing-landing-pages*
+
+Disallow: /ordertrack*
+Disallow: /ordertrace*
+Disallow: /orderdetails*
+Disallow: /orders*
+
+Disallow: /addtocart*
+Disallow: /charm-json*
+
+Disallow: /employee-fine-jewelry-sale*
+Disallow: /limited-time/employee-sale*
+Disallow: /newesp-*
+
+Disallow: */null
+
+# ============================================================
+# Exact Query-Parameter Crawl Controls
+# ============================================================
+
+# Internal search result pages
+Disallow: /search?*
+Disallow: /search/?*
+
+# Parameters appearing first in the query string
+Disallow: /*?srule=*
+Disallow: /*?cgid=*
+Disallow: /*?prefn*=*
+Disallow: /*?prefv*=*
+Disallow: /*?source=*
+Disallow: /*?sz=*
+Disallow: /*?psortd=*
+Disallow: /*?pmax=*
+Disallow: /*?pmin=*
+Disallow: /*?q=*
+Disallow: /*?bvstate=*
+Disallow: /*?yoReviewsPage=*
+Disallow: /*?_pxhc=*
+Disallow: /*?ctl=*
+Disallow: /*?pid=*
+Disallow: /*?stoneColor=*
+Disallow: /*?size=*
+Disallow: /*?metal=*
+Disallow: /*?carat=*
+Disallow: /*?refine=*
+Disallow: /*?limit=*
+Disallow: /*?sort=*
+Disallow: /*?offset=*
+Disallow: /*?currentDateTime=*
+
+# Parameters appearing after another query parameter
+Disallow: /*&srule=*
+Disallow: /*&cgid=*
+Disallow: /*&prefn*=*
+Disallow: /*&prefv*=*
+Disallow: /*&source=*
+Disallow: /*&sz=*
+Disallow: /*&psortd=*
+Disallow: /*&pmax=*
+Disallow: /*&pmin=*
+Disallow: /*&q=*
+Disallow: /*&bvstate=*
+Disallow: /*&yoReviewsPage=*
+Disallow: /*&_pxhc=*
+Disallow: /*&ctl=*
+Disallow: /*&pid=*
+Disallow: /*&stoneColor=*
+Disallow: /*&size=*
+Disallow: /*&metal=*
+Disallow: /*&carat=*
+Disallow: /*&refine=*
+Disallow: /*&limit=*
+Disallow: /*&sort=*
+Disallow: /*&offset=*
+Disallow: /*&currentDateTime=*
+
+
+# ============================================================
+# Traditional Crawlers (Strict)
+# ============================================================
+
+User-agent: *
+
+Allow: /api/bloomreach-caching/
+Allow: /mobify/proxy/api/product/shopper-products/
+
+Disallow: /Account-Show
+Disallow: /Account-EditProfile
+Disallow: /Address-List
+Disallow: /Cart-AddProduct
+Disallow: /Cart-Show
+Disallow: /COBilling-Start
+Disallow: /COShipping-Start
+Disallow: /COSummary-Start
+Disallow: /COSummary-Submit
+Disallow: /Login-Show
+Disallow: /Order-History
+Disallow: /PaymentInstruments-Add
+Disallow: /PaymentInstruments-List
+Disallow: /account*
+Disallow: /cart*
+Disallow: /on/demandware.store/*
+Disallow: /*/account/
+Disallow: /*/checkout/
+Disallow: /*/cart
+Disallow: *demandware.store
+Disallow: *Product-Variation
+Disallow: *Product-Detail
+
+Disallow: /on/demandware.store/
+Disallow: /*Wishlist-Add?pid*
+Disallow: /*Cart-AddProduct*
+
+Disallow: /zmags-templates*
+Disallow: /search-banner*
+Disallow: /marketing-landing-pages*
+
+Disallow: /ordertrack*
+Disallow: /ordertrace*
+Disallow: /orderdetails*
+Disallow: /orders*
+
+Disallow: /addtocart*
+Disallow: /charm-json*
+
+Disallow: /employee-fine-jewelry-sale*
+Disallow: /limited-time/employee-sale*
+Disallow: /newesp-*
+
+Disallow: */null
+
+# ============================================================
+# Exact Query-Parameter Crawl Controls
+# ============================================================
+
+# Internal search result pages
+Disallow: /search?*
+Disallow: /search/?*
+
+# Parameters appearing first in the query string
+Disallow: /*?srule=*
+Disallow: /*?cgid=*
+Disallow: /*?prefn*=*
+Disallow: /*?prefv*=*
+Disallow: /*?source=*
+Disallow: /*?sz=*
+Disallow: /*?psortd=*
+Disallow: /*?pmax=*
+Disallow: /*?pmin=*
+Disallow: /*?q=*
+Disallow: /*?bvstate=*
+Disallow: /*?yoReviewsPage=*
+Disallow: /*?_pxhc=*
+Disallow: /*?ctl=*
+Disallow: /*?pid=*
+Disallow: /*?stoneColor=*
+Disallow: /*?size=*
+Disallow: /*?metal=*
+Disallow: /*?carat=*
+Disallow: /*?refine=*
+Disallow: /*?limit=*
+Disallow: /*?sort=*
+Disallow: /*?offset=*
+Disallow: /*?currentDateTime=*
+
+# Parameters appearing after another query parameter
+Disallow: /*&srule=*
+Disallow: /*&cgid=*
+Disallow: /*&prefn*=*
+Disallow: /*&prefv*=*
+Disallow: /*&source=*
+Disallow: /*&sz=*
+Disallow: /*&psortd=*
+Disallow: /*&pmax=*
+Disallow: /*&pmin=*
+Disallow: /*&q=*
+Disallow: /*&bvstate=*
+Disallow: /*&yoReviewsPage=*
+Disallow: /*&_pxhc=*
+Disallow: /*&ctl=*
+Disallow: /*&pid=*
+Disallow: /*&stoneColor=*
+Disallow: /*&size=*
+Disallow: /*&metal=*
+Disallow: /*&carat=*
+Disallow: /*&refine=*
+Disallow: /*&limit=*
+Disallow: /*&sort=*
+Disallow: /*&offset=*
+Disallow: /*&currentDateTime=*
+
+
+# ============================================================
+# Pinterest
+# ============================================================
+
+User-agent: Pinterestbot
+Crawl-delay: 0.2
+
+
+# ============================================================
+# Sitemap
+# ============================================================
+
+Sitemap: https://www.kendrascott.com/sitemap_index.xml

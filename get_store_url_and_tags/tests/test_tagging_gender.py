@@ -109,7 +109,7 @@ def test_without_a_default_nothing_is_guessed() -> None:
 def test_only_stores_with_one_adult_section_have_a_default() -> None:
     defaults = {s.name: s.default_gender for s in load_config().stores if s.default_gender}
 
-    womens = ["BrandyMelville", "PrincessPolly", "Edikted", "Garage", "Skims"]
+    womens = ["BrandyMelville", "PrincessPolly", "Edikted", "Garage", "Skims", "Altar'dState"]
     assert defaults == dict.fromkeys(womens, "Womens") | {"Bonobos": "Mens"}
 
 

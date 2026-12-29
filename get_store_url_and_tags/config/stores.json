@@ -346,7 +346,24 @@
       "block_backoff_seconds": [120, 300],
       "homepage": "https://www.altardstate.com/",
       "domain": "altardstate.com",
-      "discovery_strategy": "auto"
+      "discovery_strategy": "seed",
+      "default_gender": "Womens",
+      "max_pages": 12,
+      "seed_urls": [
+        "https://www.altardstate.com/as/clothing/dresses/",
+        "https://www.altardstate.com/as/clothing/tops/",
+        "https://www.altardstate.com/as/clothing/sweaters/",
+        "https://www.altardstate.com/as/clothing/bottoms/",
+        "https://www.altardstate.com/as/clothing/jeans/",
+        "https://www.altardstate.com/as/clothing/jackets-coats/",
+        "https://www.altardstate.com/as/clothing/rompers-jumpsuits/",
+        "https://www.altardstate.com/as/clothing/activewear/",
+        "https://www.altardstate.com/as/clothing/swimwear/",
+        "https://www.altardstate.com/as/accessories/shoes/",
+        "https://www.altardstate.com/as/accessories/handbags-purses/",
+        "https://www.altardstate.com/as/accessories/hats/",
+        "https://www.altardstate.com/as/accessories/jewelry/"
+      ]
     },
     {
       "name": "Anthropologie",
@@ -1416,6 +1433,29 @@
         "https://www.buckmason.com/collections/womens-accessories",
         "https://www.buckmason.com/collections/mens-all",
         "https://www.buckmason.com/collections/womens-all"
+      ]
+    },
+    {
+      "name": "KendraScott",
+      "homepage": "https://www.kendrascott.com/",
+      "domain": "kendrascott.com",
+      "discovery_strategy": "sitemap",
+      "extra_category_patterns": ["/jewelry/"],
+      "max_pages": 30,
+      "crawl_delay_min_seconds": 5,
+      "crawl_delay_max_seconds": 10,
+      "sitemap_urls": [
+        "https://www.kendrascott.com/sitemap_3-category.xml"
+      ],
+      "category_allow_list": [
+        "https://www.kendrascott.com/jewelry/necklaces/",
+        "https://www.kendrascott.com/jewelry/earrings/",
+        "https://www.kendrascott.com/jewelry/bracelets/",
+        "https://www.kendrascott.com/jewelry/rings/",
+        "https://www.kendrascott.com/jewelry/charms/",
+        "https://www.kendrascott.com/jewelry/watches/",
+        "https://www.kendrascott.com/fine-jewelry/mens-collection/",
+        "https://www.kendrascott.com/accessories/sunglasses/"
       ]
     }
   ],

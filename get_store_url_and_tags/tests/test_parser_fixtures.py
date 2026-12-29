@@ -103,6 +103,15 @@ EXPECTED = {
             "https://www.johnnie-o.com/products/jmpo103320_26fa_navy_pop-tails",
         ),
     ),
+    "KendraScott": (
+        "jewelry-rings.html",
+        24,
+        (
+            "Tatum June Band Ring",
+            "$65",
+            "https://www.kendrascott.com/jewelry/rings/tatum-june-band-ring%C2%A0/196088905495.html",
+        ),
+    ),
     "BuckMason": (
         "womens-denim.html",
         15,

@@ -30,6 +30,7 @@ from . import (  # noqa: F401
     hollister,
     jcrew,
     johnnie_o,
+    kendra_scott,
     mack_weldon,
     nike,
     on,
