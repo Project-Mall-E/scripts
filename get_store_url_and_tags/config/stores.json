@@ -347,6 +347,7 @@
       "homepage": "https://www.altardstate.com/",
       "domain": "altardstate.com",
       "discovery_strategy": "seed",
+      "disabled_reason": "Bot check: clothing/dresses/?start=26 answers HTTP 403 \"Just a moment...\" after the first page loads (checked 2026-12-30; jewelry/?start=26 answered the same on 2026-12-29). Do not bypass; re-enable only with the store's permission.",
       "default_gender": "Womens",
       "max_pages": 12,
       "seed_urls": [
