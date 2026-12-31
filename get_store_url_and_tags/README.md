@@ -67,7 +67,7 @@ A store whose JSON-LD lists only one photo can give the stage its own gallery re
 
 ### Sizes and stock
 
-Each product has `sizes`: a list of `{"label", "system", "value", "in_stock"}`. `in_stock` is `null` when the store does not say, and `system` and `value` are `null` for a label the normalizer (`tagging/sizes.py`) does not know. The log names each unknown label once per store, and the run summary column `With sizes` counts the products that have sizes.
+Each product has `sizes`: a list of `{"label", "system", "value", "in_stock"}`. `in_stock` is `null` when the store does not say, and `system` and `value` are `null` for a label the normalizer (`tagging/sizes.py`) does not know. The log names each unknown label once per store, and the run summary column `With sizes` counts the products that have sizes. A label that joins two letter sizes, such as `XS/S`, gives two entries with the same label and stock, one for each value, so a reader that shows labels must show each label once. `1XL` reads as `XL` and `1XLT` as `XLT` (the number counts the X's, as in `2XL`). Shopify's `Default Title` is not saved as a size.
 
 | Store | Where the sizes come from | Extra page loads |
 |---|---|---|

@@ -162,6 +162,19 @@ begin
   perform pg_temp.check_that(pg_temp.n('store', 'S', sizes => womens_m) = 1 and pg_temp.n('store', 'S', sizes => womens_m, mode => 'prefer') = 7, 'other groups apply size');
 end $$;
 
+-- A combined label is saved as one entry for each size, with the same label and stock.
+insert into public.products (id, store, item_name, item_link, sizes) overriding system value
+  select id, 'S', 'item ' || id, 'https://x/' || id, jsonb_agg(
+    jsonb_build_object('label', label, 'system', 'letter', 'value', v, 'in_stock', in_stock))
+  from (values (100, 'XS/S', 'XS', true), (100, 'XS/S', 'S', true),
+    (101, 'XS/S', 'XS', false), (101, 'XS/S', 'S', false)) t (id, label, v, in_stock)
+  group by id;
+do $$
+begin
+  perform pg_temp.check_that(pg_temp.found(sizes => '[{"sizes":["letter:xs"]}]') = '{100}', 'XS/S matches XS');
+  perform pg_temp.check_that(pg_temp.found(sizes => '[{"sizes":["letter:s"]}]') = '{100}', 'XS/S matches S');
+end $$;
+
 -- Bad input is an error, not a wider result.
 do $$
 declare call text;

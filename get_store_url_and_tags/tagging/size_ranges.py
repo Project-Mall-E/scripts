@@ -69,7 +69,7 @@ SIZE_LIMITS: dict[str, dict] = {
         "range": "big-tall",
         "letter": {
             *("3XL", "4XL", "5XL", "6XL", "3X", "4X", "5X", "6X"),
-            *("ST", "MT", "LT", "XLT", "XXLT", "3XLT", "4XLT", "5XLT"),
+            *("ST", "MT", "LT", "XLT", "XXLT", "3XLT", "4XLT", "5XLT", "6XLT"),
         },
         "numeric_suffix": None,
     },

@@ -44,6 +44,55 @@ def test_merge_sizes_keeps_any_stock_and_does_not_guess():
 
 
 @pytest.mark.parametrize(
+    ("label", "values"),
+    [
+        ("XS/S", ["XS", "S"]),
+        ("S/M", ["S", "M"]),
+        ("L/XL", ["L", "XL"]),
+        ("XL / XXL", ["XL", "XXL"]),
+        ("1XL", ["XL"]),
+        ("1XLT", ["XLT"]),
+        ("6XLT", ["6XLT"]),
+    ],
+)
+def test_combined_and_numbered_letter_labels(label, values):
+    product = _product(tags=["Mens"])
+    product.sizes = [{"label": label, "in_stock": False}]
+    product.sizes = normalized_sizes(product)
+    assert product.sizes == [
+        {"label": label, "in_stock": False, "system": "letter", "value": v} for v in values
+    ]
+    assert normalized_sizes(product) == product.sizes  # a second call adds nothing
+
+
+@pytest.mark.parametrize("stock", [True, False, None])
+def test_both_values_of_a_combined_label_have_its_stock(stock):
+    product = _product()
+    product.sizes = [{"label": "XS/S", "in_stock": stock}]
+    assert [(s["value"], s["in_stock"]) for s in normalized_sizes(product)] == [
+        ("XS", stock),
+        ("S", stock),
+    ]
+
+
+@pytest.mark.parametrize(("label", "tags"), [("S/M", ["Shoes"]), ("5/6", ["Kids"]), ("S/Red", [])])
+def test_a_label_that_is_not_two_letter_sizes_stays_unknown(label, tags):
+    assert [(s["system"], s["value"]) for s in normalized_sizes(_product([label], tags))] == [
+        (None, None)
+    ]
+
+
+@pytest.mark.parametrize("label", ["Oversized Fit", "Regular Fit", "Cropped Fit"])
+def test_brandy_melville_fit_labels_are_one_size(label):
+    assert normalize_size(label, store="BrandyMelville") == ("one-size", "one-size")
+    assert normalize_size(label, store="AloYoga") is None
+
+
+def test_the_shopify_placeholder_is_not_a_size():
+    assert merge_sizes([("Default Title", True), ("default title", False)]) == []
+
+
+@pytest.mark.parametrize(
     ("link", "handle"),
     [
         ("https://edikted.com/products/Blue-Top?variant=1", "blue-top"),
