@@ -9,6 +9,8 @@ from get_store_url_and_tags.scraping.scrapers import get_scraper_for_store
 
 FIXTURE = Path(__file__).parent / "fixtures" / "princesspolly" / "collections-new.html"
 CATEGORY = "https://us.princesspolly.com/collections/new"
+# Three discounted tiles, then two full-price tiles.
+SALE_FIXTURE = FIXTURE.with_name("collections-sale.html")
 
 
 def _scraper():
@@ -51,6 +53,24 @@ def test_placeholder_tiles_without_a_name_are_skipped() -> None:
 def test_price_is_the_regular_price_not_the_hidden_sale_savings() -> None:
     products = _scraper().parse_html(_soup(_tile("Skirt A", "$52.00", "skirt-a")), [])
     assert [p.price for p in products] == ["$52.00"]
+
+
+def test_discounted_tiles_give_the_struck_price_as_original_and_the_lower_as_current() -> None:
+    products = _scraper().parse_html(_soup(SALE_FIXTURE.read_text()), [])
+    assert [(p.price_amount, p.original_price_amount) for p in products[:3]] == [
+        (Decimal("27.00"), Decimal("99.00")),
+        (Decimal("62.00"), Decimal("89.00")),
+        (Decimal("23.50"), Decimal("59.00")),
+    ]
+    assert "off" not in " ".join(p.price for p in products)
+
+
+def test_full_price_tiles_on_the_same_page_give_no_original_price() -> None:
+    products = _scraper().parse_html(_soup(SALE_FIXTURE.read_text()), [])
+    assert [(p.price_amount, p.original_price_amount) for p in products[3:]] == [
+        (Decimal("35.00"), None),
+        (Decimal("69.00"), None),
+    ]
 
 
 def test_next_page_is_the_pagination_link_for_the_following_page() -> None:

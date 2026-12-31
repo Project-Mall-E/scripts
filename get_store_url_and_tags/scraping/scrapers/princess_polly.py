@@ -8,6 +8,7 @@ Later pages come from the numbered pagination links (`?page=N`).
 from urllib.parse import parse_qs, urlsplit
 
 from bs4 import BeautifulSoup
+from bs4.element import Tag
 
 from ..card_scraper import CardScraper
 
@@ -25,6 +26,13 @@ class PrincessPollyScraper(CardScraper):
     link_selectors = ["a.product-tile__name"]
     # `srcset` lists the same photo ten times at other sizes; `src` is one URL per photo.
     image_attrs = ("src",)
+
+    def extract_price(self, card: Tag) -> str | None:
+        """The current price, with the struck-through price in front of it when there is one."""
+        current = super().extract_price(card)
+        struck = card.select_one("s[data-product-price-sale]")
+        was = struck.get_text(strip=True) if struck else ""
+        return f"{was} {current}" if was and current else current
 
     def next_page_url(self, soup: BeautifulSoup, current_url: str) -> str | None:
         """The pagination link for the page after this one, or None on the last page."""
