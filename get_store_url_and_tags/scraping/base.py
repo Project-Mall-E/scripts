@@ -99,6 +99,11 @@ class BaseScraper:
         Override in a store scraper whose JSON-LD lists only one image."""
         return []
 
+    def first_page_url(self, url: str) -> str:
+        """Optional: the address to load for page 1 of a category. Products still keep `url` as
+        their category. Override in a store scraper whose category page lacks a field."""
+        return url
+
     def next_page_url(self, soup: BeautifulSoup, current_url: str) -> str | None:
         """Optional: URL of the next page of this category, or None when paging is not by URL.
         Override in a store scraper whose category pages take a URL parameter."""
@@ -148,7 +153,7 @@ class BaseScraper:
         """
         collected: list[Product] = []
         seen: set[str] = set()
-        page_url = url
+        page_url = self.first_page_url(url)
         try:
             for page_number in range(1, max(1, max_pages) + 1):
                 if page_number == 1:

@@ -1,4 +1,4 @@
-"""Alo Yoga: JSON-LD parsing of a category page and paging by the rel="next" link."""
+"""Alo Yoga: reading a category from the collection feed, and a saved category page."""
 
 import json
 import logging
@@ -112,6 +112,26 @@ def test_feed_products_get_link_lowest_price_and_images() -> None:
     assert (second.price, second.price_amount, second.tags) == ("99 USD", Decimal(99), ["Women"])
 
 
+def test_discounted_feed_product_gets_the_old_price_of_its_cheapest_variant() -> None:
+    item = _feed_item(1, [])
+    item["variants"] = [
+        {"price": "220.00", "compare_at_price": "310.00"},
+        {"price": "208.00", "compare_at_price": "298.00"},
+    ]
+    [product] = get_scraper_for_store("AloYoga").parse_html(_feed_page([item]), [])
+    assert (product.price, product.price_amount) == ("208 USD", Decimal(208))
+    assert product.original_price_amount == Decimal(298)
+
+
+@pytest.mark.parametrize("compare_at", [None, "", "0.00", "99.00", "80.00"])
+def test_full_price_feed_product_gets_no_old_price(compare_at) -> None:
+    item = _feed_item(1, [])
+    item["variants"] = [{"price": "99.00", "compare_at_price": compare_at}]
+    [product] = get_scraper_for_store("AloYoga").parse_html(_feed_page([item]), [])
+    assert product.price_amount == Decimal(99)
+    assert product.original_price_amount is None
+
+
 def test_empty_feed_page_gives_no_products() -> None:
     scraper = get_scraper_for_store("AloYoga")
     assert scraper.parse_html(_feed_page([]), []) == []
@@ -139,8 +159,8 @@ CATEGORY = "https://www.aloyoga.com/collections/bottoms"
 
 
 async def _scrape_category(tmp_path, feed_pages: list[str]):
-    """Scrape one category: the HTML page (15 products), then `feed_pages` in order."""
-    first = _page([_product(i) for i in range(15)])
+    """Scrape one category: a full first feed page, then `feed_pages` in order."""
+    first = _feed_html(_fixture_items(15))
     page = MagicMock()
     page.goto = AsyncMock(return_value=MagicMock(status=200))
     page.content = AsyncMock(side_effect=[first, *feed_pages])
@@ -171,13 +191,30 @@ async def test_category_ends_at_the_last_page(tmp_path, caplog, feed_sizes, tota
     with caplog.at_level(logging.WARNING):
         scraper, products, loaded, charged = await _scrape_category(tmp_path, pages)
     assert len(products) == total
-    assert loaded == [CATEGORY] + [
-        f"{CATEGORY}/products.json?limit=15&page={n}" for n in range(2, 2 + len(feed_sizes))
+    assert loaded == [
+        f"{CATEGORY}/products.json?limit=15&page={n}" for n in range(1, 2 + len(feed_sizes))
     ]
     assert charged == len(loaded)  # no budget page without a page load
     assert scraper.suspected_blocks == 0
     assert list(tmp_path.iterdir()) == []
     assert caplog.records == []
+
+
+async def test_first_page_is_read_from_the_feed_with_old_prices(tmp_path) -> None:
+    item = _fixture_items(1, 500)[0]
+    item["variants"] = [{"price": "208.00", "compare_at_price": "298.00"}]
+    first = _feed_html([item])
+    page = MagicMock()
+    page.goto = AsyncMock(return_value=MagicMock(status=200))
+    page.content = AsyncMock(return_value=first)
+    page.mouse.wheel = AsyncMock()
+    with patch("asyncio.sleep", new_callable=AsyncMock):
+        [product] = await get_scraper_for_store("AloYoga").scrape(
+            page, CATEGORY, [], max_pages=10, debug_dir=tmp_path
+        )
+    assert page.goto.await_args_list[0].args[0] == f"{CATEGORY}/products.json?limit=15&page=1"
+    assert product.original_price_amount == Decimal(298)
+    assert product.categories == [{"url": CATEGORY, "tags": []}]
 
 
 async def test_full_page_with_a_dropped_product_is_not_the_last(tmp_path) -> None:

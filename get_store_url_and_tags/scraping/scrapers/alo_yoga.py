@@ -1,10 +1,11 @@
 """Alo Yoga (Shopify) product listing scraper.
 
-Page 1 of a category is read from the JSON-LD the page publishes (15 products). The JSON-LD is
-the same on every ?page=N, so later pages are read from the collection's public
-`products.json?limit=15&page=N` feed (robots.txt allows it). A browser shows that JSON in a
-<pre> block, so the same browser flow reads both. A feed page with fewer than 15 products is the
-last one; after a full last page, the empty feed page that follows ends the category.
+Every page of a category is read from the collection's public
+`products.json?limit=15&page=N` feed (robots.txt allows it). The category page's JSON-LD is not
+used: it gives no old price, it is the same on every ?page=N, and it lists products in another
+order than the feed. A browser shows the feed's JSON in a <pre> block. A feed page with fewer
+than 15 products is the last one; after a full last page, the empty feed page that follows ends
+the category. parse_html still reads a saved category page through its JSON-LD.
 """
 
 import json
@@ -35,6 +36,14 @@ def _plain(amount: Decimal) -> str:
     return str(int(amount)) if amount == amount.to_integral_value() else str(amount)
 
 
+def _amount(value: object) -> Decimal | None:
+    """A feed price such as "208.00" as a number; None when it is absent or not a number."""
+    try:
+        return Decimal(str(value))
+    except InvalidOperation:
+        return None
+
+
 def _feed_json(soup: BeautifulSoup) -> dict | None:
     """The products.json payload when the page is that feed (JSON shown in a <pre>), else None."""
     pre = soup.find("pre")
@@ -62,13 +71,13 @@ class AloYogaScraper(BaseScraper):
         handle, title = item.get("handle"), item.get("title")
         if not handle or not title:
             return None
-        prices = []
+        prices = []  # (current, old) of each variant that has a current price
         for variant in item.get("variants") or []:
-            try:
-                prices.append(Decimal(str(variant.get("price"))))
-            except (InvalidOperation, ValueError):
-                continue
-        amount = min(prices) if prices else None
+            current = _amount(variant.get("price"))
+            if current is not None:
+                prices.append((current, _amount(variant.get("compare_at_price"))))
+        amount, was = min(prices, key=lambda pair: pair[0]) if prices else (None, None)
+        original = was if amount is not None and was is not None and was > amount else None
         images = [i["src"] for i in item.get("images") or [] if i.get("src")]
         return Product(
             store=self.store_name,
@@ -77,12 +86,16 @@ class AloYogaScraper(BaseScraper):
             item_link=f"{self.base_url}/products/{handle}",
             price=f"{_plain(amount)} USD" if amount is not None else None,
             price_amount=amount,
+            original_price_amount=original,
             currency="USD" if amount is not None else None,
             tags=tags,
         )
 
+    def first_page_url(self, url: str) -> str:
+        return _feed_url(url, 1)
+
     def next_page_url(self, soup: BeautifulSoup, current_url: str) -> str | None:
-        """From the HTML page: feed page 2. From a full feed page: the next feed page."""
+        """From a full feed page: the next feed page. From a page that is no feed: feed page 2."""
         feed = _feed_json(soup)
         if feed is None:
             return _feed_url(current_url, 2)
