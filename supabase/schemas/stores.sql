@@ -80,6 +80,11 @@ revoke all on public.stores from anon;
 revoke all on public.stores from authenticated;
 grant select on public.stores to authenticated;
 
+-- Signed-out users read the store names (same as migrations/20261231130000_anon_read_catalog.sql).
+grant select (name, domain) on public.stores to anon;
+drop policy if exists stores_select_anon on public.stores;
+create policy stores_select_anon on public.stores for select to anon using (true);
+
 revoke all on public.store_favorites from anon;
 revoke all on public.store_favorites from authenticated;
 grant select, insert, delete on public.store_favorites to authenticated;

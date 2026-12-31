@@ -27,6 +27,7 @@ To build a new, empty database, run these files in this order:
 17. `migrations/20261228180000_profiles_shopping_for_and_sizes.sql`
 18. `migrations/20261229120000_saved_items.sql`
 19. `migrations/20261231120000_shop_now_taps.sql`
+20. `migrations/20261231130000_anon_read_catalog.sql`
 
 - The schema files already hold the result of the catalog migrations, so those are not in the list.
 - `migrations/20260327205929_fix_function_search_path_advisors.sql` is not in the list either. It changes `insert_product_from_json`, which no longer exists, and `schemas/stores.sql` already has its other change.
@@ -53,7 +54,8 @@ Check: `bash supabase/tests/full_build.sh` (needs Docker; it runs the list, then
 ## Row level security
 
 - **Catalog** (`products`, `tags`, `product_tags`, `products_with_tags`): `authenticated` may `SELECT` only (see `products.sql`).
-- **`stores`**: `authenticated` may `SELECT` only. Rows are inserted/updated by **`upsert_product_from_json`** (service role / `security definer`), not by clients.
+- **Signed-out users** (`anon`): may run `search_catalog`, `search_catalog_facets` and `shuffled_products_by_store`, and read only the columns that they and the app need (not `products.raw`). No writes, and no access to `product_categories`, `product_images`, `products_with_tags`, profiles, favorites or lists.
+- **`stores`**: `authenticated` may `SELECT` only; `anon` may read `name` and `domain`. Rows are inserted/updated by **`upsert_product_from_json`** (service role / `security definer`), not by clients.
 - **`store_favorites`**: `authenticated` may `SELECT`, `INSERT`, `DELETE` only where `user_id = auth.uid()`.
 - **`product_favorites`, `lists`, `list_items`**: `authenticated` may read and write only its own rows; a list item belongs to the owner of its list. `anon` has no access.
 - **`shop_now_taps`**: no access for `anon` and `authenticated`. Both may run `count_shop_now_tap` (`security definer`), which adds to a count.
@@ -177,6 +179,8 @@ Migration: `migrations/20261226130000_shuffled_products_by_store.sql`. Rollback:
 `migrations/20261223150000_one_write_per_saved_product.sql` makes a save write each product row at most once. A save that brings nothing new (the payload equals `products.raw`, or only lacks some of its tags and category pages) changes only `last_seen_at`, `updated_at` and, once in 7 days, `product_categories.last_seen`. So a column changed by hand or by a migration stays until the store's payload changes (set `raw = '{}'` to force a rewrite). Rollback: `rollbacks/`. Check: `bash supabase/tests/batch_upsert.sh`.
 
 `migrations/20261223160000_drop_unused_indexes.sql` drops five indexes that no query needs, so a save writes less. Each drop locks its table for a moment: do not deploy during a scrape. Rollback: `rollbacks/`. Check: `bash supabase/tests/drop_unused_indexes.sh`.
+
+`migrations/20261231130000_anon_read_catalog.sql` lets signed-out users read the catalog and gives `anon` a 6 second statement timeout. A migration that drops and recreates a search or feed function, or makes one read a new column, must grant it to `anon` too. Do not deploy during a scrape. Rollback: `rollbacks/`. Check: `bash supabase/tests/anon_read_catalog.sh` (needs Docker).
 
 ## Product tags follow the category pages
 

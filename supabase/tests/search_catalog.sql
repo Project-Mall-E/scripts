@@ -149,11 +149,10 @@ begin
   perform pg_temp.check_that(public.catalog_stale_days() = 30, 'empty setting falls back to 30');
 end $$;
 
--- Roles: signed-in users may call both functions; anon may not.
+-- Roles: signed-in users may call both functions. anon_read_catalog.sh checks the rights of signed-out users.
 do $$
 begin
   perform pg_temp.check_that(has_function_privilege('authenticated', (select oid from pg_proc where proname = 'search_catalog'), 'execute'), 'authenticated may search');
-  perform pg_temp.check_that(not has_function_privilege('anon', (select oid from pg_proc where proname = 'search_catalog'), 'execute'), 'anon may not search');
   perform pg_temp.check_that(has_function_privilege('authenticated', (select oid from pg_proc where proname = 'search_catalog_facets'), 'execute'), 'authenticated may read facets');
 end $$;
 

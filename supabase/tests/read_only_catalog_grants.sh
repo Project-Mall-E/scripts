@@ -99,6 +99,8 @@ check_app_and_scrape() {  # $1 = label
 }
 
 load
+# The rights of signed-out users came later. anon_read_catalog.sh checks them.
+run "rollbacks/20261231130000_anon_read_catalog.down.sql"
 check_grants "schema"
 check_app_and_scrape schema
 

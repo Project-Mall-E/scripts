@@ -177,9 +177,10 @@ def test_new_tables_give_the_app_roles_nothing_by_default():
 def test_no_schema_file_gives_the_app_roles_write_access_to_the_catalog():
     for statement in _statements(PRODUCTS):
         if statement.startswith("grant ") and re.search(r"\b(anon|authenticated)\b", statement):
-            assert statement.startswith(
-                ("grant select on ", "grant execute on ", "grant usage on schema ")
-            )
+            # Reads only: a table or named columns, functions and the schema.
+            assert re.match(
+                r"grant (select( \([^()]*\))? on|execute on|usage on schema) ", statement
+            ), statement
 
 
 def test_grants_migration_turns_off_graphql():

@@ -27,6 +27,7 @@ order=(
   migrations/20261228180000_profiles_shopping_for_and_sizes.sql
   migrations/20261229120000_saved_items.sql
   migrations/20261231120000_shop_now_taps.sql
+  migrations/20261231130000_anon_read_catalog.sql
 )
 
 docker run -d --name "$name" -e POSTGRES_PASSWORD=x postgres:17-alpine >/dev/null
