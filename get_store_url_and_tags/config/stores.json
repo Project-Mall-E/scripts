@@ -318,6 +318,7 @@
       "homepage": "https://www.loft.com/",
       "domain": "loft.com",
       "discovery_strategy": "auto",
+      "disabled_reason": "PerimeterX bot check: category pages answer \"Access to this page has been denied.\" (checked 2026-12-31). Do not bypass; re-enable only with the store's permission.",
       "max_path_depth": 3
     }, 
     {
@@ -327,7 +328,8 @@
       "block_backoff_seconds": [120, 300],
       "homepage": "https://www.coach.com/shop/",
       "domain": "coach.com",
-      "discovery_strategy": "auto"
+      "discovery_strategy": "auto",
+      "disabled_reason": "Akamai bot check: headless gets HTTP 403 \"Access Denied\" and a headed browser gets a challenge page with no products (checked 2026-12-26). Do not bypass; re-enable only with the store's permission."
     },
     {
       "name": "Aritzia",
@@ -337,7 +339,8 @@
       "block_backoff_seconds": [120, 300],
       "homepage": "https://www.aritzia.com/us/en/clothing/",
       "domain": "aritzia.com",
-      "discovery_strategy": "links"
+      "discovery_strategy": "links",
+      "disabled_reason": "Bot challenge: robots.txt answers HTTP 403 \"Just a moment...\" (checked 2026-12-21). Do not bypass; re-enable only with the store's permission."
     },
     {
       "name": "Altar'dState",
@@ -381,7 +384,8 @@
       "homepage": "https://www.reformation.com/",
       "domain": "reformation.com",
       "extra_domains": ["thereformation.com"],
-      "discovery_strategy": "auto"
+      "discovery_strategy": "auto",
+      "disabled_reason": "Bot block: the store answers HTTP 403 after a page or two (checked 2026-12-21). Do not bypass; re-enable only with the store's permission."
     },
     {
       "name": "Nike",

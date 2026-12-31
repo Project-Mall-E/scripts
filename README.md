@@ -16,6 +16,7 @@ One command runs every enabled store (a store with `disabled_reason` is skipped)
 mall-e-scrape --store-in-database --summary-json <path>/summary.json --delete-stale-items 14
 ```
 
+- Disabled, because a bot check blocks them: Loft, Coach, Aritzia, Reformation, Anthropologie and Altar'd State. `disabled_reason` in `config/stores.json` gives the block and the date. To enable a store again, remove it.
 - Abercrombie reads only the categories in its `category_allow_list` in `config/stores.json`.
 - Each store saves its products after every 10 category URLs (`save_every_category_urls`), before the product page stages and when it is done. A run that stops loses at most the products since the last save; product page data read since the listings were saved is lost too. The stale delete runs only at the end. Page counts and blocks are written as they happen.
 - Stores stop on their own after 3 blocks, when the 500-page daily page budget is used, or when no parser fits. Do not add proxies or other ways around a block.

@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from get_store_url_and_tags.config import Config, Settings
+from get_store_url_and_tags.config import Config, Settings, load_config
 from get_store_url_and_tags.models import DiscoveredURL, StoreLink
 from get_store_url_and_tags.models.store import StoreDefinition
 from get_store_url_and_tags.orchestrator import DiscoveryOrchestrator
@@ -176,6 +176,22 @@ async def test_discover_store_disabled_is_skipped_with_one_log_line(caplog) -> N
     orch._sitemap_discovery.discover.assert_not_called()
     msgs = [r.getMessage() for r in caplog.records if "Off" in r.getMessage()]
     assert len(msgs) == 1 and "blocks bots" in msgs[0]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("name", ["Loft", "Coach", "Aritzia", "Reformation"])
+async def test_blocked_store_in_shipped_config_loads_nothing(name: str) -> None:
+    store = next(s for s in load_config().stores if s.name == name)
+    orch = _orch_with_empty_strategies(store)
+    orch.robots_checker.refusal = AsyncMock(return_value=None)
+
+    assert await orch._discover_store(store) == []
+
+    assert store.disabled_reason
+    orch.robots_checker.refusal.assert_not_called()
+    orch._sitemap_discovery.discover.assert_not_called()
+    orch._nav_discovery.discover.assert_not_called()
+    orch._link_discovery.discover.assert_not_called()
 
 
 def _stores(n: int) -> list[StoreDefinition]:
