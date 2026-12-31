@@ -95,6 +95,8 @@ def test_another_colour_stays_a_separate_product() -> None:
         ("Gap", UNDERWEAR),
         ("AmericanEagle", "https://www.ae.com/us/en/p/polo"),
         ("AmericanEagle", f"https://example.com/p/{TAIL}"),
+        # A refused http address must not take the place of the https one in a merge.
+        ("AmericanEagle", UNDERWEAR.replace("https:", "http:")),
         ("AmericanEagle", None),
     ],
 )

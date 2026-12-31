@@ -10,7 +10,7 @@ import re
 _KEY_IN_LINK = {
     # .../p/<menu path>/<name>/<style>_<style>_<colour>
     "AmericanEagle": re.compile(
-        r"^https?://(?:www\.)?ae\.com/(?:[^?#]*/)?p/(?:[^?#]*/)?(\d+_\d+_\d+)/?(?:[?#]|$)"
+        r"^https://(?:www\.)?ae\.com/(?:[^?#]*/)?p/(?:[^?#]*/)?(\d+_\d+_\d+)/?(?:[?#]|$)"
     ),
 }
 
