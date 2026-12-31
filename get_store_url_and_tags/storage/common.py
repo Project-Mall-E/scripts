@@ -8,7 +8,7 @@ from typing import Any
 def item_to_dict(item: Any) -> dict[str, Any]:
     """Convert a Product-like item to a plain dict for persistence.
 
-    Decimal values become floats so the dict is JSON and Firestore safe.
+    Decimal values become floats so the dict is JSON safe.
     """
     if is_dataclass(item) and not isinstance(item, type):
         data = asdict(item)

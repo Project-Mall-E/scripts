@@ -17,8 +17,6 @@ uv run mall-e-scrape --stores AmericanEagle --max-urls-per-shop 1
 
 **After you upgrade Playwright, run `playwright install chromium` again.** Each Playwright version needs the browser build it was released with. Skipping this gives a "browser executable not found" error on the first run.
 
-The Firestore storage backend needs an extra: `uv sync --extra firestore`. Supabase and the default backend need nothing more.
-
 To change a dependency, edit `pyproject.toml`, run `uv lock`, and commit `uv.lock`.
 
 **VS Code / Cursor:** The repo includes `.vscode/launch.json` with run configurations: default (parallel), **sequential** (`--sequential`), and single-store. Use the Run and Debug panel to start with or without the sequential flag.
@@ -231,12 +229,9 @@ mall-e-scrape --dump-item-html --max-urls-per-shop 1 --stores AmericanEagle
 
 Each `--category` segment is normalized the same way as discovery tags (synonyms / casing). Tags on each URL are stored in **hierarchy order** (see `tagging/normalizer.py`), so multi-segment filters must appear in that same order as consecutive segments—single-segment filters (`New Arrivals`, `Bottoms`) are the most forgiving.
 
-**Storage backends (when using `--store-in-database`):** The backend is chosen by the `STORAGE_BACKEND` environment variable. Default is **Supabase**.
+**Storage (when using `--store-in-database`):** Products are saved to **Supabase**. `STORAGE_BACKEND` can be unset or `supabase`; any other value stops the run with an error.
 
-To use **Firestore** instead, set:
-- `STORAGE_BACKEND=firestore` (requires `secrets/firebase-serviceaccount.json`)
-
-For **Supabase** (default), set:
+Set:
 - `SUPABASE_URL` — e.g. `https://<project>.supabase.co`
 - `SUPABASE_SERVICE_ROLE_KEY` — your project’s service role key
 - `SUPABASE_UPSERT_BATCH_SIZE` — optional; products saved per call to `upsert_products_from_json` (default 200). A batch that hits the database statement timeout (code 57014) is sent once more after 5 seconds. A batch that still fails is split in halves until a part is saved or holds one product, so one bad product in 200 costs at most 18 calls. Each failed call is logged with its size, error code and duration. Needs migration `20261220140000_upsert_products_from_json.sql` on the database; without it every batch fails and is split down to single saves (slow but correct).
@@ -256,7 +251,6 @@ After discovery/scrape (and after upserts when `--store-in-database` is enabled)
 - **Only stores that finished are cleaned.** A store is also skipped when the crawl guard stopped it part way (block or budget; the log names the store and the reason) or when it scraped fewer URLs than discovery found (for example with `--max-urls-per-shop`). The pages it did not reach would otherwise look stale. A store that scraped all its URLs is cleaned as before.
 - **Not with `--disable-fetch-clothing-items`.** No store is refreshed then, so cleanup is skipped.
 - **Scope:** If you pass `--stores A,B`, only stores in that list are considered. The delete call always receives an explicit list of store names, never "all stores".
-- **Backend:** Implemented for **Supabase** only today. With `STORAGE_BACKEND=firestore`, the run logs an error and skips the delete (`NotImplementedError`).
 - **Credentials:** Uses the same env vars as upsert (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`); the service role is required to delete past RLS.
 
 Example:

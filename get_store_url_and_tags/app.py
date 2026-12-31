@@ -475,18 +475,21 @@ def _log_hidden_products(stores_filter: list[str] | None) -> None:
 
 
 def _get_storage_provider():
-    """Return the configured storage provider (Supabase or Firestore).
+    """Return the storage provider. Supabase is the only backend.
 
-    Default is Supabase unless `STORAGE_BACKEND=firestore`.
-    Used for `--store-in-database` upserts and for `--delete-stale-items` when configured.
+    Raises ValueError for any other `STORAGE_BACKEND` value, so a run does not save to a
+    database that the settings did not ask for.
+    Used for `--store-in-database` upserts and for `--delete-stale-items`.
     """
-    from .storage import FirestoreStorageProvider, SupabaseStorageProvider
+    from .storage import SupabaseStorageProvider
 
     backend = os.environ.get("STORAGE_BACKEND", "").strip().lower()
-    if backend == "firestore":
-        return FirestoreStorageProvider()
-    # Default to Supabase. Note: SupabaseStorageProvider will validate SUPABASE_URL /
-    # SUPABASE_SERVICE_ROLE_KEY when first used (e.g. `upsert()`).
+    if backend not in ("", "supabase"):
+        raise ValueError(
+            f"STORAGE_BACKEND={backend!r} is not supported. Use 'supabase' or leave it unset."
+        )
+    # SupabaseStorageProvider checks SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY when first
+    # used (e.g. `upsert()`).
     return SupabaseStorageProvider(
         url=os.environ.get("SUPABASE_URL"),
         key=os.environ.get("SUPABASE_SERVICE_ROLE_KEY"),

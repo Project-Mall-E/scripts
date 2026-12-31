@@ -12,7 +12,7 @@ from get_store_url_and_tags.app import _product_saver
 from get_store_url_and_tags.config import Settings, load_config
 from get_store_url_and_tags.models import Product, StoreLink
 from get_store_url_and_tags.scraping import orchestrator as module
-from get_store_url_and_tags.storage import FirestoreStorageProvider, SupabaseStorageProvider
+from get_store_url_and_tags.storage import SupabaseStorageProvider
 from get_store_url_and_tags.utils.crawl_guard import CrawlGuard
 
 
@@ -221,25 +221,6 @@ def test_the_saver_returns_the_products_that_failed() -> None:
     with patch("get_store_url_and_tags.app._get_storage_provider", return_value=provider):
         failed = _product_saver()(products)
     assert failed == [products[2], products[1]]
-
-
-@pytest.mark.parametrize("has_photos", [True, False])
-def test_firestore_listing_save_keeps_stored_page_data(has_photos: bool) -> None:
-    provider = FirestoreStorageProvider()
-    provider._client = MagicMock()
-    provider._collection = MagicMock()
-    doc = provider._collection.document.return_value
-    photos = [{"url": "stored.jpg"}] if has_photos else []
-    doc.get.return_value.to_dict.return_value = {"product_images": photos}
-    provider.upsert(replace(_product(1), item_image_links=["card.jpg"]))
-    update = doc.update.call_args.args[0]
-    assert update["price"] == "$1"
-    assert not {"description", "pdp_fetched_at", "product_images"} & set(update)
-    assert ("item_image_links" in update) is not has_photos
-
-    provider.upsert(replace(_product(1), description="New", pdp_fetched_at="2026-12-21"))
-    assert doc.update.call_args.args[0]["description"] == "New"
-    assert doc.update.call_args.args[0]["brand"] is None  # a page read replaces every field
 
 
 @pytest.mark.asyncio

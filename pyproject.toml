@@ -17,9 +17,6 @@ dependencies = [
     "supabase>=2.0.0",
 ]
 
-[project.optional-dependencies]
-firestore = ["firebase-admin>=6.0.0"]
-
 [project.scripts]
 mall-e-scrape = "get_store_url_and_tags.main:run"
 

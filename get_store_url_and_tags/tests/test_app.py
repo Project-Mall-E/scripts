@@ -44,12 +44,11 @@ def test_get_storage_provider_returns_supabase_by_default() -> None:
     assert isinstance(provider, SupabaseStorageProvider)
 
 
-def test_get_storage_provider_returns_firestore_when_explicit() -> None:
-    with patch.dict("os.environ", {"STORAGE_BACKEND": "firestore"}, clear=False):
-        provider = _get_storage_provider()
-    from get_store_url_and_tags.storage import FirestoreStorageProvider
-
-    assert isinstance(provider, FirestoreStorageProvider)
+@pytest.mark.parametrize("backend", ["firestore", "supabse"])
+def test_get_storage_provider_rejects_other_backends(backend: str) -> None:
+    with patch.dict("os.environ", {"STORAGE_BACKEND": backend}, clear=False):
+        with pytest.raises(ValueError, match=f"STORAGE_BACKEND='{backend}' is not supported"):
+            _get_storage_provider()
 
 
 def test_get_storage_provider_returns_supabase_when_configured() -> None:
