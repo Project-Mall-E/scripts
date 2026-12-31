@@ -19,6 +19,7 @@ from ..tagging.size_ranges import add_name_types, apply_size_ranges
 from ..utils.browser import BrowserPool, DisplayError
 from ..utils.crawl_guard import DEFAULT_SUSPECT_BLOCK_BYTES, CrawlGuard
 from ..utils.logger import get_logger
+from ..utils.product_key import product_key
 from .link_check import LinkCheck
 from .pdp import PdpEnricher
 from .scene7 import GalleryConfig, Scene7Gallery
@@ -72,15 +73,15 @@ def _extend_unique(target: list, extra: list) -> None:
 
 def merge_duplicate_products(products: list[Product]) -> tuple[list[Product], int]:
     """
-    Merge products that share a link into one, keeping first-seen order and
-    the union of tags, image links and descriptions. Returns (merged, duplicates_merged).
-    Products without a link are kept as they are.
+    Merge products that share a link, or a store's product key, into one, keeping first-seen
+    order and the first link, and the union of tags, image links and descriptions.
+    Returns (merged, duplicates_merged). Products without a link are kept as they are.
     """
     merged: list[Product] = []
     by_key: dict[str, Product] = {}
     duplicates = 0
     for product in products:
-        key = _link_key(product.item_link)
+        key = product_key(product.store, product.item_link) or _link_key(product.item_link)
         if key is None:
             merged.append(product)
             continue
@@ -547,7 +548,7 @@ class ScrapingOrchestrator:
         if saver is not None:
             await saver.save(products, last=True)
         logger.info(
-            "[%s] Merged %d duplicate products (same link on several pages); %d unique products",
+            "[%s] Merged %d duplicate products (same product on several pages); %d unique products",
             store_name,
             merged_count,
             len(products),

@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from ..utils.logger import get_logger
+from ..utils.product_key import product_key, store_of_keyed_link
 from .base import StorageProvider
 from .common import item_to_dict
 
@@ -14,6 +15,7 @@ logger = get_logger(__name__)
 
 PDP_LOOKUP_CHUNK = 100  # URLs per query: keeps the request URL short
 ENRICH_PAGE_SIZE = 1000  # rows asked for in each enrich read
+SAVED_LINKS_PAGE_SIZE = 1000  # rows asked for in each read of a store's saved addresses
 DEFAULT_UPSERT_BATCH_SIZE = 200  # products per call; override with SUPABASE_UPSERT_BATCH_SIZE
 STATEMENT_TIMEOUT_CODE = "57014"  # Postgres cancelled the statement after its time limit
 TIMEOUT_RETRY_WAIT_SECONDS = 5.0  # lets a save that holds the same rows finish
@@ -34,6 +36,8 @@ class SupabaseStorageProvider(StorageProvider):
         self._client: Any = None
         self._batch_size = batch_size or _env_batch_size()
         self._sleep = sleep
+        # store -> product key -> the address its row is stored under; read once for each store
+        self._saved_links: dict[str, dict[str, str]] = {}
 
     def _ensure_client(self) -> None:
         if self._client is not None:
@@ -56,6 +60,7 @@ class SupabaseStorageProvider(StorageProvider):
         url = data.get("item_link")
         if not url:
             raise ValueError("item must have an 'item_link' field")
+        data["item_link"] = self._stored_link(data.get("store", ""), url)
         self._client.rpc("upsert_product_from_json", {"p": data}).execute()
 
     def upsert_many(self, items: list[Any], failed_items: list[Any] | None = None) -> int:
@@ -71,6 +76,7 @@ class SupabaseStorageProvider(StorageProvider):
         for item in items:
             data = item_to_dict(item)
             if data.get("item_link"):
+                data["item_link"] = self._stored_link(data.get("store", ""), data["item_link"])
                 rows.append(data)
                 sources[id(data)] = item
             else:
@@ -121,6 +127,38 @@ class SupabaseStorageProvider(StorageProvider):
             return e
         return None
 
+    def _stored_link(self, store: str, link: str) -> str:
+        """The address to save the product under: the one its row already has, else `link`.
+        A failed read raises, so that no second row is written for a product that has one."""
+        key = product_key(store, link)
+        if key is None:
+            return link
+        if store not in self._saved_links:
+            self._saved_links[store] = self._read_saved_links(store)
+        return self._saved_links[store].get(key, link)
+
+    def _read_saved_links(self, store: str) -> dict[str, str]:
+        links: dict[str, str] = {}
+        last_id: int | None = None
+        while True:
+            q = (
+                self._client.from_("products")
+                .select("id,item_link")
+                .eq("store", store)
+                .order("id")
+                .limit(SAVED_LINKS_PAGE_SIZE)
+            )
+            if last_id is not None:
+                q = q.gt("id", last_id)
+            rows = q.execute().data or []
+            if not rows:
+                return links
+            last_id = rows[-1]["id"]
+            for row in rows:
+                key = product_key(store, row["item_link"])
+                if key is not None:
+                    links.setdefault(key, row["item_link"])  # of two rows, the older one
+
     def get_by_url(self, url: str) -> dict | None:
         self._ensure_client()
         resp = (
@@ -138,8 +176,14 @@ class SupabaseStorageProvider(StorageProvider):
     def get_pdp_fetched_at(self, urls: list[str]) -> dict[str, str | None]:
         self._ensure_client()
         found: dict[str, str | None] = {}
-        for start in range(0, len(urls), PDP_LOOKUP_CHUNK):
-            chunk = urls[start : start + PDP_LOOKUP_CHUNK]
+        asked: dict[str, list[str]] = {}  # stored address -> the addresses asked for
+        for url in urls:
+            store = store_of_keyed_link(url)
+            stored = self._stored_link(store, url) if store else url
+            asked.setdefault(stored, []).append(url)
+        lookups = list(asked)
+        for start in range(0, len(lookups), PDP_LOOKUP_CHUNK):
+            chunk = lookups[start : start + PDP_LOOKUP_CHUNK]
             resp = (
                 self._client.from_("products")
                 .select("item_link,pdp_fetched_at")
@@ -147,7 +191,8 @@ class SupabaseStorageProvider(StorageProvider):
                 .execute()
             )
             for row in resp.data or []:
-                found[row["item_link"]] = row.get("pdp_fetched_at")
+                for url in asked.get(row["item_link"], []):
+                    found[url] = row.get("pdp_fetched_at")
         return found
 
     def list_enrichment_stores(self) -> list[str]:
