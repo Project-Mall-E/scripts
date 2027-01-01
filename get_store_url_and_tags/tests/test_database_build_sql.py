@@ -45,5 +45,3 @@ def test_saved_items_migration_matches_the_schema_file():
     assert definition("migrations/20261229120000_saved_items.sql") == definition(
         "schemas/saved_items.sql"
     )
-
-

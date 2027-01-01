@@ -57,26 +57,12 @@ def test_schema_file_has_the_same_functions():
     assert "search_doc tsvector" in schema
 
 
-
-
-
-
-
-
-
-
-
-
-
-
 def test_schema_file_has_the_newest_products_function_of_the_migration():
     migration = (
         SUPABASE / "migrations" / "20261223140000_newest_products_by_store.sql"
     ).read_text()
     function = migration[migration.index("create or replace function") :]
     assert function in PRODUCTS.read_text()
-
-
 
 
 def test_schema_file_has_the_list_filter_functions_of_the_migration():
@@ -100,8 +86,6 @@ def test_schema_file_has_the_list_filter_functions_of_the_migration():
     feed = (SUPABASE / "migrations" / "20270101200000_feed_from_search_copy.sql").read_text()
     start = feed.index("create or replace function public.shuffled_products_by_store(")
     assert feed[start : feed.index("$func$;", start)] in schema
-
-
 
 
 def test_schema_file_has_the_tag_functions_of_the_migration():
@@ -133,15 +117,3 @@ def test_schema_file_has_the_tag_functions_of_the_migration():
         start = migration.index(f"create or replace function public.{start_of}")
         end = migration.index(end_of, start)
         assert migration[start:end] in schema
-
-
-
-
-
-
-
-
-
-
-
-
