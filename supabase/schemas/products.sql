@@ -85,6 +85,10 @@ create table if not exists public.products (
 );
 
 create index if not exists idx_products_store on public.products (store);
+-- shuffled_products_by_store reads every product of the asked stores from idx_products_listing. The read
+-- stays index-only only for pages that vacuum has marked all-visible, and a scrape updates most rows. With
+-- the default (20% dead rows) the feed read thousands of table pages and got near the statement timeout.
+alter table public.products set (autovacuum_vacuum_scale_factor = 0.05);
 create index if not exists idx_products_item_name_trgm
   on public.products using gin (item_name gin_trgm_ops);
 
@@ -1549,6 +1553,8 @@ stable
 security invoker
 set search_path = public, extensions, pg_catalog
 set plan_cache_mode = force_custom_plan
+-- The sorts of a call for all stores hold every matching product. With the small default they go to disk.
+set work_mem = '16MB'
 as $func$
 declare
   lim int := greatest(1, least(coalesce(page_size, 20), 100));
@@ -1593,7 +1599,8 @@ begin
     select c.store as name, c.id,
       case when recent_pool is null then 0
         else row_number() over (partition by c.store order by c.id desc) end as age,
-      case when listed then public.catalog_match_level(c.facets, flt) else 0 end as lvl
+      -- With "only", each row that passes the filter below has level 0.
+      case when prefer then public.catalog_match_level(c.facets, flt) else 0 end as lvl
     from public.products c
     where c.store = any(wanted)
       and c.last_seen_at >= cutoff

@@ -28,6 +28,7 @@ To build a new, empty database, run these files in this order:
 18. `migrations/20261229120000_saved_items.sql`
 19. `migrations/20261231120000_shop_now_taps.sql`
 20. `migrations/20261231130000_anon_read_catalog.sql`
+21. `migrations/20270101120000_faster_home_feed.sql`
 
 - The schema files already hold the result of the catalog migrations, so those are not in the list.
 - `migrations/20260327205929_fix_function_search_path_advisors.sql` is not in the list either. It changes `insert_product_from_json`, which no longer exists, and `schemas/stores.sql` already has its other change.
@@ -175,6 +176,8 @@ Migration: `migrations/20261223140000_newest_products_by_store.sql`. Rollback: `
 - `cursors`: JSON, store name to the `id` and `pool_floor` of the last row you got, for example `{"AloYoga": {"id": 1234, "floor": 900}}`. Keep `seed` and the filters the same for the next page.
 
 Migration: `migrations/20261226130000_shuffled_products_by_store.sql`. Rollback: `rollbacks/`. Check: `bash supabase/tests/shuffled_products_by_store.sh`.
+
+Speed: the feed reads every product of the asked stores, from `idx_products_listing`. That read skips the table only for pages that vacuum has marked all-visible, so `products` is vacuumed at 5% dead rows (`migrations/20270101120000_faster_home_feed.sql`, check: `bash supabase/tests/faster_home_feed.sh`).
 
 `migrations/20261223150000_one_write_per_saved_product.sql` makes a save write each product row at most once. A save that brings nothing new (the payload equals `products.raw`, or only lacks some of its tags and category pages) changes only `last_seen_at`, `updated_at` and, once in 7 days, `product_categories.last_seen`. So a column changed by hand or by a migration stays until the store's payload changes (set `raw = '{}'` to force a rewrite). Rollback: `rollbacks/`. Check: `bash supabase/tests/batch_upsert.sh`.
 
