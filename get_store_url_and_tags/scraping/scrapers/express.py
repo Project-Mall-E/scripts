@@ -35,7 +35,7 @@ class ExpressScraper(CardScraper):
     link_selectors = ["a[data-product-id]"]
     ready_selector = "div[data-product-sku] .price__price"
     # Product photos only; color swatches are the same path with `_s?`.
-    image_keep = staticmethod(lambda url: "/expressfashion/" in url and "_s?" not in url)  # type: ignore[assignment]
+    image_keep = staticmethod(lambda url: "/expressfashion/" in url and "_s?" not in url)
 
     def parse_html(self, soup: BeautifulSoup, tags: list[str]) -> list[Product]:
         products: list[Product] = []

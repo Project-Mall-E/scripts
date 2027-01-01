@@ -38,7 +38,7 @@ class KendraScottScraper(CardScraper):
     ready_selector = GRID_CARD
     image_attrs = ("src",)  # srcset repeats the same photo at many widths
     # Product photos only, not the badge and heart icons.
-    image_keep = staticmethod(lambda url: "/Catalogs/" in url)  # type: ignore[assignment]
+    image_keep = staticmethod(lambda url: "/Catalogs/" in url)
 
     def extract_price(self, card: Tag) -> str | None:
         """The current price, with the price before the discount in front of it when there is one."""

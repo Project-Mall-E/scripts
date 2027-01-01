@@ -84,7 +84,7 @@ class JCrewScraper(CardScraper):
     ready_selector = CARD
     image_attrs = ("src",)  # srcset repeats the same photo at many widths
     # Product photos only; the colour swatches end in `_sw`.
-    image_keep = staticmethod(lambda url: not urlsplit(url).path.endswith("_sw"))  # type: ignore[assignment]
+    image_keep = staticmethod(lambda url: not urlsplit(url).path.endswith("_sw"))
 
     async def scrape(self, page, url: str, tags: list[str], *args, **kwargs):
         return await super().scrape(page, url, _page_tags(url, tags), *args, **kwargs)

@@ -32,7 +32,7 @@ class TagExtractor:
 
     def _compile_patterns(self) -> dict[str, dict[str, re.Pattern]]:
         """Pre-compile regex patterns for performance."""
-        compiled = {}
+        compiled: dict[str, dict[str, re.Pattern]] = {}
 
         for dimension, tags in self.rules.items():
             compiled[dimension] = {}

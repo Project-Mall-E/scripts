@@ -117,12 +117,9 @@ def load_config(config_path: str | None = None) -> Config:
     Returns:
         Loaded Config object
     """
-    if config_path is None:
-        config_path = Path(__file__).parent / "stores.json"
-    else:
-        config_path = Path(config_path)
+    path = Path(__file__).parent / "stores.json" if config_path is None else Path(config_path)
 
-    with open(config_path) as f:
+    with open(path) as f:
         data = json.load(f)
 
     stores = [

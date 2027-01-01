@@ -32,7 +32,7 @@ class CarharttScraper(CardScraper):
     link_selectors = ["a.product-name-link", "a.cx-product-image-container"]
     ready_selector = CARD
     # Keep only product photos: a card shows badges before the photo, with ever new file names.
-    image_keep = staticmethod(_is_product_photo)  # type: ignore[assignment]
+    image_keep = staticmethod(_is_product_photo)
 
     def extract_price(self, card):
         """A marked-down card shows the old price struck through above the new one: save both,

@@ -43,7 +43,7 @@ class CardScraper(BaseScraper):
     link_selectors: ClassVar[list[str]] = ["a"]
     ready_selector: ClassVar[str | None] = None
     image_attrs: ClassVar[tuple[str, ...]] = DEFAULT_ATTRS
-    image_keep: ClassVar = None
+    image_keep: ClassVar["staticmethod[[str], bool] | None"] = None
     title_noise_words: ClassVar[frozenset[str]] = frozenset()
 
     def __init_subclass__(cls, **kwargs):

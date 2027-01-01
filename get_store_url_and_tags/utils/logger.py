@@ -33,7 +33,7 @@ def setup_logging(
         directory.mkdir(parents=True, exist_ok=True)
         log_file = str(directory / f"discovery_{datetime.now():%Y%m%d}.log")
 
-    handlers = []
+    handlers: list[logging.Handler] = []
 
     file_handler = logging.FileHandler(log_file, encoding="utf-8")
     file_handler.setLevel(level)

@@ -20,6 +20,7 @@ from ..utils.browser import BrowserPool, DisplayError
 from ..utils.crawl_guard import DEFAULT_SUSPECT_BLOCK_BYTES, CrawlGuard
 from ..utils.logger import get_logger
 from ..utils.product_key import product_key
+from .base import BaseScraper
 from .link_check import LinkCheck
 from .pdp import PdpEnricher
 from .scene7 import GalleryConfig, Scene7Gallery
@@ -367,7 +368,7 @@ class ScrapingOrchestrator:
         """Scrape all entries for one store on one page."""
         products: list[Product] = []
         stats = self.store_stats.setdefault(store_name, ScrapeStats())
-        scraper = None
+        scraper: BaseScraper | None = None
         is_fallback = False
         probe_reason: str | None = None
         check = LinkCheck(
@@ -448,10 +449,11 @@ class ScrapingOrchestrator:
                 )
                 logger.info("Found %d products at %s", len(batch), entry.url)
                 add_name_types(batch, store_name, entry.url, entry.tags)
-                if batch and saver is None:
-                    self.guard.mark_category_fetched(entry.url)
-                elif batch:
-                    saver.category_scraped(entry.url)
+                if batch:
+                    if saver is None:
+                        self.guard.mark_category_fetched(entry.url)
+                    else:
+                        saver.category_scraped(entry.url)
                 elif not self.guard.is_stopped(store_name):
                     # Read and empty. A page a block or the budget stopped is not marked.
                     self.guard.mark_category_tried(entry.url)
@@ -656,8 +658,9 @@ class ScrapingOrchestrator:
             if sequential:
                 all_products = []
                 for store_name, store_entries in per_store:
-                    result = await self._scrape_one_store(store_name, store_entries, semaphore)
-                    all_products.extend(result)
+                    all_products.extend(
+                        await self._scrape_one_store(store_name, store_entries, semaphore)
+                    )
             else:
                 results = await asyncio.gather(
                     *[
@@ -670,8 +673,15 @@ class ScrapingOrchestrator:
                 )
                 all_products = []
                 for (store_name, _), result in zip(per_store, results, strict=False):
-                    if isinstance(result, Exception):
-                        logger.error("[%s] Scraping failed: %s", store_name, result, exc_info=True)
+                    # Not only Exception: a task cancelled on its own gives a CancelledError
+                    # here. Cancelling the whole run still raises from gather.
+                    if isinstance(result, BaseException):
+                        reason = str(result) or type(result).__name__
+                        stats = self.store_stats.setdefault(store_name, ScrapeStats())
+                        stats.error = reason  # the run summary reads it
+                        logger.error(
+                            "[%s] Scraping failed: %s", store_name, reason, exc_info=result
+                        )
                     else:
                         all_products.extend(result)
             # A last save that failed has no later save to repeat it, so try once more.

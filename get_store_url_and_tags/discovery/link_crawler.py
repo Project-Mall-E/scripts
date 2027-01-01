@@ -84,7 +84,7 @@ class LinkCrawlerDiscovery(DiscoveryStrategy):
 
     async def _get_page_metadata(self, page: Page) -> dict:
         """Extract page title and breadcrumb text."""
-        metadata = {"title": None, "breadcrumbs": None}
+        metadata: dict[str, str | None] = {"title": None, "breadcrumbs": None}
 
         try:
             metadata["title"] = await page.title()

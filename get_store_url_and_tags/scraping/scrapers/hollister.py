@@ -33,7 +33,7 @@ class HollisterScraper(CardScraper):
         '[data-testid="product-card-link"]',
         '[data-testid="catalog-product-card-image-link"]',
     ]
-    image_keep = staticmethod(_is_product_photo)  # type: ignore[assignment]
+    image_keep = staticmethod(_is_product_photo)
 
     def extract_price(self, card):
         return visible_price(card) or super().extract_price(card)

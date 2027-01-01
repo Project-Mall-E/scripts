@@ -57,26 +57,6 @@ files = ["get_store_url_and_tags"]
 module = "get_store_url_and_tags.tests.*"
 ignore_errors = true
 
-[[tool.mypy.overrides]]
-# Existing type errors, kept out of the first pass so the gate can be switched on.
-# Follow-up: remove one module at a time. Most are BeautifulSoup attribute types,
-# Playwright handles typed as None, and asyncio.gather results mixed with exceptions.
-module = [
-    "get_store_url_and_tags.utils.logger",
-    "get_store_url_and_tags.utils.retry",
-    "get_store_url_and_tags.filters.robots_checker",
-    "get_store_url_and_tags.scraping.scrapers.american_eagle",
-    "get_store_url_and_tags.scraping.scrapers.abercrombie",
-    "get_store_url_and_tags.config",
-    "get_store_url_and_tags.tagging.rules",
-    "get_store_url_and_tags.scraping.scrapers",
-    "get_store_url_and_tags.discovery.navigation",
-    "get_store_url_and_tags.discovery.link_crawler",
-    "get_store_url_and_tags.scraping.orchestrator",
-    "get_store_url_and_tags.orchestrator",
-]
-ignore_errors = true
-
 [tool.pytest.ini_options]
 # Async tests carry no @pytest.mark.asyncio; without auto mode pytest skips them as
 # unsupported and reports them failed (53 tests on 2026-12-20).

@@ -32,14 +32,10 @@ def retry_with_backoff(
     def decorator(func: Callable) -> Callable:
         @functools.wraps(func)
         async def wrapper(*args, **kwargs) -> Any:
-            last_exception = None
-
             for attempt in range(max_retries + 1):
                 try:
                     return await func(*args, **kwargs)
                 except exceptions as e:
-                    last_exception = e
-
                     if attempt == max_retries:
                         logger.error(
                             "%s failed after %s attempts: %s",
@@ -59,7 +55,8 @@ def retry_with_backoff(
                     )
                     await asyncio.sleep(delay)
 
-            raise last_exception
+            # Every pass returns, raises or goes on, so only an empty range gets here.
+            raise ValueError(f"max_retries must be 0 or more, not {max_retries}")
 
         return wrapper
 
@@ -88,14 +85,10 @@ async def retry_async(
     Returns:
         The return value of the function
     """
-    last_exception = None
-
     for attempt in range(max_retries + 1):
         try:
             return await coro_func(*args, **kwargs)
         except exceptions as e:
-            last_exception = e
-
             if attempt == max_retries:
                 raise
 
@@ -103,4 +96,5 @@ async def retry_async(
             logger.warning("Attempt %s failed: %s. Retrying in %.1fs...", attempt + 1, e, delay)
             await asyncio.sleep(delay)
 
-    raise last_exception
+    # Every pass returns, raises or goes on, so only an empty range gets here.
+    raise ValueError(f"max_retries must be 0 or more, not {max_retries}")

@@ -343,8 +343,11 @@ class DiscoveryOrchestrator:
                 return_exceptions=True,
             )
             for store, result in zip(stores_to_process, results, strict=False):
-                if isinstance(result, Exception):
-                    logger.error("[%s] Discovery failed: %s", store.name, result, exc_info=True)
+                # Not only Exception: a task cancelled on its own gives a CancelledError here.
+                # Cancelling the whole run still raises from gather.
+                if isinstance(result, BaseException):
+                    reason = str(result) or type(result).__name__
+                    logger.error("[%s] Discovery failed: %s", store.name, reason, exc_info=result)
                 else:
                     all_discovered.extend(result)
 

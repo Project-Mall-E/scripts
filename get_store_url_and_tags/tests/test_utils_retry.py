@@ -1,6 +1,6 @@
 """Tests for utils.retry."""
 
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -89,3 +89,21 @@ async def test_retry_async_final_failure() -> None:
     with patch("asyncio.sleep"):
         with pytest.raises(ValueError, match="final"):
             await retry_async(fail, max_retries=2, exceptions=(ValueError,))
+
+
+@pytest.mark.asyncio
+async def test_retry_async_negative_max_retries_says_so() -> None:
+    func = AsyncMock()
+
+    with pytest.raises(ValueError, match="max_retries must be 0 or more, not -1"):
+        await retry_async(func, max_retries=-1)
+    func.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_retry_with_backoff_negative_max_retries_says_so() -> None:
+    func = AsyncMock(__name__="func")
+
+    with pytest.raises(ValueError, match="max_retries must be 0 or more, not -2"):
+        await retry_with_backoff(max_retries=-2)(func)()
+    func.assert_not_called()

@@ -1,5 +1,6 @@
 """Tests for orchestrator."""
 
+import asyncio
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -326,3 +327,25 @@ async def test_allow_list_logs_a_missing_url_and_goes_on(caplog) -> None:
 async def test_store_without_allow_list_keeps_every_url() -> None:
     found = _sitemap_urls("womens", "new")
     assert await _discover_with_list([], found) == found
+
+
+async def test_cancelled_discovery_task_keeps_the_other_stores(caplog) -> None:
+    first, second = _stores(2)
+    config = Config(stores=[first, second], settings=Settings(store_start_jitter_seconds=0.0))
+    orch = DiscoveryOrchestrator(config=config)
+    found = DiscoveredURL(url="https://b.com/womens", store_name=second.name)
+
+    async def discover(store):
+        if store.name == first.name:
+            raise asyncio.CancelledError
+        return [found]
+
+    orch._discover_store = discover
+    with patch(
+        "get_store_url_and_tags.orchestrator.pipeline_process", new_callable=AsyncMock
+    ) as pipeline:
+        pipeline.return_value = []
+        await orch.run()
+
+    assert pipeline.call_args.args[0] == [found]
+    assert f"[{first.name}] Discovery failed: CancelledError" in caplog.text

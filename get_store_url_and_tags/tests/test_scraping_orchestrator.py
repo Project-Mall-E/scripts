@@ -1,5 +1,6 @@
 """Tests for scraping.orchestrator."""
 
+import asyncio
 import json
 import time
 from dataclasses import replace
@@ -533,3 +534,40 @@ def test_state_from_before_tries_were_kept_orders_by_fetch_time(tmp_path) -> Non
     fetched = time.time() - 3600
     path.write_text(json.dumps({"category_fetched_at": {"https://a.com/c/1": fetched}}))
     assert CrawlGuard(state_path=path).category_last_read("https://a.com/c/1") == fetched
+
+
+async def test_cancelled_store_task_keeps_the_other_stores(sample_product) -> None:
+    entries = [
+        StoreLink(name="StoreA", url="https://a.com/1", tags=[]),
+        StoreLink(name="StoreB", url="https://b.com/1", tags=[]),
+    ]
+    orch = ScrapingOrchestrator(headless=True, pool=MagicMock())
+
+    async def one_store(store_name, store_entries, semaphore, wait_first=False):
+        if store_name == "StoreA":
+            raise asyncio.CancelledError
+        return [sample_product]
+
+    orch._scrape_one_store = one_store
+
+    assert await orch.run(entries) == [sample_product]
+    assert orch.store_stats["StoreA"].error == "CancelledError"
+    assert "StoreB" not in orch.store_stats
+
+
+async def test_cancelling_the_run_still_cancels_it() -> None:
+    entries = [StoreLink(name="StoreA", url="https://a.com/1", tags=[])]
+    orch = ScrapingOrchestrator(headless=True, pool=MagicMock())
+    started = asyncio.Event()
+
+    async def one_store(store_name, store_entries, semaphore, wait_first=False):
+        started.set()
+        await asyncio.Event().wait()
+
+    orch._scrape_one_store = one_store
+    task = asyncio.create_task(orch.run(entries))
+    await started.wait()
+    task.cancel()
+
+    with pytest.raises(asyncio.CancelledError):
+        await task
