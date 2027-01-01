@@ -1,6 +1,6 @@
 ---
 name: run-creating_new_scraper_parsers 
-description: Instructions for using the HTML dump feature to create new content parsers in the scrapers/ per-store structure. Includes virtualenv setup.
+description: Instructions for using the HTML dump feature to create new content parsers in the scrapers/ per-store structure. Includes the setup steps.
 ---
 
 # Creating New Scraper Parsers
@@ -9,15 +9,7 @@ This skill helps you create new website product parsers using the HTML dump feat
 
 ## Prerequisites
 
-### Virtualenv
-Commands below assume the project virtualenv is activated. From the package root (`scripts/get_store_url_and_tags`):
-
-```bash
-cd scripts/get_store_url_and_tags
-source .venv/bin/activate   # or: . venv/bin/activate
-```
-
-After activation, use `python main.py` (or `python -m get_store_url_and_tags` when run with `PYTHONPATH` set from repo root).
+Follow [Setup](../../../README.md#setup) in the package README. Run the commands below from the repo root.
 
 ### Scraper layout (examples)
 - `scraping/scrapers/american_eagle.py` → American Eagle
@@ -33,11 +25,10 @@ The main entry point supports dumping raw HTML with `--dump-item-html` so you ca
 Run the pipeline for the target store with HTML dump and a single URL per shop to speed things up:
 
 ```bash
-# from scripts/get_store_url_and_tags with venv activated
-python main.py --stores <StoreName> --max-urls-per-shop 1 --dump-item-html
+uv run mall-e-scrape --stores <StoreName> --max-urls-per-shop 1 --dump-item-html
 ```
 
-This creates a `debug/` directory with files named `<url>-dump.html`.
+This writes `<url>-dump.html` files in `get_store_url_and_tags/debug/`.
 
 ---
 
@@ -55,73 +46,30 @@ Note the selectors for:
 
 ---
 
-## Step 3: Implement the scraper
+## Step 3: Implement and register the scraper
 
-1. Create `scraping/scrapers/<store_slug>.py` with a `CardScraper` subclass (`scraping/card_scraper.py`).
-2. Set `STORE_NAME` (must match the store name in config, e.g. `"Loft"`), `BASE_URL` and the selectors from Step 2. Selector lists are tried in order; the first match wins.
-3. Override a hook only when selectors are not enough.
-
-Example `scraping/scrapers/loft.py`:
-
-```python
-"""Loft product listing scraper."""
-
-from ..card_scraper import CardScraper
-
-STORE_NAME = "Loft"
-
-
-class LoftScraper(CardScraper):
-    STORE_NAME = STORE_NAME  # must match "name" in config/stores.json; registers the scraper
-    BASE_URL = "https://www.loft.com"
-
-    card_selectors = ['div[data-testid="product-tile"]', "div.product-tile"]
-    name_selectors = ['[data-testid="tile-name"]', "h3"]
-    price_selectors = ['[data-testid="tile-price"]', 'span[class*="price" i]']
-    link_selectors = ["a[href]"]
-    image_attrs = ("src", "data-src")
-    image_keep = staticmethod(lambda url: "swatch" not in url)  # optional store rule
-    title_noise_words = frozenset({"loft"})  # optional
-    ready_selector = 'div[data-testid="product-tile"]'  # optional: JS-rendered grid
-
-    # Optional: one hook per field when selectors are not enough.
-    def extract_name(self, card):
-        name = super().extract_name(card)
-        return name.replace("New!", "").strip() if name else None
-```
-
-Hooks: `find_cards(soup)`, `extract_name`, `extract_price`, `extract_link`, `extract_images`, `extract_descriptions(card, name)`. A card with no name is skipped; cards with no price or link are dropped by `BaseScraper.scrape` (the completeness rule). Stores that need fully custom parsing subclass `BaseScraper` and implement `parse_html` instead.
-
----
-
-## Step 4: Register the scraper
-
-Import the module in `scraping/scrapers/__init__.py`: `from . import loft`. The class registers itself through `__init_subclass__` using its `STORE_NAME`; there is no registry dict to edit. Registering the same name twice raises `ValueError`. Pass `register=False` in the class line (for example in tests) to skip registration.
-
-`get_scraper_for_store(store_name)` will then return an instance for that store; no change needed elsewhere.
+Follow [How to add a new parser](../../../README.md#how-to-add-a-new-parser) in the package README. It has the example, the hooks and the import that registers the scraper. A new parser also needs a saved page and a test row: see [check-store and parser fixtures](../../../README.md#check-store-and-parser-fixtures).
 
 ---
 
 ## Size range pages
 
-Add the store's plus, petite, tall, big and tall, and maternity clothing pages with the first version of its page list. Check the site's menu as well as its sitemap. See "Size range pages" in `README.md`.
+Add the store's plus, petite, tall, big and tall, and maternity clothing pages with the first version of its page list. Check the site's menu as well as its sitemap. See [Reusing the category URL list](../../../README.md#reusing-the-category-url-list---refresh-discovery) in the package README, under "Size range pages".
 
 ---
 
-## Step 5: Verify
+## Step 4: Verify
 
-With venv activated, run the pipeline for the new store and check that parsed fields look correct:
+Run the pipeline for the new store and check that parsed fields look correct:
 
 ```bash
-python main.py --stores <StoreName> --max-urls-per-shop 1
+uv run mall-e-scrape --stores <StoreName> --max-urls-per-shop 1
 ```
 
 Confirm in the output that item name, price, link, and at least one image URL are filled when the page provides imagery (or that `item_image_links` is empty only when the DOM has no usable images).
 
 To see which stores have scrapers registered:
 
-```python
-from get_store_url_and_tags.scraping.scrapers import get_registered_store_names
-
-print(get_registered_store_names())
+```bash
+uv run python -c "from get_store_url_and_tags.scraping.scrapers import get_registered_store_names; print(get_registered_store_names())"
 ```

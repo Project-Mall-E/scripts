@@ -4,7 +4,7 @@ SQL lives under [`schemas/`](schemas/) for reference and diffs; use [`migrations
 
 ## Build the whole database
 
-This directory defines the whole database: the catalog, the profiles and the avatar storage. Add each new database file here. `mall-e-app` still has copies of its older files until they are removed there; change neither copy.
+This directory defines the whole database: the catalog, the profiles and the avatar storage. Add each new database file here.
 
 To build a new, empty database, run these files in this order:
 

@@ -5,97 +5,20 @@ description: Run the `get_store_url_and_tags` program and create or reuse the pr
 
 # Run `get_store_url_and_tags` with `.venv`
 
-## When to use this skill
+## Set up
 
-Use this skill when the user asks how to run the program in this repo, how to set up dependencies, or how to create/reuse the project virtual environment named `.venv`.
+Follow [Setup](../../../README.md#setup) in the package README. `uv sync` makes `.venv` at the repo root, and `uv run <command>` uses it, so you do not need to activate it. Run `uv sync` again when `uv.lock` changes.
 
-## Quick start (one-time setup)
+## Run
 
-From the repository root (this directory):
-
-1. Create a virtualenv (reuses `.venv` if it already exists):
+From the repo root:
 
 ```bash
-cd /home/rob/Development/mall-e/scripts
-
-# Create .venv if missing
-python3 -m venv .venv
-
-# Activate it
-source .venv/bin/activate
-```
-Product
-```bash
-pip install -U pip
-pip install -r get_store_url_and_tags/requirements.txt
-pip install -r get_store_url_and_tags/requirements-test.txt
+uv run mall-e-scrape --stores AmericanEagle --max-urls-per-shop 1
 ```
 
-## Reuse `.venv` (typical workflow)
+The options are in [How to Use](../../../README.md#1-how-to-use) and [Config Options](../../../README.md#2-config-options). A run without `--stores` reads every enabled store and takes a long time. Do not add `--store-in-database` unless the owner asks: it writes to the database.
 
-When `.venv` already exists, just activate it and reinstall deps only if requirements changed:
+## Tests
 
-```bash
-cd /home/rob/Development/mall-e/scripts
-source .venv/bin/activate
-
-# Optional, when requirements.txt changed
-pip install -r get_store_url_and_tags/requirements.txt
-```
-
-## Run the pipeline
-
-The program entrypoint is a module:
-
-```bash
-PYTHONPATH=scripts python -m get_store_url_and_tags
-```
-
-Common examples:
-
-1. Run discovery + scraping for a single store:
-
-```bash
-PYTHONPATH=scripts python -m get_store_url_and_tags --stores Abercrombie
-```
-
-2. Discovery-only:
-
-```bash
-PYTHONPATH=scripts python -m get_store_url_and_tags --disable-fetch-clothing-items
-```
-
-3. Scrape a specific category path:
-
-```bash
-PYTHONPATH=scripts python -m get_store_url_and_tags --category "Womens/Bottoms"
-```
-
-4. Dump discovered URLs to `get_store_url_and_tags/debug/`:
-
-```bash
-PYTHONPATH=scripts python -m get_store_url_and_tags --dump-store-urls --disable-fetch-clothing-items
-```
-
-## Optional: install Playwright browser dependencies
-
-If you run the scraper and Playwright fails due to missing Chromium/system dependencies, run:
-
-```bash
-playwright install --with-deps chromium
-```
-
-## Run unit tests
-
-```bash
-cd /home/rob/Development/mall-e/scripts
-source .venv/bin/activate
-PYTHONPATH=scripts pytest get_store_url_and_tags/tests/ -q
-```
-
-## Troubleshooting notes
-
-1. If `python -m pytest` says `pytest` is missing, run `pip install -r get_store_url_and_tags/requirements-test.txt`.
-2. If the module can’t be imported, ensure you are running from the repo root and set `PYTHONPATH=scripts`.
-3. Keep the `.venv` directory checked into `.gitignore` (it should already be ignored in this repo).
-
+See [Development checks](../../../../README.md#development-checks).

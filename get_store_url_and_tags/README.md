@@ -19,8 +19,6 @@ uv run mall-e-scrape --stores AmericanEagle --max-urls-per-shop 1
 
 To change a dependency, edit `pyproject.toml`, run `uv lock`, and commit `uv.lock`.
 
-**VS Code / Cursor:** The repo includes `.vscode/launch.json` with run configurations: default (parallel), **sequential** (`--sequential`), and single-store. Use the Run and Debug panel to start with or without the sequential flag.
-
 ---
 
 ## 1. How to Use
@@ -240,7 +238,7 @@ Optional default for stale cleanup (used when `--delete-stale-items` is **not** 
 
 - `DELETE_STALE_ITEMS_DAYS` — positive integer; same meaning as `--delete-stale-items`
 
-You can put these in a **`.env` file** in the current working directory (or package root); the app loads `.env` automatically via `python-dotenv` when you run `python -m get_store_url_and_tags`.
+You can put these in a **`.env` file** in `get_store_url_and_tags/` (copy [`.example.env`](.example.env)) or at the repo root. The app loads it with `python-dotenv`, for both `mall-e-scrape` and `python -m get_store_url_and_tags`.
 
 ### Stale product cleanup (`--delete-stale-items`)
 
@@ -259,14 +257,9 @@ Example:
 mall-e-scrape --stores Abercrombie --store-in-database --delete-stale-items 14
 ```
 
-**Database setup:** Apply schemas from this repo’s [`../supabase/`](../supabase/README.md) in order: [`users.sql`](../supabase/schemas/users.sql) → [`stores.sql`](../supabase/schemas/stores.sql) → [`products.sql`](../supabase/schemas/products.sql), or run migrations from [`../supabase/migrations/`](../supabase/migrations/). That defines:
+**Database setup:** To build a new database, run the schema files and the migrations in the order in [`supabase/README.md`](../supabase/README.md#build-the-whole-database). The schema files alone are not enough.
 
-- Tables `products` (with `item_link` unique, `item_image_links`, `item_descriptions`, generated `search_vector`), `tags`, and `product_tags`
-- Tables **`stores`** (unique store `name`) and **`store_favorites`** (`user_id` + `store_name`) for listing supported retailers and per-user favorites
-- View `products_with_tags` (`security_invoker`) for reads
-- RPC **`upsert_product_from_json(p jsonb)`** (idempotent on `item_link`; syncs tags; ensures a row in **`stores`** when `store` in the JSON is non-empty; accepts the same JSON shape as `Product` / `item_to_dict()`)
-
-**Auth / RLS:** The scraper should use **`SUPABASE_SERVICE_ROLE_KEY`** only on trusted runners. That key **bypasses RLS** and is required to execute **`upsert_product_from_json`**. Signed-in app clients should use the **`authenticated`** (or **`anon`**) key: RLS grants **`authenticated`** read access (`SELECT`) to the catalog, **`stores`**, and each user’s own **`store_favorites`** rows (`insert`/`delete` favorites as that user). **`anon`** has no catalog or store list access unless you add policies. Do not ship the service role key in end-user apps. See [`../supabase/README.md`](../supabase/README.md) for example queries (URL, full text, tags, description tokens, favorites).
+**Access:** The scraper uses **`SUPABASE_SERVICE_ROLE_KEY`**, on trusted runners only. That key bypasses RLS and is required to run `upsert_product_from_json`. Do not ship it in an app. Apps use the anon key. Signed-out users (`anon`) can read the catalog (search, filter counts, the feed, store names and domains, product sizes). They cannot write, and they have no access to profiles, favorites or lists. Signed-in users (`authenticated`) also read and change their own favorites and lists. The exact rights are in [Row level security](../supabase/README.md#row-level-security).
 
 
 ### Hidden products (stores that stay blocked)
@@ -282,6 +275,8 @@ Cleanup skips a store that gave 0 products, so a store that stays blocked keeps 
 | `name` | yes | Display name; must match scraper `STORE_NAME` if you have a scraper |
 | `homepage` | yes | Start URL for discovery |
 | `domain` | yes | Domain for robots.txt and filtering (e.g. `ae.com`) |
+| `disabled_reason` | no | Text. When set, runs skip the store and the run summary shows it as `disabled`. Give the block and the date. Remove the field to enable the store again |
+| `sitemap_urls` | no | List of sitemap or sitemap-index URLs. Sitemap discovery tries them first, then the common paths (`/sitemap.xml` and others), and uses the first that loads |
 | `discovery_strategy` | no | `"auto"` (default), `"sitemap"`, `"navigation"`, `"links"`, or `"seed"` (no discovery: read only the store's `seed_urls`) — see below |
 | `extra_category_patterns` | no | Regex list; URLs matching are kept as category pages |
 | `extra_exclude_patterns` | no | Regex list; URLs matching are excluded |
