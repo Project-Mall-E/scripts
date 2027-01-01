@@ -154,11 +154,13 @@ def test_schema_file_has_the_list_filter_functions_of_the_migration():
         ("catalog_range_level(", "$lvl$;"),
         ("catalog_size_level(", "$lvl$;"),
         ("catalog_match_level(", "$lvl$;"),
-        ("search_catalog(\n", "$func$;"),
-        ("search_catalog_facets(", "$func$;"),
     ):
         start = migration.index(f"create or replace function public.{name}")
         assert migration[start : migration.index(end_of, start)] in schema
+    search = (SUPABASE / "migrations" / "20270101160000_search_narrow_table.sql").read_text()
+    for name in ("search_catalog(\n", "search_catalog_facets("):
+        start = search.index(f"create or replace function public.{name}")
+        assert search[start : search.index("$func$;", start)] in schema
     feed = (SUPABASE / "migrations" / "20270101120000_faster_home_feed.sql").read_text()
     start = feed.index("create or replace function public.shuffled_products_by_store(")
     assert feed[start : feed.index("$func$;", start)] in schema
@@ -248,3 +250,14 @@ def test_size_and_kids_search_filters_migration_and_rollback():
         timeout=300,
     )
     assert "SIZE AND KIDS SEARCH FILTERS PASSED" in out.stdout, out.stdout + out.stderr
+
+
+@pytest.mark.skipif(shutil.which("docker") is None, reason="needs docker")
+def test_search_narrow_table_migration_and_rollback():
+    out = subprocess.run(
+        ["bash", str(SUPABASE / "tests" / "search_narrow_table.sh")],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert "SEARCH NARROW TABLE MIGRATION PASSED" in out.stdout, out.stdout + out.stderr

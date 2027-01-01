@@ -29,6 +29,7 @@ To build a new, empty database, run these files in this order:
 19. `migrations/20261231120000_shop_now_taps.sql`
 20. `migrations/20261231130000_anon_read_catalog.sql`
 21. `migrations/20270101120000_faster_home_feed.sql`
+22. `migrations/20270101160000_search_narrow_table.sql`
 
 - The schema files already hold the result of the catalog migrations, so those are not in the list.
 - `migrations/20260327205929_fix_function_search_path_advisors.sql` is not in the list either. It changes `insert_product_from_json`, which no longer exists, and `schemas/stores.sql` already has its other change.
@@ -176,6 +177,8 @@ Migration: `migrations/20261223140000_newest_products_by_store.sql`. Rollback: `
 - `cursors`: JSON, store name to the `id` and `pool_floor` of the last row you got, for example `{"AloYoga": {"id": 1234, "floor": 900}}`. Keep `seed` and the filters the same for the next page.
 
 Migration: `migrations/20261226130000_shuffled_products_by_store.sql`. Rollback: `rollbacks/`. Check: `bash supabase/tests/shuffled_products_by_store.sh`.
+
+Speed: a search and the filter counts scan `product_search`, a narrow copy of `products` (about 400 bytes for each product), and read `products` only for the rows that they return. A trigger keeps the copy current. Without it, the first search for a common word read thousands of wide rows from disk (`migrations/20270101160000_search_narrow_table.sql`, check: `bash supabase/tests/search_narrow_table.sh`).
 
 Speed: the feed reads every product of the asked stores, from `idx_products_listing`. That read skips the table only for pages that vacuum has marked all-visible, so `products` is vacuumed at 5% dead rows (`migrations/20270101120000_faster_home_feed.sql`, check: `bash supabase/tests/faster_home_feed.sh`).
 

@@ -10,7 +10,8 @@ until docker exec "$name" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; d
 psql_() { docker exec -i "$name" psql -U postgres -v ON_ERROR_STOP=1 -q -t "$@"; }
 psql_ < "$here/stub_supabase.sql"
 for f in users stores products; do psql_ < "$sup/schemas/$f.sql" 2>&1 | sed '/NOTICE/d'; done
-# Older migrations are checked on the state before the list filters.
+# Older migrations are checked on the state before the narrow search table and the list filters.
+psql_ -1 < "$sup/rollbacks/20270101160000_search_narrow_table.down.sql" 2>&1 | sed '/NOTICE/d'
 psql_ -1 < "$sup/rollbacks/20261228120000_size_kids_search_filters.down.sql" 2>&1 | sed '/NOTICE/d'
 psql_ < "$sup/rollbacks/20261220130000_products_last_seen_at.down.sql" 2>&1 | sed '/NOTICE/d'
 want() { [ "$(psql_ -A -c "$1" | tr -d '[:space:]')" = "$2" ] || { echo "FAILED: $3"; exit 1; }; }

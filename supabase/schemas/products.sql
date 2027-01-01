@@ -942,6 +942,64 @@ begin
 end;
 $f$;
 
+-- What a search and the filter counts read for each matching product. A row of products is about 2 KB, and
+-- after a pause the database must read thousands of them from disk again before it can rank a common word.
+-- This copy is about 400 bytes for each product. The trigger below keeps it equal to products.
+create table if not exists public.product_search (
+  id bigint primary key references public.products (id) on delete cascade,
+  store text not null,
+  item_name text not null,
+  price_amount numeric(12, 2),
+  on_sale boolean,
+  last_seen_at timestamptz not null,
+  facets text[] not null,
+  search_doc tsvector
+) with (fillfactor = 80); -- every scrape moves last_seen_at: leave room, so rows stay in their page
+alter table public.product_search enable row level security;
+revoke all on public.product_search from public, anon, authenticated;
+grant select on public.product_search to anon, authenticated;
+grant all on public.product_search to service_role;
+drop policy if exists product_search_select on public.product_search;
+create policy product_search_select on public.product_search for select to anon, authenticated using (true);
+
+create or replace function public.products_copy_to_search()
+returns trigger
+language plpgsql
+set search_path = public, pg_catalog
+as $f$
+begin
+  insert into public.product_search as s (id, store, item_name, price_amount, on_sale, last_seen_at, facets, search_doc)
+  values (new.id, new.store, new.item_name, new.price_amount, new.on_sale, new.last_seen_at, new.facets, new.search_doc)
+  on conflict (id) do update set
+    store = excluded.store, item_name = excluded.item_name, price_amount = excluded.price_amount,
+    on_sale = excluded.on_sale, last_seen_at = excluded.last_seen_at, facets = excluded.facets,
+    search_doc = excluded.search_doc
+  -- Most product updates change none of these values.
+  where (s.store, s.item_name, s.price_amount, s.on_sale, s.last_seen_at, s.facets, s.search_doc)
+    is distinct from (excluded.store, excluded.item_name, excluded.price_amount, excluded.on_sale,
+      excluded.last_seen_at, excluded.facets, excluded.search_doc);
+  return null;
+end;
+$f$;
+revoke execute on function public.products_copy_to_search() from public, anon, authenticated;
+grant execute on function public.products_copy_to_search() to service_role;
+
+-- No column list: a "before" trigger can change facets and search_doc in an update that does not name them.
+drop trigger if exists trg_products_copy_to_search on public.products;
+create trigger trg_products_copy_to_search
+  after insert or update on public.products
+  for each row execute function public.products_copy_to_search();
+
+insert into public.product_search (id, store, item_name, price_amount, on_sale, last_seen_at, facets, search_doc)
+select id, store, item_name, price_amount, on_sale, last_seen_at, facets, search_doc from public.products
+order by id -- products of one store and kind stay together, so one word needs fewer pages
+on conflict (id) do nothing;
+
+create index if not exists idx_product_search_doc on public.product_search using gin (search_doc);
+-- For the typo match of a search.
+create index if not exists idx_product_search_name_trgm on public.product_search using gin (item_name gin_trgm_ops);
+analyze public.product_search;
+
 -- One page of results. Rank is 1 + ts_rank_cd for full-text matches and the trigram similarity (below 1) for typo
 -- matches, so typo matches come after all full-text matches. Page with (cursor_rank, cursor_id) from the last row.
 -- An empty query returns every product that passes the filters, newest id first (rank 0).
@@ -1188,7 +1246,7 @@ begin
   if tsq is not null and cleaned <> '' then
     -- Plain count (no LIMIT): with a LIMIT the planner prefers a table scan when matches are rare.
     select count(*) into fts_count from (
-      select 1 from public.products p
+      select 1 from public.product_search p
       where p.last_seen_at >= cutoff
         and p.search_doc @@ tsq
         and (stores is null or p.store = any (stores))
@@ -1266,7 +1324,7 @@ begin
              else 0
            end)::real as score,
           case when listed then public.catalog_match_level(c.facets, flt) else 0 end as lvl
-        from public.products c
+        from public.product_search c
         where cleaned <> ''
           and c.last_seen_at >= cutoff
           and (
@@ -1354,7 +1412,7 @@ begin
   colours := case when colours is not null then array(select c from unnest(colours) c limit 50) end;
   if tsq is not null and cleaned <> '' then
     select count(*) into fts_count from (
-      select 1 from public.products p where p.last_seen_at >= cutoff and p.search_doc @@ tsq
+      select 1 from public.product_search p where p.last_seen_at >= cutoff and p.search_doc @@ tsq
     ) few;
     use_typo := fts_count < 5 and cleaned !~ '["-]' and cleaned !~ '\mor\M';  -- no typo guess for operator queries
   end if;
@@ -1362,11 +1420,11 @@ begin
   return query
   with hits as (
     select p.store, p.facets, p.price_amount, p.on_sale
-    from public.products p
+    from public.product_search p
     where cleaned = '' and p.last_seen_at >= cutoff
     union all
     select p.store, p.facets, p.price_amount, p.on_sale
-    from public.products p
+    from public.product_search p
     where cleaned <> '' and p.last_seen_at >= cutoff
       and ((tsq is not null and p.search_doc @@ tsq)
        or (use_typo and cleaned <% p.item_name and not exists (

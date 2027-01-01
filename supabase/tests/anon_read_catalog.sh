@@ -31,6 +31,8 @@ select public.upsert_product_from_json('{"store":"ANF","item_name":"Wool Coat","
 insert into public.product_enrichment (product_id, tags, content_hash, enrichment_model, enrichment_version)
   select id, '{"colour_family":"blue"}', 'h', 'm', 1 from public.products where item_link = 'https://x/1';
 SQL
+# This checks the state before the narrow search table, which has its own check (search_narrow_table.sh).
+apply rollbacks/20270101160000_search_narrow_table.down.sql
 
 get() { psql_ -A -c "$1"; }
 want() { local got; got="$(get "$2")"; [ "$got" = "$3" ] || { echo "FAILED: $1 (got: $got)"; exit 1; }; }
