@@ -85,9 +85,9 @@ create table if not exists public.products (
 );
 
 create index if not exists idx_products_store on public.products (store);
--- shuffled_products_by_store reads every product of the asked stores from idx_products_listing. The read
+-- An empty search and the filter counts read idx_products_listing for many products. The read
 -- stays index-only only for pages that vacuum has marked all-visible, and a scrape updates most rows. With
--- the default (20% dead rows) the feed read thousands of table pages and got near the statement timeout.
+-- the default (20% dead rows) such a read fetched thousands of table pages and got near the statement timeout.
 alter table public.products set (autovacuum_vacuum_scale_factor = 0.05);
 create index if not exists idx_products_item_name_trgm
   on public.products using gin (item_name gin_trgm_ops);
@@ -996,6 +996,8 @@ order by id -- products of one store and kind stay together, so one word needs f
 on conflict (id) do nothing;
 
 create index if not exists idx_product_search_doc on public.product_search using gin (search_doc);
+-- For a call for one store or a few stores, as for the later pages of the feed.
+create index if not exists idx_product_search_store on public.product_search (store);
 -- For the typo match of a search.
 create index if not exists idx_product_search_name_trgm on public.product_search using gin (item_name gin_trgm_ops);
 analyze public.product_search;
@@ -1612,7 +1614,8 @@ security invoker
 set search_path = public, extensions, pg_catalog
 set plan_cache_mode = force_custom_plan
 -- The sorts of a call for all stores hold every matching product. With the small default they go to disk.
-set work_mem = '16MB'
+-- 8 MB is enough for 63,000 products; the server has little memory.
+set work_mem = '8MB'
 as $func$
 declare
   lim int := greatest(1, least(coalesce(page_size, 20), 100));
@@ -1652,14 +1655,15 @@ begin
 
   return query
   with matching as (
-    -- One read of idx_products_listing for all the stores. Every matching row is needed, because the order
-    -- comes from the seed.
+    -- The narrow copy of the products. Every matching row is needed, because the order comes from the seed,
+    -- and this read does not depend on vacuum. A read of products does: right after a scrape it fetches
+    -- the wide table rows.
     select c.store as name, c.id,
       case when recent_pool is null then 0
         else row_number() over (partition by c.store order by c.id desc) end as age,
       -- With "only", each row that passes the filter below has level 0.
       case when prefer then public.catalog_match_level(c.facets, flt) else 0 end as lvl
-    from public.products c
+    from public.product_search c
     where c.store = any(wanted)
       and c.last_seen_at >= cutoff
       and (facet_gender is null or c.facets @> facet_gender)
@@ -1705,7 +1709,15 @@ begin
     g.floor_id,
     g.lvl
   from page g
-  join public.products p on p.id = g.id
+  -- One lookup by primary key for each row of the page. The planner cannot know how few rows pass n <= lim,
+  -- and with a plain join it reads all of products. "offset 0" keeps it from making that join again.
+  cross join lateral (
+    select r.id, r.store, r.item_name, r.item_image_link, r.item_image_links, r.item_link, r.price_text,
+      r.price_amount, r.original_price_amount, r.on_sale, r.item_descriptions, r.style_group_id, r.color_name
+    from public.products r
+    where r.id = g.id
+    offset 0
+  ) p
   where g.n <= lim
   order by g.name, g.n;
 end;

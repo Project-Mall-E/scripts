@@ -30,6 +30,7 @@ order=(
   migrations/20261231130000_anon_read_catalog.sql
   migrations/20270101120000_faster_home_feed.sql
   migrations/20270101160000_search_narrow_table.sql
+  migrations/20270101200000_feed_from_search_copy.sql
 )
 
 docker run -d --name "$name" -e POSTGRES_PASSWORD=x postgres:17-alpine >/dev/null

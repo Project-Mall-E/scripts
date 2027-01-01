@@ -32,6 +32,7 @@ insert into public.product_enrichment (product_id, tags, content_hash, enrichmen
   select id, '{"colour_family":"blue"}', 'h', 'm', 1 from public.products where item_link = 'https://x/1';
 SQL
 # This checks the state before the narrow search table, which has its own check (search_narrow_table.sh).
+apply rollbacks/20270101200000_feed_from_search_copy.down.sql
 apply rollbacks/20270101160000_search_narrow_table.down.sql
 
 get() { psql_ -A -c "$1"; }

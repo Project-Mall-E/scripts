@@ -1,3 +1,4 @@
+-- First run 20270101200000_feed_from_search_copy.down.sql: that Home feed reads product_search.
 -- Rollback of 20270101160000_search_narrow_table.sql: the two functions read products again.
 
 create or replace function public.search_catalog(

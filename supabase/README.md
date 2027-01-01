@@ -30,6 +30,7 @@ To build a new, empty database, run these files in this order:
 20. `migrations/20261231130000_anon_read_catalog.sql`
 21. `migrations/20270101120000_faster_home_feed.sql`
 22. `migrations/20270101160000_search_narrow_table.sql`
+23. `migrations/20270101200000_feed_from_search_copy.sql`
 
 - The schema files already hold the result of the catalog migrations, so those are not in the list.
 - `migrations/20260327205929_fix_function_search_path_advisors.sql` is not in the list either. It changes `insert_product_from_json`, which no longer exists, and `schemas/stores.sql` already has its other change.
@@ -180,7 +181,7 @@ Migration: `migrations/20261226130000_shuffled_products_by_store.sql`. Rollback:
 
 Speed: a search and the filter counts scan `product_search`, a narrow copy of `products` (about 400 bytes for each product), and read `products` only for the rows that they return. A trigger keeps the copy current. Without it, the first search for a common word read thousands of wide rows from disk (`migrations/20270101160000_search_narrow_table.sql`, check: `bash supabase/tests/search_narrow_table.sh`).
 
-Speed: the feed reads every product of the asked stores, from `idx_products_listing`. That read skips the table only for pages that vacuum has marked all-visible, so `products` is vacuumed at 5% dead rows (`migrations/20270101120000_faster_home_feed.sql`, check: `bash supabase/tests/faster_home_feed.sh`).
+Speed: the order comes from the seed, so the feed reads every matching row, from the narrow table `product_search`, and reads `products` by primary key only for the rows that it returns (`migrations/20270101200000_feed_from_search_copy.sql`, check: `bash supabase/tests/feed_from_search_copy.sh`). A filter on a new column must add the column to `product_search`. `products` is vacuumed at 5% dead rows, for the other reads of `idx_products_listing` (`migrations/20270101120000_faster_home_feed.sql`, check: `bash supabase/tests/faster_home_feed.sh`).
 
 `migrations/20261223150000_one_write_per_saved_product.sql` makes a save write each product row at most once. A save that brings nothing new (the payload equals `products.raw`, or only lacks some of its tags and category pages) changes only `last_seen_at`, `updated_at` and, once in 7 days, `product_categories.last_seen`. So a column changed by hand or by a migration stays until the store's payload changes (set `raw = '{}'` to force a rewrite). Rollback: `rollbacks/`. Check: `bash supabase/tests/batch_upsert.sh`.
 

@@ -11,6 +11,7 @@ psql_() { docker exec -i "$name" psql -U postgres -v ON_ERROR_STOP=1 -q -t "$@";
 psql_ < "$here/stub_supabase.sql"
 for f in users stores products; do psql_ < "$sup/schemas/$f.sql" 2>&1 | sed '/NOTICE/d'; done
 # Older migrations are checked on the state before the narrow search table and the list filters.
+psql_ -1 < "$sup/rollbacks/20270101200000_feed_from_search_copy.down.sql" 2>&1 | sed '/NOTICE/d'
 psql_ -1 < "$sup/rollbacks/20270101160000_search_narrow_table.down.sql" 2>&1 | sed '/NOTICE/d'
 psql_ -1 < "$sup/rollbacks/20261228120000_size_kids_search_filters.down.sql" 2>&1 | sed '/NOTICE/d'
 psql_ < "$sup/rollbacks/20261220130000_products_last_seen_at.down.sql" 2>&1 | sed '/NOTICE/d'

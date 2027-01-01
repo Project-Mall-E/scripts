@@ -161,7 +161,7 @@ def test_schema_file_has_the_list_filter_functions_of_the_migration():
     for name in ("search_catalog(\n", "search_catalog_facets("):
         start = search.index(f"create or replace function public.{name}")
         assert search[start : search.index("$func$;", start)] in schema
-    feed = (SUPABASE / "migrations" / "20270101120000_faster_home_feed.sql").read_text()
+    feed = (SUPABASE / "migrations" / "20270101200000_feed_from_search_copy.sql").read_text()
     start = feed.index("create or replace function public.shuffled_products_by_store(")
     assert feed[start : feed.index("$func$;", start)] in schema
 
@@ -261,3 +261,14 @@ def test_search_narrow_table_migration_and_rollback():
         timeout=300,
     )
     assert "SEARCH NARROW TABLE MIGRATION PASSED" in out.stdout, out.stdout + out.stderr
+
+
+@pytest.mark.skipif(shutil.which("docker") is None, reason="needs docker")
+def test_feed_from_search_copy_migration_and_rollback():
+    out = subprocess.run(
+        ["bash", str(SUPABASE / "tests" / "feed_from_search_copy.sh")],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert "FEED FROM SEARCH COPY MIGRATION PASSED" in out.stdout, out.stdout + out.stderr
