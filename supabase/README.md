@@ -38,7 +38,7 @@ To build a new, empty database, run these files in this order:
 - A Supabase project already has the `auth`, `storage` and `extensions` schemas. On plain Postgres, first create the stand-ins that `tests/full_build.sh` uses (`tests/stub_supabase.sql` and the rights of the app roles).
 - The list is for a new database only. The hosted database already has these changes. Its migration history has other version numbers than the file names, so compare migrations by name.
 
-Check: `bash supabase/tests/full_build.sh` (needs Docker; it runs the list, then the files in `schemas/` a second time). Every pull request runs all the SQL checks with `bash supabase/tests/check.sh` (the `database` job). Add each new migration to the list and to `tests/full_build.sh`. Profile columns and their rollback: `bash supabase/tests/shopping_for_and_sizes.sh`. The `delete-account` function is in `mall-e-app`.
+Check: `bash supabase/tests/full_build.sh` (needs Docker; it runs the list, then the files in `schemas/` a second time). Every pull request and every push to `main` runs all the SQL checks with `bash supabase/tests/check.sh` (the `database` job). Add each new migration to the list and to `tests/full_build.sh`. Profile columns and their rollback: `bash supabase/tests/shopping_for_and_sizes.sh`. The `delete-account` function is in `mall-e-app`.
 
 ## Tables
 
@@ -156,7 +156,7 @@ where store = any (:favorite_store_names);
 
 `search_doc` and `facets` are kept by triggers on `products` and `product_enrichment`. Synonyms live in `search_synonyms` (add rows for gaps). Only the first 50 entries of `stores` and of `colours` are used.
 
-SQL checks: `bash supabase/tests/run.sh` (needs Docker; also run by pytest when Docker exists).
+SQL checks: `bash supabase/tests/run.sh` (needs Docker). After a database change, run all the SQL checks with `bash supabase/tests/check.sh`; pytest does not run them.
 
 An empty search reads only `idx_products_listing`, so it stays fast when the table rows are not in memory. A query that filters an empty search on a new column must add the column to that index. `migrations/20261222160000_search_catalog_faster.sql` adds it (do not deploy during a scrape, then run `vacuum (analyze) public.products;`). Rollback: `rollbacks/`. Check: `bash supabase/tests/search_faster_migration.sh`.
 

@@ -1,11 +1,7 @@
-"""The database build order, and the profile checks, on a throwaway Postgres when Docker is available."""
+"""The database build order, checked on the text. supabase/tests/check.sh runs the SQL on Postgres."""
 
 import re
-import shutil
-import subprocess
 from pathlib import Path
-
-import pytest
 
 SUPABASE = Path(__file__).resolve().parents[2] / "supabase"
 # The schema files hold the result of the unlisted migrations up to here. List every later one.
@@ -51,17 +47,3 @@ def test_saved_items_migration_matches_the_schema_file():
     )
 
 
-@pytest.mark.skipif(shutil.which("docker") is None, reason="needs docker")
-@pytest.mark.parametrize(
-    ("script", "passed"),
-    [
-        ("full_build.sh", "FULL BUILD PASSED"),
-        ("shopping_for_and_sizes.sh", "ALL PROFILE CHECKS PASSED"),
-        ("saved_items.sh", "ALL SAVED ITEM CHECKS PASSED"),
-    ],
-)
-def test_sql_script_passes_on_postgres(script, passed):
-    out = subprocess.run(
-        ["bash", str(SUPABASE / "tests" / script)], capture_output=True, text=True, timeout=300
-    )
-    assert passed in out.stdout, out.stdout + out.stderr

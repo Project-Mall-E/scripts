@@ -495,7 +495,7 @@ Combine as needed, e.g. `--dump-store-urls --disable-fetch-clothing-items --max-
 
 ## 6. Unit tests
 
-The project includes a full unit test suite under `tests/`, using pytest with fakes and mocks. No real browsers or external services are required.
+The project includes a full unit test suite under `tests/`, using pytest with fakes and mocks. No real browsers, external services or Docker are required. The tests only read the SQL text; to run the SQL after a database change, use `bash supabase/tests/check.sh` (see [`supabase/README.md`](../supabase/README.md)).
 
 ### Install test dependencies
 
@@ -512,7 +512,7 @@ uv run python -m pytest get_store_url_and_tags/tests/ -v \
   --cov=get_store_url_and_tags --cov-report=term-missing --cov-fail-under=75
 ```
 
-Tests are configured in `pytest.ini` (e.g. `asyncio_mode = auto`, `testpaths = tests`). Run a single file or test with:
+Tests are configured in the repo's `pyproject.toml` (`[tool.pytest.ini_options]`). Run a single file or test with:
 
 ```bash
 uv run python -m pytest get_store_url_and_tags/tests/test_config.py -v

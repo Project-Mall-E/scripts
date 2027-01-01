@@ -47,6 +47,14 @@ uv run pytest
 uv run pre-commit install   # run ruff on every commit
 ```
 
+`uv run pytest` does not run SQL and does not start Docker. After a database change (anything under `supabase/`), also run the SQL checks:
+
+```
+bash supabase/tests/check.sh
+```
+
+It needs Docker and no secret. Each script in `supabase/tests/` runs on its own throwaway Postgres, and you can run one script alone, for example `bash supabase/tests/run.sh`. CI runs all of them in the `database` job.
+
 ## Logging
 
 Only `main.py` configures logging. Logs go to stderr, so `--json` output on stdout stays valid JSON. Use `-v` for DEBUG. The log file goes to `./logs` by default; change it with `--log-dir DIR` or the `MALL_E_LOG_DIR` environment variable.
