@@ -662,7 +662,7 @@ class ScrapingOrchestrator:
                 results = await asyncio.gather(
                     *[
                         self._scrape_one_store(
-                            store_name, store_entries, semaphore, wait_first=True
+                            store_name, store_entries, semaphore, wait_first=len(per_store) > 1
                         )
                         for store_name, store_entries in per_store
                     ],

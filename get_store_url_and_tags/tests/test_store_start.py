@@ -76,6 +76,18 @@ async def test_scrape_waits_inside_range_for_each_store_in_parallel() -> None:
 
 
 @pytest.mark.asyncio
+async def test_scrape_of_one_store_does_not_wait() -> None:
+    waits: list[float] = []
+    orch, _ = _scrape_orch(30.0, 3, waits, {})
+    orch.guard.apply_rest.return_value = "rest"
+    orch.guard.save_state = MagicMock()
+    entries = [StoreLink(name="Solo", url=f"https://solo.com/c{i}", tags=[]) for i in range(3)]
+    await orch.run(entries)
+    assert waits == []
+    assert list(orch.store_stats) == ["Solo"]
+
+
+@pytest.mark.asyncio
 async def test_scrape_sequential_does_not_wait() -> None:
     waits: list[float] = []
     orch, _ = _scrape_orch(30.0, 3, waits, {})

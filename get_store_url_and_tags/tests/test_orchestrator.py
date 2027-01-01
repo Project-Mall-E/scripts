@@ -225,6 +225,19 @@ async def test_parallel_discovery_waits_inside_jitter_range_per_store() -> None:
 
 
 @pytest.mark.asyncio
+async def test_parallel_discovery_of_one_store_does_not_wait() -> None:
+    config = Config(stores=_stores(2), settings=Settings(store_start_jitter_seconds=50.0))
+    sleep = AsyncMock()
+    orch = DiscoveryOrchestrator(config=config, pool=AsyncMock(), sleep=sleep)
+    orch._discover_fresh = AsyncMock(return_value=[])
+    with patch("get_store_url_and_tags.orchestrator.pipeline_process", new_callable=AsyncMock) as p:
+        p.return_value = []
+        await orch.run(stores=["S1"])
+    sleep.assert_not_called()
+    orch._discover_fresh.assert_called_once()
+
+
+@pytest.mark.asyncio
 async def test_sequential_discovery_does_not_wait() -> None:
     config = Config(stores=_stores(3), settings=Settings(store_start_jitter_seconds=50.0))
     sleep = AsyncMock()

@@ -48,6 +48,7 @@ class DiscoveryOrchestrator:
         self._sleep = sleep  # replaced in tests
         # Set by run() for parallel runs: limits stores at once and spreads their start times.
         self._gate: asyncio.Semaphore | None = None
+        self._start_jitter_seconds = 0.0  # set by run(); one store has no starts to spread
         self.cache = cache  # saved URL lists; None = discover on every run
         self.guard = guard  # paces and counts navigation and link crawler page loads
         self.config = config or load_config()
@@ -183,10 +184,13 @@ class DiscoveryOrchestrator:
         return discovered
 
     async def _discover_gated(self, store: StoreDefinition) -> list[DiscoveredURL]:
-        """Run discovery; in a parallel run first wait a random time, then take a store slot."""
+        """Run discovery; in a parallel run first wait a random time, then take a store slot.
+
+        A run of one store does not wait.
+        """
         if self._gate is None or store.disabled_reason:
             return await self._discover_fresh(store)
-        wait = random.uniform(0.0, self.config.settings.store_start_jitter_seconds)
+        wait = random.uniform(0.0, self._start_jitter_seconds)
         if wait > 0:
             logger.info("[%s] Waiting %.0f s before discovery starts", store.name, wait)
             await self._sleep(wait)
@@ -329,6 +333,11 @@ class DiscoveryOrchestrator:
                     logger.exception("[%s] Discovery failed: %s", store.name, e)
         else:
             self._gate = asyncio.Semaphore(self.config.settings.max_concurrent_stores)
+            self._start_jitter_seconds = (
+                self.config.settings.store_start_jitter_seconds
+                if len(stores_to_process) > 1
+                else 0.0
+            )
             results = await asyncio.gather(
                 *[self._discover_store(store) for store in stores_to_process],
                 return_exceptions=True,

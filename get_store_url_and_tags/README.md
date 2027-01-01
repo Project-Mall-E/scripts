@@ -365,10 +365,10 @@ Two settings in the `settings` block of `config/stores.json` control how stores 
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `store_start_jitter_seconds` | 120 | Each store waits a random 0 to this many seconds before discovery starts, and again before scraping starts. This spreads the first requests over time instead of sending them all at once. `0` turns the wait off. |
+| `store_start_jitter_seconds` | 120 | Each store waits a random 0 to this many seconds before discovery starts, and again before scraping starts. This spreads the first requests over time instead of sending them all at once. `0` turns the wait off. A run of one store does not wait. |
 | `max_concurrent_stores` | 3 | How many stores run discovery, and how many run scraping, at the same time. A store that is waiting does not use a slot. Must be 1 or more. |
 
-`--sequential` ignores both settings: one store runs at a time and nobody waits. A store whose URL list comes from the saved list (`discovery_cache_days`) starts at once, because it sends no requests. `check-store` tests one store, so it does not wait either.
+`--sequential` ignores both settings: one store runs at a time and nobody waits. A parallel run of one store does not wait either. A store whose URL list comes from the saved list (`discovery_cache_days`) starts at once, because it sends no requests. `check-store` tests one store, so it does not wait.
 
 ---
 
